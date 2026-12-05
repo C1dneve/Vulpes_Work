@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: infrastructure/docker/analytics.Dockerfile
     ports:
       - "8501:8501"
     env_file:
@@ -10,9 +10,187 @@ services:
         required: false
     volumes:
       - type: bind
-        source: ./config.json
+        source: ./apps/analytics-legacy/config.json
         target: /app/config.json
       - type: bind
         source: ./.env
         target: /app/.env
     restart: unless-stopped
+
+
+  # New Phase 1 platform services are additive; the Streamlit Analytics app above is preserved.
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vulpes_work}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      VULPES_RUNTIME_PASSWORD: ${VULPES_RUNTIME_PASSWORD:?Set VULPES_RUNTIME_PASSWORD in .env}
+      VULPES_WORKER_PASSWORD: ${VULPES_WORKER_PASSWORD:?Set VULPES_WORKER_PASSWORD in .env}
+    volumes:
+      - vulpes_work_db:/var/lib/postgresql/data
+      - ./infrastructure/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      VULPES_ENV: production
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ClamAV stays private on the internal Compose network; do not publish port 3310.
+  clamav:
+    image: clamav/clamav:stable
+    environment:
+      TZ: UTC
+    restart: unless-stopped
+    networks:
+      - clamav_private
+      - clamav_egress
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping=1 --no-summary --host=127.0.0.1 --port=3310"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    environment:
+      VULPES_ENV: production
+      DATABASE_URL: postgresql+psycopg://vulpes_runtime:${VULPES_RUNTIME_PASSWORD:?Set VULPES_RUNTIME_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
+      VULPES_SECRET_KEY: ${VULPES_SECRET_KEY:?Set VULPES_SECRET_KEY in .env (32+ bytes)}
+      VULPES_BOOTSTRAP_TOKEN: ${VULPES_BOOTSTRAP_TOKEN:?Set VULPES_BOOTSTRAP_TOKEN in .env}
+      VULPES_CREDENTIAL_KEYS: ${VULPES_CREDENTIAL_KEYS:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-https://accounts.google.com}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      VULPES_FAKE_INTEGRATIONS: "false"
+      VULPES_CORS_ORIGINS: ""
+      VULPES_UPLOAD_ROOT: /app/data/quarantine
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      CLAMAV_TIMEOUT_SECONDS: "45"
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-15}
+    volumes:
+      - vulpes_work_uploads:/app/data/quarantine
+    networks:
+      - default
+      - clamav_private
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    command: ["python", "-m", "vulpes_work.worker"]
+    environment:
+      VULPES_ENV: production
+      DATABASE_URL: postgresql+psycopg://vulpes_worker:${VULPES_WORKER_PASSWORD:?Set VULPES_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
+      WORKER_DATABASE_URL: postgresql+psycopg://vulpes_worker:${VULPES_WORKER_PASSWORD:?Set VULPES_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
+      VULPES_SECRET_KEY: ${VULPES_SECRET_KEY:?Set VULPES_SECRET_KEY in .env}
+      VULPES_FAKE_INTEGRATIONS: "false"
+      WORKER_POLL_SECONDS: "2"
+      VULPES_UPLOAD_ROOT: /app/data/quarantine
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      CLAMAV_TIMEOUT_SECONDS: "45"
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-15}
+    volumes:
+      - vulpes_work_uploads:/app/data/quarantine
+    networks:
+      - default
+      - clamav_private
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_started
+    restart: unless-stopped
+
+  # Database backups are written to a dedicated persistent Docker volume.
+  backup:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backup.Dockerfile
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-vulpes_work}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - vulpes_work_backups:/backups
+      - vulpes_work_uploads:/uploads:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  default: {}
+  # Only API/worker and ClamAV can reach this network. It has no external route.
+  clamav_private:
+    internal: true
+  # ClamAV alone uses this network for FreshClam signature updates.
+  clamav_egress: {}
+
+volumes:
+  vulpes_work_db:
+  vulpes_work_uploads:
+  clamav_db:
+  vulpes_work_backups:

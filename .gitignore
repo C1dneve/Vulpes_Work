@@ -2,7 +2,7 @@
 venv/
 .venv/
 .env
-.streamlit/secrets.toml
+apps/analytics-legacy/.streamlit/secrets.toml
 snapshots/
 *.zip
 
@@ -23,9 +23,9 @@ __pycache__/
 !.env.example
 
 # saídas reais de validação (somente exemplos e instruções são versionáveis)
-tools/validation_output/*
-!tools/validation_output/README.md
-!tools/validation_output/results.example.json
+apps/analytics-legacy/tools/validation_output/*
+!apps/analytics-legacy/tools/validation_output/README.md
+!apps/analytics-legacy/tools/validation_output/results.example.json
 
 # cobertura e patch de revisão local (não versionar)
 .coverage
@@ -33,10 +33,25 @@ tools/validation_output/*
 htmlcov/
 Vulpes_Hub-revisao.patch
 
+# documentação interna mantida localmente, fora do repositório
+/docs/fase-0/
+/docs/archive/
+/docs/architecture/as-is.md
+
 # instruções internas de agentes (não fazem parte da documentação do produto)
-docs/prompts/
+docs/prompts/*
+!docs/prompts/
+!docs/prompts/PROMPT_FASE_0_REORGANIZACAO.md
 **/PROMPT_*.md
+!docs/prompts/PROMPT_FASE_0_REORGANIZACAO.md
 **/prompt_*.md
 
 # logs locais
 *.log
+
+# Frontend
+node_modules/
+dist/
+
+# TypeScript incremental build artifacts
+*.tsbuildinfo

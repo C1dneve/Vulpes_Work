@@ -16,7 +16,7 @@ __pycache__
 htmlcov
 
 # Saídas reais e artefatos de diagnóstico
-tools/validation_output
+apps/analytics-legacy/tools/validation_output
 *.log
 *.zip
 
@@ -29,3 +29,19 @@ tools/validation_output
 docs/prompts/
 **/PROMPT_*.md
 **/prompt_*.md
+
+# Dependências e saídas geradas em qualquer aplicação
+**/.venv
+**/venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/*.py[cod]
+**/*.tsbuildinfo
+**/.coverage*
+
+# Relatórios locais de execução, não necessários para construir imagens
+/docs/fase-0/

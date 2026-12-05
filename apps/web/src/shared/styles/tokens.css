@@ -1,0 +1,33 @@
+/* Vulpes Work approved dark palette and semantic design tokens. */
+:root {
+  color-scheme: dark;
+  --vw-bg: #09171F;
+  --vw-bg-elevated: #10232D;
+  --vw-surface: #3E4E5A;
+  --vw-surface-raised: #1C303B;
+  --vw-accent: #CEA17A;
+  --vw-accent-ink: #09171F;
+  --vw-text: #F1F2EE;
+  --vw-muted: #B8C1C5;
+  --vw-border: #53636D;
+  --vw-focus: #CEA17A;
+  --vw-success: #68B995;
+  --vw-warning: #E6B866;
+  --vw-danger: #D98282;
+  --vw-navy: var(--vw-bg);
+  --vw-blue: var(--vw-accent);
+  --vw-blue-bright: var(--vw-accent);
+  --vw-orange: var(--vw-accent);
+  --vw-orange-deep: #A97B59;
+  --vw-surface-soft: var(--vw-bg-elevated);
+  --vw-line: var(--vw-border);
+  --ink: var(--vw-text);
+  --muted: var(--vw-muted);
+  --line: var(--vw-border);
+  --surface: var(--vw-surface);
+  --purple: var(--vw-accent);
+  --purple-dark: #A97B59;
+  --green: var(--vw-success);
+  --blue: #88A8B8;
+  --amber: var(--vw-warning);
+}
