@@ -9,7 +9,7 @@ Esta prova é isolada do aplicativo principal. Ela não altera o `compose.yaml` 
 ## Executar localmente
 
 ```powershell
-docker compose -f spikes/rls/compose.yaml up -d
+docker compose -f spikes/rls/compose.yaml up -d --wait --wait-timeout 90
 uv sync --project apps/api --frozen --all-groups
 ```
 
@@ -20,6 +20,8 @@ $env:RLS_ADMIN_DATABASE_URL = 'postgresql+psycopg://rls_admin:spike_admin_passwo
 $env:RLS_APP_DATABASE_URL = 'postgresql+psycopg://rls_app:rls_spike_only_password@localhost:55432/rls_demo'
 uv run --project apps/api --frozen pytest -c apps/api/pyproject.toml spikes/rls/tests -m spike -q
 ```
+
+O `--wait` só retorna quando o healthcheck `pg_isready` estiver saudável. As fixtures também repetem a conexão por até 60 segundos, cobrindo uma inicialização mais lenta do PostgreSQL. Se houver falha persistente, consulte `docker compose -f spikes/rls/compose.yaml logs --tail=150 postgres`.
 
 Em Bash, defina as mesmas variáveis com `export` antes do comando `uv run`. O marcador `spike` está registrado em `apps/api/pyproject.toml`; o argumento `-c` carrega explicitamente essa configuração ao executar testes que ficam fora da árvore da API. As dependências da prova são fornecidas pelo projeto API, sem ambiente ou manifest Python separado.
 

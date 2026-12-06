@@ -8,3 +8,5 @@
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:31133
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:31184
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:31205
+.env.example:generic-api-key:24
+tests/api/test_api_flow.py:generic-api-key:45

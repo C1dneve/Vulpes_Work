@@ -1,15 +1,37 @@
 from __future__ import annotations
 
 import os
+from time import monotonic, sleep
 
 import pytest
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session
 
 from spikes.rls.rls_demo import documents_for_current_tenant, set_tenant, tenant_engine
 
 pytestmark = pytest.mark.spike
+
+
+def _wait_for_database(engine, database_label: str, timeout_seconds: float = 60.0) -> None:
+    """Wait briefly for PostgreSQL startup before running the isolation checks."""
+    deadline = monotonic() + timeout_seconds
+    last_error: OperationalError | None = None
+
+    while True:
+        try:
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            return
+        except OperationalError as exc:
+            last_error = exc
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    f"PostgreSQL ({database_label}) não ficou disponível em "
+                    f"{timeout_seconds:.0f}s. Consulte os logs do serviço postgres."
+                ) from last_error
+            sleep(min(1.0, remaining))
 
 
 @pytest.fixture(scope="module")
@@ -18,8 +40,11 @@ def app_engine():
     if not url:
         pytest.skip("Defina RLS_APP_DATABASE_URL após iniciar spikes/rls/compose.yaml")
     engine = tenant_engine(url)
-    yield engine
-    engine.dispose()
+    try:
+        _wait_for_database(engine, "rls_app")
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture(scope="module")
@@ -28,8 +53,11 @@ def admin_engine():
     if not url:
         pytest.skip("Defina RLS_ADMIN_DATABASE_URL após iniciar spikes/rls/compose.yaml")
     engine = create_engine(url, pool_pre_ping=True)
-    yield engine
-    engine.dispose()
+    try:
+        _wait_for_database(engine, "rls_admin")
+        yield engine
+    finally:
+        engine.dispose()
 
 
 def test_tenant_a_cannot_read_tenant_b_through_orm_session(app_engine):
