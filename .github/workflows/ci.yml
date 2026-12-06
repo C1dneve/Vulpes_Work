@@ -8,44 +8,87 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Qualidade e dependências (Python ${{ matrix.python }})
+  analytics:
+    name: Development Analytics (Python ${{ matrix.python }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.13"]
-
+    defaults:
+      run:
+        working-directory: apps/analytics-legacy
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-
       - name: Configurar Python
         uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python }}
-
       - name: Instalar uv
         uses: astral-sh/setup-uv@v10.4.0
         with:
           version: "0.13.9"
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Instalar dependências travadas
+          cache-dependency-glob: "apps/analytics-legacy/uv.lock"
+      - name: Instalar dependências travadas do Analytics
         run: uv sync --frozen --all-groups
-
       - name: Ruff
-        run: uv run --frozen ruff check .
-
+        run: uv run --frozen ruff check . ../../tests/analytics
       - name: mypy
         run: uv run --frozen mypy domain application contracts
-
       - name: Testes com cobertura
-        run: uv run --frozen pytest -q --cov --cov-report=term-missing
-
+        run: uv run --frozen pytest ../../tests/analytics -q --cov --cov-report=term-missing
       - name: Auditoria de dependências
         run: uv run --frozen pip-audit
+
+  api:
+    name: Plataforma API/worker (Python 3.12)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Configurar Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+          cache-dependency-glob: "apps/api/uv.lock"
+      - name: Instalar dependências travadas da API
+        run: uv sync --frozen --all-groups
+      - name: Testes da plataforma
+        run: uv run --frozen pytest ../../tests/api -q --disable-warnings
+      - name: Verificar sintaxe Python e entrypoints
+        run: |
+          uv run --frozen python -m compileall -q vulpes_work migrations ../../tests/api
+          uv run --frozen python -c "import vulpes_work.api.app, vulpes_work.worker"
+      - name: Reconhecer histórico Alembic
+        run: uv run --frozen alembic -c alembic.ini heads
+
+  web:
+    name: Frontend (Node 22)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Configurar Node
+        uses: actions/setup-node@v5.0.0
+        with:
+          node-version: "22"
+      - name: Instalar dependências travadas
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        run: npm run build
 
   gitleaks:
     name: Varredura de segredos (histórico Git)
@@ -55,17 +98,14 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
       - name: Configurar Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version: "1.27"
           cache: false
-
       - name: Instalar Gitleaks
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-
       - name: Examinar arquivos e histórico
         run: gitleaks detect --source . --log-opts="--all" --redact --exit-code 1

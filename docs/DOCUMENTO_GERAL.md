@@ -1,1404 +1,1479 @@
-# Vulpes Work --- Documento Geral do Projeto
-
-> **Versão:** 1.2 --- decisões consolidadas e experiência do usuário\
-> **Data:** 27/11/2026\
-> **Status:** APROVADO PELO USUÁRIO em 27/11/2026; Q1--Q90 incorporadas\
-> **Base:** documento 1.1, respostas do usuário Q1--Q90 e baseline do ZIP `Vulpes_Work-main.zip`\
-> **Objetivo:** contexto geral de produto e desenvolvimento, AI-ready,
-> para trabalho baseado em ZIPs sem presumir acesso ao repositório
-> remoto, CLI ou ambiente local.
-
-------------------------------------------------------------------------
-
-## 0. Como interpretar este documento
-
-Este documento separa quatro tipos de informação:
-
--   **DECIDIDO:** escolha expressamente confirmada pelo usuário, com
-    referência à resposta/decisão correspondente.
--   **OBSERVADO NO ZIP:** arquivo, código ou configuração efetivamente
-    presente no ZIP analisado.
--   **PLANEJADO:** funcionalidade ou arquitetura desejada, ainda não
-    comprovada como implementada.
--   **EM ABERTO:** decisão que ainda precisa de resposta ou validação.
-
-Não considerar uma funcionalidade implementada apenas porque aparece
-neste documento, em um plano antigo, em uma ADR ou em um teste isolado.
-
-### 0.1 Regra de precedência
-
-Em caso de conflito, aplicar esta ordem:
-
-1.  Respostas explícitas mais recentes do usuário (decisões
-    explicitamente respondidas e esclarecimentos posteriores).
-2.  Este Documento Geral V1.2, aprovado pelo usuário em 27/11/2026.
-3.  ADRs vigentes, desde que não contrariem decisões mais recentes do
-    usuário.
-4.  Planos de implementação e plano mestre anteriores.
-5.  Código e testes do ZIP como evidência do estado implementado --- não
-    como autoridade para alterar requisitos do produto.
-
-O código é a fonte para saber o que existe; as decisões do usuário são a
-fonte para saber o que o produto deve ser.
-
-### 0.2 Regra para trabalho baseado somente em ZIP
-
-A IA deve: - analisar apenas os arquivos efetivamente recebidos; -
-listar o conteúdo do ZIP antes de afirmar que algo existe; - identificar
-a versão/commit/data do pacote quando houver essa informação; - não
-presumir acesso ao GitHub, histórico de commits, branches, CI remoto,
-banco, credenciais ou ambiente de execução; - não executar chamadas
-reais a Jira/GitHub nem solicitar ou reproduzir segredos; - não inventar
-resultados de testes: distinguir testes descritos em relatórios, testes
-executados durante a análise e testes que não puderam ser executados; -
-registrar caminhos exatos dos arquivos que sustentam cada afirmação; -
-apontar arquivos ausentes, incompletos ou contraditórios; - propor
-alterações em arquivos e código como patches ou arquivos revisados, sem
-afirmar que alterou o repositório; - ao receber um ZIP novo, compará-lo
-com a baseline anterior somente se ambos estiverem disponíveis; - nunca
-tratar arquivos temporários, logs, `.coverage`, relatórios de validação
-ou patches antigos como código-fonte canônico sem verificar sua
-finalidade.
-
-------------------------------------------------------------------------
-
-# 1. Identidade e visão do produto
-
-## 1.1 Nome
-
-**Nome oficial: Vulpes Work.**\
-"Vulpes Hub" é nome histórico e não deve ser usado como identidade atual
-do produto. Referências antigas podem permanecer em nomes de
-repositório, diretórios, pacotes ou histórico até serem migradas de
-forma segura, mas a documentação nova, interface, textos e identidade
-devem usar Vulpes Work.
-
-## 1.2 Visão
-
-Vulpes Work é uma plataforma colaborativa para equipes de
-desenvolvimento que reúne:
-
-1.  **Development Analytics:** acompanhamento de sprints, fluxo de
-    trabalho, métricas, alertas e rastreabilidade Jira ↔ GitHub.
-2.  **Central de Atribuições:** trabalho organizado em atribuições
-    ligadas a issues Jira, com critérios de aceite, evidências, revisão,
-    aprovação e auditoria.
-3.  **Organização colaborativa:** Organizações, Comunidades, Projetos,
-    Times e Canais.
-4.  **Knowledge Hub:** documentação, ADRs, arquivos, pesquisa e vínculos
-    com o trabalho.
-5.  **Automações e IA assistiva:** automações configuráveis e IA com
-    acesso restrito, fontes identificáveis e aprovação humana para
-    ações.
-
-A plataforma deve reduzir a fragmentação entre Jira (planejamento e
-registro externo), GitHub (execução e evidências técnicas) e
-comunicação/documentação (contexto e decisões).
-
-**Objetivo de distribuição atual (decisão V1.1):** o projeto será inicialmente desenvolvido e implantado para uso próprio, para apoiar o fluxo de trabalho do usuário. O deploy pode preceder a definição de SaaS, licença ou monetização. Essas decisões ficam para antes do início da Fase 5 ou antes de publicação externa que exija definição jurídica/comercial.
-
-**Posicionamento decidido (Q25--Q26):** no longo prazo, Vulpes Work é
-uma plataforma completa (Q25-D); o foco inicial é a gestão colaborativa
-de entregas e rastreabilidade (Q25-C), atacando a fragmentação entre
-ferramentas (Q26-A). O MVP é voltado tanto a gestores/Masters quanto a
-desenvolvedores (Q27-C).
-
-## 1.3 Princípios de produto
-
--   Entregas verticais e incrementais; cada fase deve produzir um fluxo
-    utilizável.
--   Preservar o dashboard atual enquanto se constrói o novo fluxo de
-    gestão.
--   Não reescrever funcionalidades existentes sem necessidade e sem
-    testes de equivalência.
--   Jira e GitHub continuam sendo fontes externas importantes; Vulpes
-    mantém o estado e o histórico do fluxo interno.
--   Falha de integração não pode ser apresentada como ausência de dados.
--   Dados antigos, parciais, ausentes e erro precisam ser estados
-    diferentes e visíveis.
--   Não criar rankings ou scores simplistas de produtividade individual.
--   Auditoria e privacidade são requisitos desde a primeira fase do novo
-    fluxo.
--   Não adotar microsserviços, Redis, Kubernetes ou infraestrutura
-    complexa sem necessidade medida.
--   A IA nunca deve inventar dados ausentes nem ultrapassar as
-    permissões do usuário.
--   A experiência deve equilibrar clareza, produtividade e personalização:
-    padrões simples por default, com ajustes úteis sem transformar a
-    interface em um construtor complexo.
--   A página inicial deve priorizar o trabalho que exige atenção do
-    usuário, sem rankings ou métricas de produtividade individual.
--   A interface deve permitir acesso rápido aos detalhes sem obrigar o
-    usuário a perder o contexto da lista ou do fluxo atual.
--   Recursos de busca, histórico, notificações e IA devem respeitar as
-    permissões e a visibilidade de cada recurso em todas as superfícies.
-
-### 1.4 Direção de experiência do usuário (V1.2)
-
-**Filosofia:** equilíbrio entre produtividade e clareza, com personalização
-por usuário (Q90-C). O Vulpes Work não deve ser excessivamente minimalista
-a ponto de esconder contexto, nem tão configurável que exija manutenção
-constante do layout.
-
-- **Ponto de entrada:** após o login, abrir **Meu Trabalho**, uma central
-  pessoal de pendências e atividades relevantes (Q69-A).
-- **Personalização:** permitir mover, ocultar e reordenar widgets (Q70-A).
-  A personalização deve ser simples e preservar layouts padrão úteis.
-- **Densidade:** iniciar com densidade **Padrão** (Q71-B). Em evolução
-  posterior, oferecer os modos Confortável, Padrão e Compacto (Q71-futuro-D).
-- **Atribuições:** combinar lista, painel lateral de consulta rápida e
-  página completa de detalhes (Q72-C).
-- **Views:** permitir filtros e visualizações salvas pelo usuário (Q73-A).
-- **Mobile:** oferecer consulta, comentários, revisão e ações básicas;
-  edição avançada continua prioritariamente no desktop (Q86-A).
-- **Customização:** priorizar densidade, widgets e views salvas; cores de
-  destaque ficam para depois. Tema claro/escuro por usuário permanece
-  conforme V1.1 (Q87-A).
-- **Acessibilidade e estados:** manter WCAG 2.2 AA como alvo das jornadas
-  principais e distinguir carregamento, vazio, parcial, desatualizado,
-  falha, falta de permissão e salvamento pendente.
-
-------------------------------------------------------------------------
-
-# 2. Decisões consolidadas do usuário
-
-Esta seção reúne decisões consolidadas no documento 0.1 e as respostas
-posteriores do usuário. Q1--Q24 estão registradas na seção 9; Q25--Q53 na
-seção 11; Q54--Q68 na seção 15; Q69--Q90 na seção 16. Decisões comerciais
-foram adiadas intencionalmente, conforme descrito na seção 9.
-
-## 2.1 Produto e escopo
-
-  ---------------------------------------------------------------------
-  Tema                               Decisão consolidada
-  ---------------------------------- ----------------------------------
-  Nome                               Vulpes Work; Vulpes Hub é
-                                     histórico.
-
-  Prioridade inicial                 Estratégia híbrida: preservar o
-                                     dashboard atual e desenvolver o
-                                     fluxo de gestão de entregas sem
-                                     exigir migração integral do
-                                     dashboard.
-
-  Analytics                          Streamlit continua como módulo
-                                     Development Analytics; novas áreas
-                                     serão desenvolvidas em React +
-                                     TypeScript.
-
-  Hierarquia                         Organização → Comunidades →
-                                     Projetos e Times; Times contêm
-                                     Canais.
-
-  Projeto e Times                    Um Projeto pertence a uma
-                                     Comunidade e pode ser associado a
-                                     vários Times daquela Comunidade;
-                                     associação Projeto--Time é N:N.
-
-  Jira                               Na primeira entrega, a atribuição
-                                     exige uma issue Jira existente.
-                                     Criar issues pelo Vulpes fica para
-                                     fase posterior.
-
-  Comunicação                        Comentários nas atribuições na
-                                     Fase 1; Canais de Times na Fase 3;
-                                     DMs e grupos privados em fase
-                                     futura.
-
-  Multi-tenancy                      Preparar `tenant_id` e RLS desde a
-                                     fundação; inicialmente uma
-                                     Organização por instalação, sem
-                                     SaaS multi-organização ativo.
-
-  Distribuição                       Estratégia futura híbrida:
-                                     self-hosted e SaaS.
-
-  Time de referência                 Planejamento considera uma equipe
-                                     de 5--9 desenvolvedores; não é
-                                     garantia de capacidade.
-  ---------------------------------------------------------------------
-
-## 2.2 Fluxo de atribuições
-
-  ---------------------------------------------------------------------------------------------------------------------
-  Tema               Decisão consolidada
-  ------------------ --------------------------------------------------------------------------------------------------
-  Issue por          Uma issue por atribuição na primeira versão; uma issue não pode ter duas atribuições ativas
-  atribuição         simultâneas.
-
-  Histórico          Ao concluir/cancelar, a issue poderá receber outra atribuição posteriormente, mantendo o
-                     histórico.
-
-  Responsabilidade   Uma atribuição tem um Time responsável, uma pessoa responsável principal e participantes
-                     adicionais.
-
-  Aprovação          Qualquer Master da Comunidade pode revisar/aprovar, central ou delegado.
-
-  Estados            `Rascunho → Atribuída → Em andamento → Em revisão → Ajustes solicitados → Aprovada → Concluída`;
-                     `Cancelada` como alternativa.
-
-  Cancelamento       Atribuição cancelada permanece no histórico; Master pode reabri-la mediante justificativa.
-
-  Revisões           Rodadas ilimitadas, com histórico preservado.
-
-  Critérios ausentes Política por Projeto; padrão é exigir critérios. Exceção depende de Master, justificativa e
-                     auditoria.
-
-  Formato            Markdown em Given/When/Then (Dado/Quando/Então).
-
-  Critérios          Criar nova versão pendente; Master aceita/rejeita; preservar versão anterior e marcar evidências
-  alterados no Jira  para revalidação quando aplicável.
-
-  Evidências         Links, texto, arquivos e evidências sugeridas automaticamente pelo GitHub; cada evidência ligada a
-                     um critério.
-
-  Não aplicável      Critério pode ser marcado como não aplicável com justificativa e aprovação de Master.
-
-  Envio para revisão DEV solicita revisão quando todos os critérios obrigatórios têm evidência e estão marcados como
-                     atendidos.
-
-  Aprovação no Jira  Vulpes solicita a transição Jira e só marca Concluída após confirmação da API.
-  ---------------------------------------------------------------------------------------------------------------------
-
-Modelo do critério:
-
-``` markdown
-## Critérios de aceite
-- Dado que o usuário está autenticado
-  Quando realizar o cadastro
-  Então o sistema deve salvar os dados
-```
-
-## 2.3 Papéis e acesso
-
--   Papéis globais definidos: **Owner, Admin, Master e DEV TEAM**.
--   Master delegado tem escopo restrito à Comunidade delegada.
--   Owner e Admin criam/gerenciam Comunidades (conforme resposta 39A:
-    Owner/Admin).
--   Convites por e-mail enviados por Owner/Admin, com aceite do
-    convidado.
--   Usuário pode exercer papéis diferentes em Comunidades diferentes.
--   Uma conta pode participar de múltiplas Organizações, com membros e
-    permissões independentes por Organização.
--   Associação de Time a Projeto concede acesso ao
-    Projeto/issues/repositórios conforme permissões específicas; não
-    concede automaticamente acesso a Canais privados ou documentos
-    restritos.
--   A matriz exata de poderes de Owner, Admin, Master central, Master
-    delegado e DEV TEAM ainda precisa ser fechada (ver perguntas
-    abertas).
-
-## 2.4 Integrações e dados
-
-  ---------------------------------------------------------------------
-  Tema                               Decisão consolidada
-  ---------------------------------- ----------------------------------
-  Credenciais Jira/GitHub            Por Organização, criptografadas em
-                                     repouso; Master configura e
-                                     controla quais Projetos/Times
-                                     podem usar.
-
-  OAuth individual                   Apenas em fase muito futura.
-
-  Sincronização                      Webhooks + sincronização periódica
-                                     de segurança/reconciliação.
-
-  Frequência periódica               5 minutos como intervalo inicial
-                                     desejado, sujeito a limites de API
-                                     e configuração operacional.
-
-  Fonte de verdade                   Jira para issues, status externo e
-                                     metadados externos; Vulpes para
-                                     atribuições, critérios internos,
-                                     evidências e revisões.
-
-  GitHub inicial                     Repositórios, branches, commits,
-                                     PRs e checks.
-
-  Associação de PR                   Referência de issue em
-                                     branch/PR/commit, com associação
-                                     manual quando necessário.
-
-  Indisponibilidade externa          Preservar último dado válido,
-                                     marcar como antigo e tentar
-                                     novamente em background.
-
-  Analytics Fase 1                   Preservar integrações atuais com
-                                     Jira/GitHub via API.
-
-  Analytics Fase 2                   Começar a consumir dados
-                                     persistidos no PostgreSQL.
-  ---------------------------------------------------------------------
-
-## 2.5 Plataforma, experiência e roadmap
-
--   Backend-alvo: Python + FastAPI, monólito modular e contratos
-    Pydantic.
--   Banco: PostgreSQL com `tenant_id` e Row-Level Security.
--   Fila: PostgreSQL e workers separados; Redis não será introduzido até
-    existir justificativa.
--   Frontend dos novos módulos: React + TypeScript + Vite.
--   Deploy inicial: Docker Compose; Kubernetes apenas se houver
-    necessidade comprovada.
--   Testes: unitários, integração, contrato de API, banco/RLS e E2E dos
-    fluxos principais.
--   Ambientes: desenvolvimento, homologação e produção isolados.
--   Visual: referências de Linear, GitHub e ferramentas modernas de
-    gestão, sem copiar; interface limpa, produtiva e com baixa poluição
-    visual.
--   Temas: claro/escuro por preferência do usuário; personalização
-    ampliada futuramente.
--   Idioma inicial: PT-BR, arquitetura preparada para
-    internacionalização.
--   Responsividade: desktop-first, com funcionalidades essenciais
-    utilizáveis em celular.
--   Knowledge Hub: documentos, ADRs, arquivos, pesquisa, histórico e
-    vínculos com Projetos/atribuições.
--   Automação: modelo configurável de gatilho → condição → ação.
--   IA: Fase 4, inicialmente somente leitura, com fontes, permissões e
-    aprovação humana antes de ações.
--   Canais: Fase 3; canais de Time, mensagens, threads, anexos e
-    notificações.
--   Fase 5: SaaS, administração multi-organização, billing, planos e
-    expansão comercial.
--   Licença, modelo de distribuição self-hosted e detalhes comerciais
-    continuam em aberto.
--   Estimativas: P/M/G por US, dependências e marcos; sem datas firmes
-    antes de conhecer a velocidade real.
-
-## 2.6 Experiência, navegação e produtividade pessoal (V1.2)
-
-As escolhas abaixo foram confirmadas nas respostas Q69--Q90 e detalhadas
-na seção 16. A classificação de fase é deliberada: itens essenciais ao
-fluxo entram na Fase 1; recursos que dependem de histórico mais rico ou
-representam expansão de produtividade são escalonados para a Fase 2.
-
-| Tema | Decisão consolidada |
+# Vulpeswork — Documento Geral de Planejamento
+
+> **Documento de referência do produto, funcionalidades, experiência e identidade visual**\
+> **Versão:** 1.0 — escopo consolidado para especificação e implementação\
+> **Data:** 04/12/2026\
+> **Status:** visão e conjunto de funcionalidades aprovados pelo usuário; detalhamento técnico e algumas regras operacionais permanecem em aberto.
+
+---
+
+## Como interpretar este documento
+
+Este documento reúne a visão do Vulpeswork, as funcionalidades aprovadas durante o planejamento, a identidade visual definida e uma proposta de implementação em fases.
+
+Para evitar confusão entre aprovação de uma ideia e prontidão para desenvolvimento, são utilizadas três distinções:
+
+- **Aprovado no escopo:** a funcionalidade faz parte da visão planejada do Vulpeswork e deve permanecer no roadmap.
+- **Planejado para fase futura:** a ideia foi aprovada, mas não faz parte necessariamente da primeira versão utilizável.
+- **Decisão técnica em aberto:** a finalidade da funcionalidade está definida, mas detalhes como comportamento, permissões, integração ou tecnologia ainda precisam ser especificados.
+
+A aprovação do escopo não significa que todas as funcionalidades devam ser implementadas simultaneamente. A prioridade é construir uma base confiável, validar os fluxos centrais e evoluir por fases.
+
+## Sumário
+
+1. [Visão do produto](#1-visão-do-produto)
+2. [Conceitos e estrutura do sistema](#2-conceitos-e-estrutura-do-sistema)
+3. [Papéis, membros e permissões](#3-papéis-membros-e-permissões)
+4. [Mapa de módulos e telas](#4-mapa-de-módulos-e-telas)
+5. [Tarefas, Jira e fluxo de revisão](#5-tarefas-jira-e-fluxo-de-revisão)
+6. [Homepage e informações do projeto](#6-homepage-e-informações-do-projeto)
+7. [Calendário e planejamento](#7-calendário-e-planejamento)
+8. [Comunicação e comunidade](#8-comunicação-e-comunidade)
+9. [Notificações e e-mail](#9-notificações-e-e-mail)
+10. [Alertas e saúde do projeto](#10-alertas-e-saúde-do-projeto)
+11. [GitHub e ferramentas para desenvolvimento](#11-github-e-ferramentas-para-desenvolvimento)
+12. [Central de automações](#12-central-de-automações)
+13. [Indicadores e dashboards](#13-indicadores-e-dashboards)
+14. [Experiência de trabalho e produtividade](#14-experiência-de-trabalho-e-produtividade)
+15. [Gestão, documentação e evolução do projeto](#15-gestão-documentação-e-evolução-do-projeto)
+16. [Assistente inteligente](#16-assistente-inteligente)
+17. [Identidade visual e design system](#17-identidade-visual-e-design-system)
+18. [Integrações, sincronização e confiabilidade](#18-integrações-sincronização-e-confiabilidade)
+19. [Segurança, privacidade e governança](#19-segurança-privacidade-e-governança)
+20. [Roadmap de implementação por fases](#20-roadmap-de-implementação-por-fases)
+21. [Decisões aprovadas](#21-decisões-aprovadas)
+22. [Decisões ainda em aberto](#22-decisões-ainda-em-aberto)
+23. [Critérios gerais de qualidade](#23-critérios-gerais-de-qualidade)
+24. [Glossário](#24-glossário)
+
+---
+
+## 1. Visão do produto
+
+O **Vulpeswork** é uma plataforma para centralizar e automatizar o trabalho de equipes de desenvolvimento. Seu objetivo é reunir, em uma experiência única, atividades que hoje exigem alternância entre ferramentas como Jira e GitHub, além de oferecer recursos próprios de comunicação, documentação, acompanhamento, revisão, gestão e automação.
+
+O Vulpeswork **não pretende substituir o Jira nem o GitHub**. A proposta é complementar essas ferramentas e oferecer uma camada unificada, de modo que a equipe consiga realizar e acompanhar grande parte do trabalho cotidiano sem precisar alternar constantemente entre diversas plataformas.
+
+O sistema também terá funcionalidades próprias, que não dependem de uma cópia do Jira ou do GitHub: comunicação, documentação de projeto, notificações, auditoria, fluxo interno de revisão e aprovação, preferências pessoais, painéis e automações.
+
+### 1.1 Objetivos principais
+
+- Centralizar a visão do projeto, tarefas, prazos, documentação, comunicação, indicadores e pendências.
+- Automatizar operações do Jira e do GitHub por meio das APIs e mecanismos de integração disponíveis.
+- Oferecer um fluxo interno de execução, revisão técnica e aprovação final de entregas.
+- Permitir vários projetos por conta, com papéis diferentes em cada projeto.
+- Permitir vários repositórios GitHub associados a um mesmo projeto do Vulpeswork.
+- Reduzir trabalho repetitivo, como criar nomes de branches, mensagens de commit e descrições de Pull Requests.
+- Melhorar a rastreabilidade de decisões, alterações, bloqueios, revisões e entregas.
+- Dar visibilidade a pendências, riscos, alertas e atividades recentes.
+- Reunir a comunicação da equipe dentro do projeto, com canais e mensagens privadas.
+- Oferecer uma experiência organizada, consistente e visualmente reconhecível.
+
+### 1.2 Princípios do produto
+
+1. **Uma experiência centralizada:** o usuário deve conseguir acompanhar e executar o trabalho cotidiano sem precisar alternar entre várias ferramentas.
+2. **Integração sem duplicação desnecessária:** Jira e GitHub continuam sendo responsáveis pelos dados que já administram; o Vulpeswork mantém seus próprios dados e complementa os serviços externos.
+3. **Rastreabilidade:** ações importantes devem ter autor, data, contexto e resultado registrados.
+4. **Permissões por projeto:** o papel de uma pessoa pode mudar de um projeto para outro.
+5. **Automação com transparência:** o usuário deve saber o que será criado, alterado ou enviado antes de uma operação importante.
+6. **Controle humano:** ações sensíveis ou irreversíveis exigem autorização compatível com o papel do usuário; a automação não deve contornar permissões.
+7. **Experiência funcional:** efeitos visuais e animações não podem prejudicar legibilidade, navegação ou velocidade.
+8. **Evolução por fases:** funcionalidades aprovadas podem ser entregues gradualmente, sem exigir que tudo esteja pronto no primeiro lançamento.
+9. **Contexto preservado:** conversas, decisões, revisões e documentos devem permanecer ligados aos projetos e itens a que se referem.
+
+---
+
+## 2. Conceitos e estrutura do sistema
+
+### 2.1 Conta, projeto, comunidade, equipe e repositório
+
+- **Conta de usuário:** identidade global utilizada para entrar no Vulpeswork.
+- **Projeto:** espaço de trabalho independente, com membros, papéis, configurações, integrações, tarefas e histórico próprios.
+- **Comunidade:** espaço de comunicação associado automaticamente a cada projeto. A comunidade representa o projeto dentro do módulo de mensagens.
+- **Time:** grupo de membros dentro de um projeto, utilizado para organização, canais e atribuição de trabalho.
+- **Papel:** conjunto de permissões que uma pessoa recebe dentro de um projeto.
+- **Convidado externo:** pessoa convidada para acessar um projeto com permissões limitadas e configuradas, sem precisar receber as permissões de Master, PO ou Dev.
+- **Repositório conectado:** repositório GitHub associado a um projeto do Vulpeswork. Um projeto poderá ter vários repositórios.
+- **Integração:** conexão autenticada entre o Vulpeswork e um serviço externo, como Jira ou GitHub.
+
+Uma pessoa poderá participar de vários projetos e ter papéis diferentes em cada um. Exemplo: Master no Projeto A, PO no Projeto B, Dev no Projeto C e convidado em um quarto projeto.
+
+**Regra fundamental:** os dados, integrações, membros e permissões de um projeto devem ficar isolados dos demais. Ser membro de um projeto não concede acesso automático a outro.
+
+### 2.2 Entrada e seleção de projetos — universo de projetos
+
+Após fazer login, o usuário verá os projetos aos quais tem acesso. Cada projeto será representado por um planeta ou corpo celeste, acompanhado do nome e de informações úteis, como o papel do usuário naquele projeto.
+
+A metáfora deve transmitir a sensação de escolher um ambiente de trabalho diferente. A lua e os planetas são elementos da experiência, mas não devem tornar a navegação confusa.
+
+**Requisitos e melhorias aprovadas:**
+
+- Nome do projeto sempre visível; o significado não pode depender apenas da ilustração.
+- Identificação do papel do usuário naquele projeto.
+- Busca quando houver muitos projetos.
+- Ação clara para criar um novo projeto.
+- Seletor rápido de projeto dentro da plataforma, sem exigir retorno à tela de entrada.
+- Projetos favoritos ou fixados.
+- Projetos arquivados em área separada.
+- Transições suaves e leves ao trocar de projeto.
+- Versão visual simples e rápida, sem depender de animações 3D pesadas.
+
+### 2.3 Criação e convite para projetos
+
+Um usuário poderá criar vários projetos e convidar outras pessoas. A criação de um projeto deverá criar automaticamente a comunidade correspondente.
+
+**Fluxo proposto:**
+
+1. Usuário seleciona “Criar projeto”.
+2. Informa nome, descrição e configurações iniciais.
+3. É definido como Master inicial do projeto.
+4. Conecta ou configura Jira e, se necessário, um ou mais repositórios GitHub.
+5. Cria ou configura times.
+6. Convida participantes por e-mail ou por link controlado.
+7. Define o papel, o time e, quando for convidado externo, permissões limitadas.
+8. O convidado aceita o convite e passa a ter acesso somente ao projeto correspondente.
+
+**Pontos de segurança a definir:** expiração e revogação de convites, limite de tentativas, transferência de titularidade, garantia de pelo menos um Master ativo e limites de acesso dos convidados.
+
+### 2.4 Projetos com múltiplos repositórios GitHub
+
+**Decisão aprovada:** um projeto do Vulpeswork poderá conectar vários repositórios GitHub.
+
+Exemplos de uso:
+
+- Frontend e backend separados.
+- Aplicação web, aplicativo mobile e API.
+- Serviços ou módulos independentes.
+- Repositórios de infraestrutura, documentação ou bibliotecas compartilhadas.
+
+Cada repositório conectado deverá ter identificação própria, estado da integração e permissões conhecidas. O usuário deverá conseguir relacionar tarefas e Pull Requests ao repositório correto.
+
+**Decisões técnicas futuras:** fluxo de autorização da organização GitHub, escopos de acesso, repositório padrão, relacionamento entre ticket e repositório e suporte a repositórios privados.
+
+---
+
+## 3. Papéis, membros e permissões
+
+Os papéis iniciais são **Master**, **PO (Product Owner)** e **Dev**. O projeto também poderá convidar pessoas externas com permissões limitadas.
+
+### 3.1 Matriz inicial de permissões
+
+| Capacidade | Master | PO | Dev | Convidado externo |
+|---|---|---|---|---|
+| Administrar configurações do projeto | Sim | A definir | Não | Não, salvo permissão específica futura |
+| Convidar e administrar membros | Sim | A definir | Não | Não |
+| Criar tickets pelo Vulpeswork | Sim | Não | Não | Não |
+| Editar tickets e anexos | Sim | Sim | Não | Não por padrão |
+| Executar tarefas atribuídas | A definir | A definir | Sim | Não por padrão |
+| Enviar dúvida ou apontar erro em tarefa | Sim | Sim | Sim | Conforme acesso concedido |
+| Revisar trabalho de outro Dev | A definir | A definir | Sim | Não por padrão |
+| Aprovar ou reprovar revisão técnica | A definir | A definir | Sim, quando designado revisor | Não por padrão |
+| Aprovar definitivamente uma entrega | Sim | Não | Não | Não |
+| Criar canais de comunicação | Sim | Não | Não | Não |
+| Supervisionar canais da comunidade | Sim | Não | Não | Não |
+| Enviar mensagem privada | Conforme associação ao projeto | Conforme associação ao projeto | Conforme associação ao projeto | Conforme permissão concedida |
+| Visualizar alertas administrativos | Sim | Sim | Não | Não |
+| Consultar histórico | Sim | A definir | A definir | Não por padrão |
+| Criar/editar cards informativos do projeto | Sim | Sim | Não | Não por padrão |
+| Consultar documentação | Sim | Sim | Sim | Conforme permissão concedida |
+
+A tabela representa as regras já conhecidas e pontos que ainda precisam de decisão. Ela não substitui uma matriz de autorização detalhada no backend.
+
+### 3.2 Master
+
+- Administra o projeto e suas configurações, conforme regras a detalhar.
+- Cria tickets pelo Vulpeswork, que devem ser criados também no Jira.
+- Edita tickets e anexos.
+- Acompanha o fluxo de trabalho.
+- Realiza a aprovação final das entregas.
+- É supervisor de todos os canais da comunidade.
+- É o único papel autorizado a criar canais, conforme a regra atual.
+- Pode criar e editar cards de informações e documentação do projeto.
+- Visualiza a central de alertas.
+
+### 3.3 PO — Product Owner
+
+- Pode editar tickets e anexos.
+- Não pode criar tickets pelo Vulpeswork.
+- Pode criar e editar cards de informações e documentação do projeto.
+- Visualiza a central de alertas.
+- Pode acompanhar User Stories, épicos, entregas e itens que precisam de atualização.
+- Não realiza a aprovação final das entregas, conforme a regra atual.
+
+### 3.4 Dev
+
+- Visualiza as tarefas atribuídas a ele e as tarefas para as quais foi designado revisor.
+- Não cria nem edita tickets.
+- Pode enviar dúvida ou apontamento sobre erro ao Master, associado ao ticket.
+- Executa tarefas e envia entregas para revisão.
+- Pode revisar trabalho de outro Dev, mas não o próprio trabalho.
+- Recebe devolutiva quando uma revisão é reprovada.
+
+### 3.5 Convidado externo
+
+**Decisão aprovada:** projetos poderão convidar pessoas externas com permissões limitadas.
+
+O convidado não deve receber automaticamente acesso equivalente a Master, PO ou Dev. O projeto deverá permitir conceder apenas o acesso necessário, por exemplo, visualizar determinadas informações, consultar entregas ou acompanhar um conjunto específico de atividades.
+
+A matriz exata de permissões, visibilidade de canais, mensagens privadas, anexos, histórico e documentação precisa ser definida antes da implementação.
+
+### 3.6 Regras de autorização
+
+- O papel pertence ao projeto, não à conta global.
+- O backend deve validar permissões em toda operação protegida.
+- Ocultar botões na interface não é medida suficiente de segurança.
+- O acesso a arquivos, mensagens, canais, tickets e dados externos também deve respeitar as permissões.
+- Alterações de papel e acesso precisam ser registradas no histórico.
+- O projeto deve manter pelo menos um Master ativo; o procedimento de transferência precisa ser definido.
+
+---
+
+## 4. Mapa de módulos e telas
+
+A estrutura geral planejada inclui:
+
+| Módulo/Tela | Responsabilidade principal |
 |---|---|
-| Página inicial | Meu Trabalho após login, com widgets pessoais (Q69-A). |
-| Widgets | Usuário pode mover, ocultar e reordenar (Q70-A). |
-| Densidade | Padrão inicialmente; seletor Confortável/Padrão/Compacto em fase posterior (Q71-B; futuro-D). |
-| Detalhe da atribuição | Lista + painel lateral + página completa (Q72-C). |
-| Views salvas | Views criadas pelo usuário (Q73-A). |
-| Busca inicial | Busca Vulpes + Jira na Fase 1; GitHub e Knowledge Hub entram conforme suas fases (Q74-A). |
-| Command Palette | Ctrl+K na Fase 2, após estabilizar a navegação (Q75-B). |
-| Novidades desde a última visita | Fase 2, apoiada em histórico de eventos mais completo (Q76-B). |
-| Review Inbox | Caixa dedicada é parte do fluxo central da Fase 1 (Q77-A). |
-| Templates | Templates reutilizáveis com critérios/checklist (Q78-A). |
-| Captura pessoal | Caixa pessoal para ideias/tarefas a organizar depois; não equivale a uma atribuição Jira (Q79-A). |
-| Notificações | Preferências por evento, agrupamento e resumos diários/semanais, entregues em etapas (Q80-A). |
-| Vínculos GitHub–Jira | Sugestões dentro da atribuição; toda associação exige confirmação explícita (Q81-A). |
-| Saúde das integrações | Página com conexão, última sincronização, falhas e nova tentativa autorizada (Q82-A). |
-| Linha do tempo pessoal | Sim, privada e sem ranking ou score de produtividade (Q83-A). |
-| Setup guiado | Assistente para configurar Organização, Jira, GitHub, Projetos e Times na instalação própria (Q84-A). |
-| Salvamento | Autosave de rascunhos, recuperação e confirmação de ações destrutivas (Q85-A). |
-| Mobile | Consulta, comentários, revisão e ações básicas; edição avançada no desktop (Q86-A). |
-| Personalização | Densidade/widgets/views; cor de destaque depois (Q87-A). |
-| IA futura | Resumos e sugestões de issue/PR, mudanças, critérios e evidências, sempre com fontes e aprovação humana (Q88-E). |
-| Modo foco | Simples, na Fase 2 (Q89-A). |
-| Filosofia | Equilíbrio entre clareza, produtividade e personalização por usuário (Q90-C). |
-
-**Regra de escopo:** sugestões de associação GitHub–Jira nunca criam vínculo
-silenciosamente. Capturas pessoais não criam atribuições sem issue Jira
-válida. Templates complementam o contexto da atribuição e não sobrescrevem
-critério ou descrição de origem Jira sem ação explícita.
-
-------------------------------------------------------------------------
-
-# 3. Baseline atual do ZIP analisado
-
-## 3.1 Identificação
-
--   **Arquivo:** `Vulpes_Work-main.zip`
--   **Tamanho do ZIP:** 2,148,214 bytes (aprox. 2,15 MB)
--   **SHA-256:**
-    `ced071848f4e2fca79a6d2ed9a34c7117773f735703f56ef9a2ba0fb1192aafe`
--   **Entradas ZIP:** 146 (incluindo diretórios)
--   **Arquivos:** 126
--   **Raiz interna:** `Vulpes_Work-main/`
--   **Git metadata:** não encontrado (`.git`/commit não disponível no
-    ZIP)
--   **Análise:** inspeção estática de arquivos, documentação e código;
-    compilação Python e tentativa de coleta de testes registradas
-    abaixo.
-
-## 3.2 Estrutura e implementação observadas
-
-O pacote contém `.github/`, `.streamlit/`, `application/`, `contracts/`,
-`docs/`, `domain/`, `services/`, `spikes/rls/`, `tests/`, `tools/`,
-`views/`, `app.py`, `settings.py`, `ui_components.py`, Dockerfile,
-Compose, `pyproject.toml`, `uv.lock` e documentação.
-
--   Aplicação atual: Python + Streamlit, com `app.py` como entrada.
--   `domain/`: regras e cálculos; `services/`: integrações Jira/GitHub,
-    HTTP, cache e sincronização.
--   `application/` e `contracts/` existem em estágio inicial.
--   O dashboard oferece visões de sprint, stories/subtasks,
-    burnup/burndown, alertas, pessoas, timeline e rastreabilidade
-    Jira--GitHub, conforme README e `docs/MVP_STATUS.md`.
--   Há 32 arquivos `test_*.py` e 56 arquivos Python de produção, com
-    aproximadamente 7,334 linhas físicas (contagem estática; inclui
-    código de UI/configuração).
--   Dockerfile e Compose estão presentes; o Compose principal inicia o
-    dashboard Streamlit.
--   CI está configurado para Python 3.12/3.13, Ruff, mypy,
-    pytest/cobertura, `pip-audit` e Gitleaks; o documento do projeto
-    informa que o workflow remoto ainda aguarda commit/push.
-
-## 3.3 O que não foi identificado integrado ao runtime principal
-
--   API FastAPI funcional e frontend React/TypeScript/Vite.
--   PostgreSQL, SQLAlchemy/Alembic e RLS no produto principal.
--   Login OIDC/Google e RBAC/ACL completos.
--   Entidades de Organização/Comunidade/Projeto/Time e fluxo completo de
-    atribuições.
--   Critérios, evidências, revisão/aprovação e confirmação de transição
-    Jira como fluxo integrado.
--   Workers/fila de jobs, webhooks do produto, notificações
-    transacionais e auditoria completa.
--   Knowledge Hub, Canais, automações, IA e SaaS.
-
-`spikes/rls/` é uma prova de conceito isolada; não comprova isolamento
-de todas as tabelas do produto.
-
-## 3.4 Verificações desta análise
-
--   `python -m compileall -q .`: **concluído sem erro**.
--   `python -m pytest -q`: **não coletou a suíte**; cinco módulos
-    falharam na coleta por
-    `ModuleNotFoundError: No module named 'streamlit'`. Isso é uma
-    limitação do ambiente desta análise, não evidência de falha
-    funcional nos testes do projeto.
--   `docs/MVP_STATUS.md` relata 440 testes aprovados e cobertura de 85%;
-    esse resultado é reportado pelo mantenedor, não reexecutado aqui. O
-    próprio documento ainda registra pendência de equivalência das 224
-    asserções anteriores.
-
-## 3.5 Artefatos que merecem revisão no próximo ZIP
-
-O ZIP contém `.coverage` (69,632 bytes), `Vulpes_Hub-revisao.patch`
-(2,138,680 bytes), `tools/validation_output/results.json` (20,110 bytes)
-e `tools/validation_output/console.log` (22,948 bytes). Confirmar se são
-necessários e se podem conter dados reais; remover/sanitizar artefatos
-desnecessários antes de compartilhar.
-
-A documentação visível ainda contém identidade histórica `Vulpes Hub` e
-o README referencia um URL antigo de repositório. `pyproject.toml`
-mantém o nome de pacote `vulpes-hub`. Isso pode ser uma migração técnica
-pendente, mas não altera o nome oficial de produto **Vulpes Work**.
-
-------------------------------------------------------------------------
-
-# 4. Decisões antigas que devem ser substituídas
-
-  ------------------------------------------------------------------------
-  Tema antigo            Situação antiga         Decisão atual que
-                                                 prevalece
-  ---------------------- ----------------------- -------------------------
-  Nome                   Vulpes Hub              Vulpes Work; nome antigo
-                                                 apenas histórico.
-
-  Foco da Fase 1         Migrar dashboard para   Abordagem híbrida: manter
-                         React e persistência    Analytics em Streamlit e
-                         antes do fluxo          construir o fluxo de
-                         colaborativo            atribuições como
-                                                 prioridade vertical.
-
-  Papéis                 Apenas Master e DEV     Owner, Admin, Master e
-                         TEAM como papéis padrão DEV TEAM; Master delegado
-                                                 é limitado à Comunidade.
-
-  Criação de Comunidades Master central também   Owner/Admin são
-                         podia criar conforme    responsáveis pela
-                         matriz antiga           criação/gestão de
-                                                 Comunidades.
-
-  Login                  Microsoft/Google/OIDC   Google como provedor
-                         configurável            primário; OIDC genérico
-                                                 se adequado.
-
-  Critérios/evidências   Critérios e evidências  Recursos básicos de
-                         avançadas planejados    critérios e evidências
-                         para fases posteriores  entram na Fase 1;
-                                                 versionamento/Knowledge
-                                                 Hub avançado na Fase 3.
-
-  Sincronização          Polling na Fase 1;      Webhooks + sincronização
-                         webhooks na Fase 2      periódica de segurança;
-                                                 frequência inicial de 5
-                                                 minutos.
-
-  Analytics              Migrar dashboard para   Streamlit preservado;
-                         React na Fase 1         Fase 1 mantém APIs
-                                                 existentes; Fase 2 começa
-                                                 a consumir PostgreSQL.
-
-  Licença                MIT aprovada em ADR-014 Reabrir a decisão.
-                         e plano antigo          Nenhuma licença está
-                                                 aprovada.
-
-  Distribuição           Self-hosted e SaaS com  Estratégia híbrida;
-                         detalhes não fechados   condições comerciais e
-                                                 limites ainda em aberto.
-
-  Multi-organização      Sem multi-organização   Mantém-se uma Organização
-                         ativa até fase futura   por instalação no início;
-                                                 multi-organização SaaS na
-                                                 Fase 5.
-
-  IDs e prioridade       Mistura de P0--P3,      IDs estáveis
-                         MoSCoW e IDs de estilos EP-xx/US-xx.y; prioridade
-                         diferentes              MoSCoW; tamanho P/M/G.
-
-  Planejamento           Durações fixas e        Estimativas P/M/G,
-                         cronograma por semanas  dependências e marcos;
-                                                 datas só após
-                                                 capacidade/velocidade
-                                                 observadas.
-  ------------------------------------------------------------------------
-
-### 4.1 Documentos e trechos que não devem mais ser tratados como verdade vigente
-
--   Afirmação de que a camada `application/` ainda não existe.
--   Caminhos antigos de configuração/logging, como `core/config.py` e
-    `core/logging.py`; no ZIP atual estão `settings.py` e
-    `services/logging_config.py`.
--   Stack e versões antigas (Python 3.10, Streamlit 1.55, requests
-    2.32.x) quando contradisserem `pyproject.toml` e `uv.lock` atuais.
--   Papéis limitados a Master/DEV TEAM.
--   Login corporativo Microsoft como escolha primária.
--   Migração total do dashboard para React como pré-condição da Fase 1.
--   Licença MIT como decisão final.
--   Redis/Celery como requisito inicial; a decisão atual mantém
-    PostgreSQL como fila e Redis adiado.
--   "Workspace" como entidade de produto sem definição; usar
-    Organização, Comunidade, Projeto, Time e Canal.
-
-------------------------------------------------------------------------
-
-# 5. Arquitetura-alvo
-
-## 5.1 Direção
-
-Monólito modular em Python, com API e workers separados por processo
-quando necessário. O backend não deve ser fragmentado em microsserviços
-prematuramente.
-
-``` text
-Vulpes Work
-├── Development Analytics
-│   └── Streamlit (preservado; lê APIs existentes na Fase 1)
-├── Novos módulos
-│   └── React + TypeScript + Vite
-├── Backend
-│   └── FastAPI + Pydantic
-├── Domínio e aplicação
-│   ├── domain/
-│   ├── application/
-│   └── contracts/
-├── Integrações
-│   ├── Jira Cloud
-│   └── GitHub
-├── Persistência (Fase 1)
-│   └── PostgreSQL + SQLAlchemy + Alembic
-└── Processamento
-    └── Workers + fila PostgreSQL
-```
-
-O desenho acima é arquitetura-alvo; somente Streamlit, domínio,
-serviços, Application inicial, contratos, testes, Docker e CI foram
-observados como existentes no ZIP.
-
-## 5.2 Regras arquiteturais
-
--   Domínio não importa Streamlit, FastAPI, ORM ou SDK externo.
--   UI Streamlit e frontend React consomem casos de uso/API, sem
-    duplicar regras.
--   Contratos Pydantic explícitos entre fronteiras.
--   Repositórios encapsulam persistência.
--   Jobs são idempotentes, com retry, backoff, rastreabilidade e fila de
-    falhas.
--   Credenciais criptografadas em repouso; nunca em logs ou ZIPs
-    compartilhados.
--   RLS deve ser aplicado por transação e testado negativamente para
-    cada entidade com dados de Organização.
--   Autorização central no backend, deny-by-default.
--   Eventos externos e comandos para Jira devem ser reconciliáveis; não
-    declarar conclusão antes da confirmação externa.
--   SSE pode atender atualizações em tempo real simples; WebSocket fica
-    para chat quando necessário.
--   Redis, Kubernetes e microsserviços dependem de gatilho medido.
-
-## 5.3 Entidades centrais previstas
-
--   Organization
--   User
--   OrganizationMembership
--   Community
--   CommunityMembership
--   Project
--   Team
--   TeamMembership
--   ProjectTeam
--   Channel
--   Assignment
--   AssignmentParticipant
--   JiraIssueReference
--   AcceptanceCriterion
--   CriterionVersion
--   Evidence
--   Review
--   ReviewRound
--   IntegrationCredential
--   Repository
--   SyncRun / Job
--   AuditEvent
--   Notification
--   UserPreference / DashboardWidgetPreference
--   SavedView
--   PersonalActivityEvent
--   PersonalCapture (Fase 2)
--   KnowledgeDocument / DocumentVersion
-
-O modelo é conceitual e precisa de ERD e validação antes das migrações
-definitivas.
-
-------------------------------------------------------------------------
-
-# 6. Roadmap reconciliado
-
-As fases abaixo substituem a sequência antiga que colocava a migração
-integral do dashboard na Fase 1. Os IDs são estáveis e não devem mudar
-quando o escopo for reordenado.
-
-## Fase 0 --- Baseline e estabilização
-
-**Status:** concluída em grande parte segundo os documentos e relatórios
-do ZIP; ainda há validações pendentes.
-
-Objetivo: manter o dashboard atual reproduzível, testável e seguro
-enquanto prepara evolução.
-
-Épicos: - **EP-01 --- Higiene do pacote e documentação:** identidade
-Vulpes Work, remoção/sanitização de artefatos, README e instruções
-reproduzíveis. - **EP-02 --- Qualidade e modularização:** preservar
-domínio, casos de uso, contratos, tipagem e testes. - **EP-03 ---
-Decisões e provas técnicas:** revisar ADRs, validar RLS, critérios Jira,
-autenticação e licença.
-
-Critérios de saída: - instalação limpa reproduzível a partir do ZIP; -
-documentação de estado atual coerente com o código; - testes e
-verificações registrados com data, comando e resultado; - baseline das
-224 asserções comparada/documentada contra a suíte atual; - artefatos
-sensíveis e de validação tratados; - ADRs em estado coerente com as
-decisões mais recentes.
-
-## Fase 1 --- Fundação da plataforma e piloto vertical de atribuições
-
-**Prioridade:** maior prioridade de produto.\
-**Analytics:** permanece em Streamlit, consumindo as integrações
-existentes.\
-**Objetivo:** um Time piloto realiza o ciclo completo de atribuição,
-critérios, evidências, revisão e confirmação no Jira.
-
-### EP-10 --- Fundação backend, banco e contratos
-
--   US-10.1 --- Criar API FastAPI versionada e contratos
-    OpenAPI/Pydantic.
--   US-10.2 --- Criar PostgreSQL, SQLAlchemy, Alembic e entidades
-    iniciais com `tenant_id` e RLS.
--   US-10.3 --- Implementar fila PostgreSQL e workers separados, com
-    idempotência e retry.
--   US-10.4 --- Definir contratos de resposta que distingam sucesso,
-    parcial, stale, vazio, erro externo e erro interno.
--   US-10.5 --- Healthchecks, logs estruturados, request IDs e
-    mascaramento de segredos.
-
-Dependências: nenhuma para desenho; banco/RLS precedem funcionalidades
-multi-tenant; contratos precedem frontend.
-
-### EP-11 --- Identidade, organização e permissões
-
--   US-11.1 --- Login Google como provedor primário e suporte OIDC
-    genérico quando adequado.
--   US-11.2 --- Criar Organização, usuário e associação de membros.
--   US-11.3 --- Implementar papéis Owner, Admin, Master e DEV TEAM.
--   US-11.4 --- Implementar Master delegado limitado à Comunidade.
--   US-11.5 --- Convites por e-mail com aceite, expiração e revogação.
--   US-11.6 --- Aplicar autorização central no backend, deny-by-default.
--   US-11.7 --- Permitir participação do mesmo usuário em múltiplas
-    Organizações, com permissões independentes.
-
-Dependências: EP-10; matriz de permissões precisa ser fechada.
-
-### EP-12 --- Integrações Jira e GitHub
-
--   US-12.1 --- Configurar credenciais por Organização, criptografadas
-    em repouso.
--   US-12.2 --- Configurar Projetos Jira e repositórios GitHub
-    disponíveis para Projetos/Times.
--   US-12.3 --- Sincronizar issues e metadados necessários à criação de
-    atribuições.
--   US-12.4 --- Receber webhooks e executar sincronização periódica de
-    segurança (alvo inicial: 5 minutos).
--   US-12.5 --- Preservar dados anteriores e sinalizar
-    stale/parcial/erro.
--   US-12.6 --- Registrar execuções, falhas, tentativas e reconciliação.
--   US-12.7 --- Expor uma página de Saúde das Integrações com estado da
-    conexão, última sincronização, falhas recentes e ação de nova tentativa
-    para usuários autorizados; não expor credenciais.
--   US-12.8 --- Disponibilizar busca inicial de issues Jira Cloud no Vulpes,
-    combinada à busca de entidades internas, respeitando permissões e
-    sinalizando dados desatualizados ou indisponibilidade externa.
-
-Dependências: EP-10 e EP-11. A página inicial pode ser simples na Fase 1;
-observabilidade detalhada, reprocessamento e visão ampla de jobs evoluem
-na Fase 2.
-
-### EP-13 --- Estrutura de Comunidades, Projetos e Times
-
--   US-13.1 --- Owner/Admin criam Comunidades.
--   US-13.2 --- Criar Projetos dentro de uma Comunidade.
--   US-13.3 --- Criar Times dentro de Comunidades.
--   US-13.4 --- Associar múltiplos Times a um Projeto e um Time a
-    múltiplos Projetos da mesma Comunidade.
--   US-13.5 --- Aplicar herança de acesso e restrições específicas sem
-    conceder acesso automático a canais/documentos privados.
-
-Dependências: EP-11.
-
-### EP-14 --- Central de atribuições
-
--   US-14.1 --- Criar atribuição a partir de issue Jira existente.
--   US-14.2 --- Impedir mais de uma atribuição ativa para a mesma issue.
--   US-14.3 --- Definir Time responsável, responsável principal e
-    participantes.
--   US-14.4 --- Implementar estados fixos da atribuição e histórico.
--   US-14.5 --- Cancelar com histórico e permitir reabertura por Master
-    com justificativa.
--   US-14.6 --- Comentários na atribuição.
--   US-14.7 --- Preservar histórico para permitir nova atribuição à
-    issue depois de concluída/cancelada.
--   US-14.8 --- Permitir templates reutilizáveis de atribuição com
-    checklists e critérios sugeridos, preservando a origem dos critérios
-    Jira e exigindo confirmação do usuário antes de aplicar um template.
-
-Dependências: EP-11, EP-12, EP-13. Templates iniciais devem ser simples;
-construtor avançado ou biblioteca compartilhada não fazem parte deste
-escopo sem decisão posterior.
-
-### EP-15 --- Critérios de aceite e evidências
-
--   US-15.1 --- Importar critérios da descrição Jira e permitir
-    critérios complementares do Vulpes.
--   US-15.2 --- Validar/editar critérios em Markdown Given/When/Then.
--   US-15.3 --- Política por Projeto para exigir critérios; exceções de
-    Master com justificativa/auditoria.
--   US-15.4 --- Anexar evidências de texto, link e arquivo por critério.
--   US-15.5 --- Sugerir evidências GitHub (branches, commits, PRs,
-    checks) dentro da atribuição; toda associação precisa de confirmação
-    explícita e nunca pode ser criada silenciosamente.
--   US-15.6 --- Marcar critério como não aplicável com justificativa e
-    aprovação Master.
--   US-15.7 --- Bloquear envio à revisão enquanto critérios obrigatórios
-    não estiverem evidenciados/atendidos.
-
-Dependências: EP-12 e EP-14. Limites de arquivos e política de
-armazenamento precisam de definição.
-
-### EP-16 --- Revisão e aprovação
-
--   US-16.1 --- Enviar atribuição para fila de revisão.
--   US-16.2 --- Qualquer Master da Comunidade pode assumir uma revisão.
--   US-16.3 --- Exibir quem assumiu a revisão e evitar duas revisões
-    concorrentes.
--   US-16.4 --- Aprovar ou solicitar ajustes por critério, com
-    comentários.
--   US-16.5 --- Permitir rodadas ilimitadas, mantendo histórico e SLA de
-    processo.
--   US-16.6 --- Registrar decisões, autores, datas e justificativas na
-    auditoria.
--   US-16.7 --- Implementar Review Inbox dedicada para Masters, com fila
-    de atribuições aguardando revisão, filtros úteis, indicação de quem
-    assumiu cada revisão e acesso direto ao contexto completo; manter a
-    regra de uma revisão concorrente por atribuição.
-
-Dependências: EP-14 e EP-15. A Review Inbox é parte do fluxo essencial da
-Fase 1 (Q77-A), não um painel analítico opcional.
-
-### EP-17 --- Confirmação no Jira
-
--   US-17.1 --- Após aprovação, solicitar transição Jira configurada.
--   US-17.2 --- Marcar atribuição como Concluída somente após
-    confirmação da API.
--   US-17.3 --- Tratar falha como pendente/reconciliável, sem declarar
-    sucesso.
--   US-17.4 --- Garantir idempotência para evitar transições/efeitos
-    duplicados.
-
-Dependências: EP-12 e EP-16.
-
-### EP-18 --- Notificações, privacidade e auditoria
-
--   US-18.1 --- Notificações in-app.
--   US-18.2 --- E-mails transacionais.
--   US-18.3 --- Auditoria de ações relevantes desde a Fase 1.
--   US-18.4 --- Exportação, exclusão e retenção documentada desde a
-    Fase 1.
--   US-18.5 --- Preferências de notificação por tipo de evento e proteção
-    de dados pessoais.
--   US-18.6 --- Agrupar notificações relacionadas para reduzir ruído;
-    oferecer resumos diários/semanais na evolução da Fase 2, respeitando
-    preferências e permissões de cada usuário.
-
-Dependências: EP-10 e EP-11. Fornecedor SMTP/e-mail e política de
-retenção padrão ainda precisam ser decididos. Preferências básicas e
-agrupamento entram na Fase 1; resumos programados amadurecem na Fase 2.
-
-### EP-19 --- Interface dos novos módulos
-
--   US-19.1 --- Criar frontend React + TypeScript + Vite para novos
-    módulos.
--   US-19.2 --- Implementar design system limpo, acessível, claro/escuro
-    e PT-BR.
--   US-19.3 --- Estados de carregamento, sem dados, parcial, stale, erro
-    e sem permissão.
--   US-19.4 --- Desktop-first com jornadas essenciais utilizáveis em
-    celular.
--   US-19.5 --- Integração com API e cliente tipado.
--   US-19.6 --- Definir Meu Trabalho como página inicial após login, com
-    widgets pessoais orientados a atribuições, revisões, atualizações e
-    bloqueios relevantes.
--   US-19.7 --- Permitir mover, ocultar e reordenar widgets, salvando a
-    configuração por usuário e preservando um layout padrão recuperável.
--   US-19.8 --- Oferecer lista de atribuições com painel lateral de
-    consulta rápida e página completa de detalhes.
--   US-19.9 --- Permitir criar, editar e remover views/filtros salvos por
-    usuário, respeitando permissões no momento de cada consulta.
--   US-19.10 --- Iniciar com densidade visual Padrão; suportar layout
-    responsivo para desktop e jornadas móveis essenciais.
--   US-19.11 --- Criar assistente guiado de configuração pós-instalação
-    para Organização, Jira Cloud, GitHub, Projetos e Times, com testes de
-    conexão, progresso recuperável e controle de acesso Owner/Admin.
--   US-19.12 --- Implementar autosave de rascunhos com indicação de
-    salvamento, recuperação após falhas e confirmação para ações
-    destrutivas.
--   US-19.13 --- Implementar jornadas móveis para consulta, comentários,
-    revisão e ações básicas; manter edição avançada prioritariamente no
-    desktop.
--   US-19.14 --- Integrar busca global inicial de dados internos do
-    Vulpes e issues Jira Cloud, com resultados separados por origem,
-    autorização no backend e indicação de dados antigos/indisponíveis.
-
-Dependências: EP-10 e contratos estáveis. O assistente configura a
-aplicação após o deploy Docker Compose; não substitui o procedimento
-operacional de instalação/atualização nem concede permissões adicionais.
-
-**Critério de saída da Fase 1:** demonstração com usuário autenticado:
-Owner/Admin organiza acesso; Master cria atribuição de issue Jira; DEV
-adiciona evidências critério a critério; Master assume revisão; devolve
-ou aprova; Vulpes confirma transição Jira; atribuição só então fica
-Concluída. Auditoria e notificações registram o fluxo. Usuário sem
-permissão não acessa os dados. A navegação inicial leva a Meu Trabalho;
-Masters dispõem da Review Inbox; atribuições podem ser abertas em painel
-lateral ou página completa; busca Vulpes/Jira, views salvas e configuração
-guiada estão disponíveis conforme as permissões. O layout inicia em
-densidade Padrão e as jornadas móveis essenciais permitem consulta,
-comentários e revisão.
-
-## Fase 2 --- Persistência analítica, sincronização robusta e expansão do fluxo
-
-Objetivo: tornar histórico e operação confiáveis para múltiplos Times
-dentro da Organização.
-
-Épicos: - **EP-20 --- Analytics persistente:** snapshots, eventos,
-histórico e consultas no PostgreSQL; Streamlit passa gradualmente a
-consumir dados persistidos. - **EP-21 --- Sincronização avançada:**
-reconciliação, limites de API, central de jobs, conflitos e
-reprocessamento. - **EP-22 --- Atribuições avançadas:** dependências
-entre atribuições, subatribuições e replanejamento, somente após validar
-necessidade. - **EP-23 --- Permissões ampliadas:** perfis de permissão e
-ACL por recurso se necessário, sem papéis globais arbitrários. - **EP-24
---- Operação e confiabilidade:** backup/restore, métricas de fila,
-observabilidade e testes de carga direcionados.
-
-### EP-25 --- Produtividade pessoal e navegação avançada
-
--   US-25.1 --- Adicionar Command Palette acionada por Ctrl+K, com ações
-    e destinos disponíveis conforme papel e permissões; incluir atalhos
-    de teclado documentados sem tornar a navegação dependente deles.
--   US-25.2 --- Expandir a busca global para artefatos GitHub (branches,
-    commits e PRs) conforme sincronização e permissões disponíveis.
--   US-25.3 --- Disponibilizar visão "O que mudou desde minha última
-    visita?", apoiada em eventos persistidos e filtrada pelo acesso do
-    usuário.
--   US-25.4 --- Criar linha do tempo pessoal privada, reunindo atividades
-    que o próprio usuário pode visualizar; não gerar ranking ou score de
-    produtividade.
--   US-25.5 --- Adicionar modo foco simples para reduzir elementos
-    secundários durante o trabalho em uma atribuição, sem alterar estados
-    ou permissões.
--   US-25.6 --- Oferecer seletor de densidade Confortável, Padrão e
-    Compacto, preservando a preferência por usuário.
--   US-25.7 --- Criar caixa pessoal de captura rápida para ideias e tarefas
-    ainda não organizadas; itens capturados não são atribuições nem
-    alteram Jira até que o usuário os organize e vincule a uma issue
-    elegível.
--   US-25.8 --- Implementar resumos de notificações diários/semanais,
-    configuráveis por usuário e sem duplicar eventos já agrupados.
-
-Dependências: EP-10, EP-14, EP-18 e EP-20/EP-21 para histórico e eventos
-confiáveis. Busca GitHub exige dados disponíveis e ACL; busca do Knowledge
-Hub continua na Fase 3.
-
-Critério de saída: Analytics usa dados persistidos com equivalência
-funcional documentada; sincronização é idempotente e recuperável;
-múltiplos Times usam atribuições sem vazamento de dados. A experiência
-pessoal tem histórico, views e preferências consistentes, sem expor
-atividades privadas de outros usuários.
-
-## Fase 3 --- Knowledge Hub e comunicação por Times
-
-Objetivo: aproximar documentação e comunicação do trabalho.
-
-Épicos:
-
-- **EP-30 --- Knowledge Hub:** documentos Markdown, pastas, anexos,
-  busca, histórico e vínculos com Projetos/atribuições.
-- **EP-31 --- ADRs:** criar, revisar, aprovar, substituir e vincular
-  decisões.
-- **EP-32 --- Canais de Times:** canais, mensagens, threads, menções,
-  anexos e notificações.
-- **EP-33 --- Permissões e retenção de conteúdo:** aplicar acesso em
-  busca, prévia, download e histórico.
-- **EP-34 --- Pesquisa contextual:** busca em documentos, atribuições,
-  issues, PRs e mensagens, respeitando ACL; completar a busca global com
-  o Knowledge Hub.
-- **EP-35 --- Experiência ampliada:** PWA e preferências avançadas quando
-  justificadas.
-
-A decisão "construir chat ou integrar solução existente" permanece
-pendente e deve ser resolvida por spike/ADR antes do desenvolvimento dos
-canais.
-
-Critério de saída: documentos e canais são utilizáveis, pesquisáveis e
-respeitam permissões e retenção.
-
-## Fase 4 --- Automações e IA assistiva
-
-Objetivo: automatizar tarefas repetitivas com segurança e oferecer
-análise contextual sem autonomia indevida.
-
-Épicos:
-
-- **EP-40 --- Catálogo de automações:** gatilho → condição → ação;
-  presets iniciais; simulação, idempotência, limites e desligamento.
-- **EP-41 --- Gateway de IA:** provedor configurável, desligado por
-  padrão, política de dados e limites de custo.
-- **EP-42 --- Assistente somente leitura:** perguntas e resumos com
-  fontes, período, permissões e distinção entre fato/inferência. Incluir
-  resumos de issue + PR e alterações associadas, bem como resumo do que
-  mudou desde a última revisão.
-- **EP-43 --- Sugestões com aprovação:** sugerir critérios de aceite,
-  evidências e sínteses de revisão; cada sugestão deve apontar as fontes
-  utilizadas e exigir aprovação humana antes de alterar conteúdo ou
-  vincular artefatos. A IA nunca aprova atribuições sozinha.
-- **EP-44 --- Avaliações e segurança:** testes adversariais, avaliação de
-  qualidade e proteção contra prompt injection.
-
-Critério de saída: respostas citam fontes; recuperação respeita
-permissões; IA não executa ações de escrita sem aprovação humana;
-automações têm trilha de auditoria e mecanismos de parada.
-
-## Fase 5 --- SaaS e expansão comercial
-
-Objetivo: transformar a solução híbrida em oferta SaaS operacional e
-comercial.
-
-Épicos: - **EP-50 --- Multi-organização SaaS:** administração de
-tenants, isolamento, sessão e recursos entre Organizações. - **EP-51 ---
-Billing e planos:** planos, limites por
-usuários/projetos/funcionalidades e cobrança. - **EP-52 --- Operação
-SaaS:** provisionamento, backups por tenant, observabilidade, suporte,
-status e recuperação. - **EP-53 --- Distribuição self-hosted:**
-empacotamento, configuração, atualização, suporte e política de
-funcionalidades. - **EP-54 --- Expansões futuras:** OAuth individual,
-colaboradores externos, chat avançado, integrações adicionais,
-aplicativo nativo ou agente de desenvolvimento, conforme demanda e
-aprovação.
-
-Critério de saída: operação multi-organização comprovada, cobrança e
-limites funcionais, isolamento testado, suporte e recuperação
-documentados.
-
-------------------------------------------------------------------------
-
-# 7. Critérios transversais de qualidade
-
-## 7.1 Definition of Ready
-
-Uma US só entra em implementação quando: - tem objetivo e ator claros; -
-tem critérios de aceite verificáveis em Dado/Quando/Então; - tem
-dependências identificadas; - tem tamanho P/M/G; - tem impacto em
-permissões, dados pessoais, auditoria e integrações avaliado; - tem
-desenho de interface quando necessário; - não depende de decisão crítica
-ainda aberta.
-
-## 7.2 Definition of Done
-
-Uma US só é concluída quando: - implementação revisada; - testes
-unitários e de integração adequados; - testes de autorização/RLS quando
-aplicável; - estados de erro, parcial, stale, vazio e sem permissão
-tratados; - nenhum segredo em logs, código ou pacote; - auditoria de
-ações relevantes; - migrações reproduzíveis e rollback documentado
-quando houver banco; - documentação e changelog atualizados; -
-demonstração ou evidência verificável anexada.
-
-## 7.3 Requisitos não funcionais
-
--   **Segurança:** autorização no backend; deny-by-default; segredos
-    criptografados; RLS; varredura de dependências e segredos.
--   **Privacidade:** finalidade, retenção, exportação e exclusão; dados
-    externos enviados à IA somente conforme política explícita.
--   **Confiabilidade:** jobs idempotentes, retry, reconciliação, backup
-    e restore testados.
--   **Transparência:** falha não é vazio; stale/parcial identificados;
-    campos ausentes não viram zero.
--   **Acessibilidade:** WCAG 2.2 AA como alvo para jornadas principais.
--   **Idioma:** PT-BR primeiro; textos centralizados e arquitetura
-    i18n-ready.
--   **Pessoas:** sem ranking ou score individual de produtividade.
--   **Portabilidade:** Docker Compose como instalação inicial
-    self-hosted.
-
-## 7.4 Requisitos transversais de UX (V1.2)
-
--   **Contexto preservado:** abrir o painel lateral não deve retirar o
-    usuário da lista, dos filtros ou da posição em que estava; a página
-    completa deve permitir aprofundamento e retorno previsível.
--   **Meu Trabalho:** os widgets devem ser relevantes ao papel e às
-    permissões; estados vazios devem orientar o próximo passo sem criar
-    tarefas fictícias.
--   **Personalização segura:** preferências, widgets e views são por
-    usuário; alterar a apresentação não pode alterar permissões ou dados
-    compartilhados.
--   **Busca permission-aware:** aplicar autorização no backend, inclusive
-    em contagens, sugestões, previews e resultados externos; não revelar
-    títulos ou snippets de recursos sem acesso.
--   **Integrações transparentes:** exibir última sincronização e estado
-    real; oferecer retry somente a papéis autorizados; nunca confundir
-    falha de sincronização com ausência de dados.
--   **Autosave:** indicar salvando/salvo/falha; recuperar rascunhos sem
-    duplicar submissões e resolver conflitos sem sobrescrever conteúdo
-    silenciosamente.
--   **Ações destrutivas:** explicar consequência e pedir confirmação;
-    ações de revisão/aprovação também devem deixar claro o efeito sobre
-    atribuição e Jira.
--   **Mobile:** priorizar leitura, comentários, acompanhamento e revisão;
-    formulários extensos e edição avançada podem direcionar ao desktop.
--   **Consistência:** manter mesmos nomes, estados, filtros e regras entre
-    widgets, lista, painel, página completa e notificações.
--   **Atividade pessoal:** timeline e novidades devem mostrar apenas
-    eventos acessíveis ao usuário; não podem ser transformadas em ranking
-    individual ou mecanismo de vigilância.
--   **Ajuda contextual:** o setup guiado e os estados de erro devem
-    explicar o que falta, por que importa e qual é a próxima ação segura.
-
-------------------------------------------------------------------------
-
-# 8. Conflitos, riscos e decisões de reconciliação
-
-1. **Fase 1 ampla:** o piloto tem linha de corte definida em Q24-A: fluxo completo de atribuição, permissões mínimas, evidências básicas e confirmação Jira; refinamentos visuais e relatórios podem ser adiados.
-2. **Permissões:** Q1, Q3, Q4, Q54 e Q55 definem os principais limites. A matriz detalhada por ação deve ser mantida como artefato de implementação, sem introduzir papéis customizados na Fase 1.
-3. **Atribuições:** Q34/Q35 foram consolidadas: Master escolhe reabrir atribuição existente ou criar nova para a mesma issue, com justificativa e histórico.
-4. **Q52:** a resposta válida é Q52-B: testes E2E para fluxos críticos, além de testes unitários/de integração apropriados. A referência anterior a “F” foi esclarecida como intenção de dar cobertura E2E aos fluxos importantes.
-5. **Retenção:** Q10-D e Q64-A exigem políticas separadas por tipo de dado (auditoria, arquivos, mensagens, logs e demais conteúdos), definidas por Organização. Não assumir retenção ilimitada nem expiração única.
-6. **Arquivos:** Q8-A define 20 MB por arquivo e 100 MB por atribuição. Q9-A define volume persistente local com interface de storage e caminho para S3. Q62-A define allowlist; Q63-A exige interface preparada para scanner e bloqueio de arquivos não verificados conforme configuração.
-7. **Licença e monetização:** não definidas agora. Q18 estabelece decisão somente antes do início da Fase 5 ou antes de publicação externa que exija licença definida. Q19/Q20 ficam adiadas até a Fase 5/validação comercial. O deploy inicial para uso próprio não depende de SaaS ou monetização.
-8. **Jira:** Cloud apenas na primeira versão (Q23-A). Issues inacessíveis permanecem vinculadas à atribuição, com integração indisponível e resolução pelo Master (Q7-A).
-9. **Critérios Jira:** se o parser não identificar critérios, emitir aviso e permitir que Master adicione/ajuste manualmente (Q59-A). Alterações no Jira colocam critérios afetados/dependentes em revalidação e exigem revisão do Master (Q60-A).
-10. **Estado de integração:** estado interno da atribuição e estado de sincronização são máquinas separadas (Q61-A). Falha de sync não deve ser confundida com estado do trabalho.
-11. **RLS:** o spike reporta seis testes aprovados, mas o runtime principal não integra banco/RLS.
-12. **Chat:** decisão de construir ou integrar continua dependente do spike e ADR-016 (Q16-A).
-13. **Identidade técnica:** README, package name, ADRs e patches antigos ainda podem usar “Hub”; migração deve ser planejada e não realizada automaticamente.
-14. **ZIP atual sem Git metadata:** não é possível determinar commit/branch ou comparar com histórico remoto a partir deste pacote.
-15. **Relatórios de teste:** distinguir resultados reportados em `MVP_STATUS.md` de testes executados nesta sessão; a coleta da suíte foi bloqueada por dependência ausente.
-
-------------------------------------------------------------------------
-
-# 9. Decisões Q1--Q24 consolidadas
-
-## Bloco A --- Papéis e administração
-
-- **Q1-A:** Owner é o proprietário máximo. Admin administra usuários, Comunidades e configurações comuns, mas não transfere propriedade nem altera billing/segurança crítica.
-- **Q2-A:** somente Owner/Admin configuram integrações e credenciais da Organização.
-- **Q3-A:** Master central não cria nem administra Comunidades; essa responsabilidade é de Owner/Admin.
-- **Q4-A:** DEV TEAM pode participar de várias Comunidades e Times por associações explícitas, com permissões independentes.
-
-## Bloco B --- Atribuições e Jira
-
-- **Q5-A:** Master configura a transição/status Jira de destino por Projeto; Vulpes valida sua disponibilidade.
-- **Q6-A:** Master pode reabrir atribuição concluída com justificativa e auditoria; executar transição Jira correspondente quando configurada.
-- **Q7-A:** issue removida, arquivada ou inacessível não cancela a atribuição; integração fica indisponível e exige resolução do Master.
-
-## Bloco C --- Arquivos e privacidade
-
-- **Q8-A:** limite inicial de 20 MB por arquivo e 100 MB por atribuição.
-- **Q9-A:** volume local persistente na Fase 1, com interface de armazenamento e caminho de migração para S3.
-- **Q10-D:** retenção configurável por Organização e diferenciada por tipo de dado.
-- **Q11-A:** ao remover usuário, revogar acesso, preservar auditoria e anonimizar referências pessoais quando necessário/permitido.
-
-## Bloco D --- Sincronização e notificações
-
-- **Q12-A:** idempotência por ID externo/evento e reconciliação pelo estado atual.
-- **Q13-A:** SMTP configurável para self-hosted; SaaS poderá usar provedor gerenciado.
-- **Q14-A:** falhas de e-mail são retentadas em background, com histórico/status, sem bloquear o fluxo principal.
-
-## Bloco E --- Conhecimento, canais e experiência
-
-- **Q15-A:** Mermaid em Markdown na Fase 3; ferramentas visuais externas podem ser avaliadas posteriormente.
-- **Q16-A:** realizar spike comparando chat próprio e integração Mattermost/Matrix; decidir por ADR antes de implementar.
-- **Q17-A:** tema claro/escuro por usuário na Fase 1; cores de destaque e personalização ampliada depois.
-
-## Bloco F --- Comercial, licença e distribuição
-
-- **Q18:** licença será decidida somente antes do início da Fase 5 ou antes de publicação externa que exija essa decisão. Não escolher agora MIT/Apache, AGPL, source-available ou dual license.
-- **Q19-E e Q20-E:** modelo self-hosted, SaaS, planos, limites e preços ficam adiados até a Fase 5/validação comercial. Não são requisitos para o deploy inicial de uso próprio.
-
-## Bloco G --- Operação e entrega
-
-- **Q21-A:** documentar backup/restauração de PostgreSQL e arquivos; teste de restore obrigatório.
-- **Q22-A:** imagens versionadas, migrações controladas, backup pré-upgrade e rollback documentado.
-- **Q23-A:** Jira Cloud apenas na primeira versão.
-- **Q24-A:** piloto de cinco pessoas prioriza fluxo completo de atribuição, permissões mínimas, evidências básicas e Jira confirmado; refinamentos visuais/relatórios podem ficar para depois.
-
-------------------------------------------------------------------------
-
-# 10. Próxima revisão documental
-
-A V1.2 consolida as respostas Q1--Q90. Antes de iniciar implementação de cada épico:
-
-1. atualizar ADRs e plano de implementação quando houver decisão que os contradiga;
-2. detalhar a matriz de permissões por ação, mantendo os papéis fixos;
-3. definir políticas concretas de retenção por tipo de dado e Organização, respeitando requisitos legais aplicáveis;
-4. especificar configuração do scanner, allowlist e comportamento de arquivos não verificados;
-5. realizar spike e ADR para chat antes de qualquer implementação;
-6. reestimar US com P/M/G, dependências e capacidade real; não transformar durações do plano em compromissos;
-7. detalhar as especificações das novas jornadas de Meu Trabalho, Review Inbox, busca, setup guiado, views salvas, templates e mobile antes das respectivas US;
-8. definir eventos e regras de privacidade para timeline pessoal, resumos e "mudanças desde a última visita";
-9. manter esta V1.2 como referência aprovada; revisões futuras devem registrar versão, data, decisões alteradas e aprovação do usuário quando afetarem o escopo do produto.
-
-A V1.2 é uma consolidação de decisões de produto e **não autoriza automaticamente a implementação de todas as US**. O deploy inicial para uso próprio pode ocorrer antes de qualquer decisão de SaaS/licença, desde que respeite as decisões técnicas, de segurança e privacidade já estabelecidas.
-
-------------------------------------------------------------------------
-
-# 11. Registro das respostas Q25--Q53
-
-As respostas abaixo são decisões do usuário. As letras preservam a opção selecionada; a interpretação textual segue o conteúdo da pergunta recuperado.
-
-# 12. AI-ready: protocolo de trabalho baseado em ZIP
-
-## 12.1 Antes de analisar
-
-1.  Confirmar nome e identidade do projeto; Vulpes Work é o nome de
-    produto vigente.
-2.  Listar arquivos do ZIP e registrar tamanho, hash e metadados
-    disponíveis.
-3.  Procurar versão/commit/data no próprio pacote; não presumir Git
-    metadata.
-4.  Separar código canônico de `.coverage`, logs, resultados, patches,
-    arquivos temporários e exemplos.
-5.  Não presumir acesso a GitHub, branches, CI remoto, banco, APIs reais
-    ou ambiente do usuário.
-
-## 12.2 Ao responder ou implementar
-
--   Separar **DECIDIDO**, **OBSERVADO**, **PLANEJADO**, **INFERIDO** e
-    **EM ABERTO**.
--   Usar decisão mais recente do usuário como autoridade; código
-    demonstra estado, não altera requisito.
--   Citar caminhos de arquivo exatos para evidências.
--   Distinguir testes reportados no ZIP, testes executados nesta sessão
-    e testes não executados.
--   Não executar chamadas reais a Jira/GitHub nem expor segredos.
--   Não implementar sugestões de IA como requisitos sem aprovação
-    explícita.
--   Se houver conflito crítico, interromper a decisão afetada e
-    perguntar.
--   Propor patch/arquivo revisado; não afirmar que alterou repositório
-    remoto ou local.
--   Comparar ZIPs apenas se os dois pacotes estiverem disponíveis.
-
-## 12.3 Relatório padrão de ZIP (Q45-C)
-
-Resumo curto contendo: identidade/hash; arquitetura atual; módulos
-presentes; implementação comprovada; lacunas contra o Documento Geral;
-conflitos; status de testes com proveniência; riscos e próximos passos.
-Relatório completo de arquivos, classes, testes e recomendações somente
-sob demanda.
-
-## 12.4 Precedência de fontes (Q44-B)
-
-1.  Instrução/decisão explícita mais recente do usuário.
-2.  Documento Geral aprovado.
-3.  ADR aceita e vigente, sem conflito com decisão posterior.
-4.  Plano de implementação e documentos auxiliares.
-5.  Código/testes/ZIP como evidência do estado implementado.
-
-Registrar conflitos. Não resolver silenciosamente questões críticas de
-produto, segurança ou arquitetura.
-
-------------------------------------------------------------------------
-
-# 13. Mapa documental recomendado
-
--   **Documento Geral (este):** visão, escopo, decisões de produto,
-    módulos, fluxos, roadmap, AI-ready e pendências.
--   **Plano de Implementação:** épicos, US, dependências, estimativas,
-    DoR/DoD e corte de MVP.
--   **ADRs:** decisões técnicas com contexto, alternativas,
-    consequências e gatilho de revisão.
--   **Baseline/Relatório de ZIP:** inventário, hash, estado observado e
-    verificações de cada pacote analisado.
--   **Guia de Desenvolvimento:** convenções de código, testes por tipo
-    de mudança, comandos e revisão.
--   **Guia de Operação:** instalação, backup/restore, upgrade,
-    configuração e troubleshooting.
--   **Guia de IA:** protocolo detalhado de trabalho, segurança,
-    avaliação e limites de autonomia; este Documento Geral mantém o
-    resumo.
-
-------------------------------------------------------------------------
-
-# 14. Atualização de baseline --- ZIP recebido em 27/11/2026
-
-Esta revisão substitui a descrição anterior da baseline pelo pacote
-atual:
-
--   ZIP: `Vulpes_Work-main.zip`
--   SHA-256:
-    `ced071848f4e2fca79a6d2ed9a34c7117773f735703f56ef9a2ba0fb1192aafe`
--   126 arquivos; 32 arquivos de teste; 7.334 linhas físicas aproximadas
-    em arquivos Python fora de `tests/`.
--   `compileall`: aprovado nesta sessão.
--   `pytest -q`: coleta bloqueada por falta de `streamlit` no ambiente
-    de análise; não declarar resultado de suíte.
--   `docs/MVP_STATUS.md`: relata 440 testes/85% cobertura; equivalência
-    com 224 asserções antigas e CI remoto ainda pendentes.
--   ZIP sem `.git`; commit/branch não verificáveis.
--   Artefatos de revisão/validação identificados para limpeza ou
-    sanitização.
-
-
-------------------------------------------------------------------------
-
-# 15. Registro de decisões complementares Q54--Q68
-
-- **Q54-A + D:** Owner/Admin administram membros; Master administra atribuições e revisões; DEV TEAM executa o trabalho. Além dessa regra-base, manter matriz detalhada de permissões por ação e escopo.
-- **Q55-A:** Master pode alterar/remover outro Master dentro da Comunidade; Owner/Admin também podem fazê-lo, respeitando auditoria.
-- **Q56-A:** entrada na Organização por convite de e-mail, aceite e associação explícita.
-- **Q57-A:** conta global pode participar de várias Organizações; cada instalação self-hosted inicial hospeda uma Organização.
-- **Q58-A:** Google como autenticação primária; suporte genérico a OIDC se viável na fundação.
-- **Q59-A:** se o parser de critérios falhar, avisar e permitir ao Master adicionar/ajustar critérios manualmente.
-- **Q60-A:** critérios alterados/dependentes ficam pendentes de revalidação e revisão do Master.
-- **Q61-A:** estados da atribuição e da sincronização são separados; sync usa estados próprios (pendente, sincronizando, atualizado, falha, desatualizado ou equivalentes).
-- **Q62-A:** aceitar arquivos por allowlist de tipos comuns e seguros; bloquear executáveis e formatos perigosos.
-- **Q63-A:** preparar interface para scanner configurável; arquivos não verificados devem ser bloqueados conforme política/configuração, não tratados como seguros.
-- **Q64-A:** retenção separada para auditoria, logs técnicos e conteúdo do usuário, além das categorias definidas em Q10-D.
-- **Q65-B:** E2E nos fluxos críticos, complementado por testes unitários e de integração apropriados.
-- **Q66-A:** consolidar Q34/Q35: Master escolhe reabrir atribuição anterior ou criar nova para a mesma issue; registrar escolha, justificativa e histórico.
-- **Q67-A:** Documento Geral define módulos e regras; cada épico/US possui especificação própria.
-- **Q68-D:** quando uma decisão técnica entrar em conflito com uma decisão de produto aprovada, a IA deve pedir confirmação antes de qualquer alteração relacionada.
-
-------------------------------------------------------------------------
-
-# 16. Registro das respostas Q69--Q90 --- experiência do usuário
-
-As escolhas abaixo foram fornecidas pelo usuário em 27/11/2026. As letras
-referem-se às alternativas apresentadas na rodada de perguntas de UX; a
-interpretação operacional e a distribuição por fase estão consolidadas
-nesta seção e no roadmap.
-
-## Bloco A --- Experiência central
-
-- **Q69-A:** Meu Trabalho é a página inicial após login.
-- **Q70-A:** o usuário pode mover, ocultar e reordenar widgets.
-- **Q71-B, futuramente D:** iniciar com densidade Padrão; em fase futura,
-  permitir escolha entre Confortável, Padrão e Compacto.
-- **Q72-C:** oferecer lista com painel lateral de consulta rápida e página
-  completa da atribuição.
-- **Q73-A:** permitir que usuários criem e salvem suas próprias views.
-
-## Bloco B --- Navegação e descoberta
-
-- **Q74-A:** busca global da plataforma e Jira na Fase 1; GitHub e
-  Knowledge Hub entram nas fases em que seus dados estiverem integrados.
-- **Q75-B:** Command Palette com Ctrl+K na Fase 2, depois de estabilizar
-  o fluxo de navegação.
-- **Q76-B:** visão do que mudou desde a última visita na Fase 2, baseada
-  em histórico mais robusto.
-
-## Bloco C --- Atribuições e revisão
-
-- **Q77-A:** Review Inbox dedicada faz parte do fluxo essencial da Fase 1.
-- **Q78-A:** templates reutilizáveis com critérios e checklist.
-- **Q79-A:** caixa pessoal de captura para ideias/tarefas a organizar
-  posteriormente; não é uma atribuição Jira e fica escalonada para a
-  Fase 2 para não ampliar o corte crítico do piloto.
-
-## Bloco D --- Notificações e integrações
-
-- **Q80-A:** preferências por evento, agrupamento e resumos diários ou
-  semanais; preferências e agrupamento básicos na Fase 1, resumos
-  programados na Fase 2.
-- **Q81-A:** sugestões de associação GitHub–Jira dentro da atribuição,
-  sempre sujeitas à confirmação explícita do usuário; sem associação
-  automática silenciosa. Reafirma Q36-B.
-- **Q82-A:** página de saúde das integrações com conexão, última
-  sincronização, falhas e nova tentativa por usuário autorizado.
-
-## Bloco E --- Personalização e acessibilidade operacional
-
-- **Q83-A:** linha do tempo pessoal privada, sem ranking ou score de
-  produtividade; Fase 2, quando o histórico estiver persistido de forma
-  consistente.
-- **Q84-A:** assistente guiado para configurar a instalação própria:
-  Organização, Jira, GitHub, Projetos e Times. Atua após o deploy e não
-  substitui Docker Compose nem o procedimento operacional.
-- **Q85-A:** autosave de rascunhos, recuperação e confirmação de ações
-  destrutivas.
-- **Q86-A:** experiência móvel para consulta, comentários, revisão e
-  ações básicas; edição avançada permanece prioritariamente no desktop.
-- **Q87-A:** priorizar densidade, widgets e views salvas; cores de destaque
-  são adiadas.
-
-## Bloco F --- IA e direção de UX
-
-- **Q88-E:** na Fase 4, IA poderá resumir issue + PR e alterações, resumir
-  o que mudou desde a última revisão e sugerir critérios de aceite e
-  evidências. Toda saída deve indicar fontes e respeitar permissões; toda
-  alteração ou vínculo exige aprovação humana.
-- **Q89-A:** modo foco simples na Fase 2.
-- **Q90-C:** filosofia de UX equilibrada entre velocidade, clareza e
-  personalização por usuário.
-
-## 16.1 Decisões de fase e limites de escopo
-
-1. **Fase 1:** Meu Trabalho, widgets básicos personalizáveis, densidade
-   Padrão, lista + painel + página completa, views salvas, busca Vulpes +
-   Jira, Review Inbox, templates simples, sugestões GitHub sempre
-   confirmadas, saúde básica das integrações, setup guiado, autosave,
-   confirmações destrutivas e jornadas móveis essenciais.
-2. **Fase 2:** Command Palette, expansão da busca para GitHub, "mudanças
-   desde a última visita", timeline pessoal, modo foco, seletor de três
-   densidades, caixa pessoal de captura e resumos programados de
-   notificações.
-3. **Fase 3:** busca do Knowledge Hub, respeitando as ACLs de documentos,
-   ADRs, arquivos e Canais.
-4. **Fase 4:** IA contextual com resumos e sugestões baseadas em fontes,
-   sempre com aprovação humana antes de escrita ou associação.
-
-A classificação acima resolve apenas o sequenciamento necessário ao
-roadmap. Não cria autorização para expandir o piloto além dos critérios
-prioritários definidos em Q24-A; itens de Fase 2/3/4 não devem bloquear a
-entrega vertical essencial da Fase 1.
+| Login e autenticação | Entrada e recuperação de acesso. |
+| Seleção de projetos | Escolher um projeto, visualizar o papel e criar projetos. |
+| Homepage | Visão geral, lua, indicadores, atalhos e documentação. |
+| Meu Trabalho | Central pessoal de tarefas, revisões, mensagens e prazos. |
+| Tarefas | Visualizar, criar ou editar tickets conforme papel, integrados ao Jira. |
+| Revisões | Revisão técnica por outro Dev e aprovação final do Master. |
+| Calendário | Sprints, prazos de entrega, revisões e datas importantes. |
+| Comunicação | Comunidade, canais e mensagens privadas. |
+| Notificações | Central pessoal de eventos e pendências. |
+| Indicadores | Gráficos do Jira, GitHub e do próprio Vulpeswork. |
+| Alertas | Identificar riscos, inconsistências e falhas. |
+| Histórico | Consultar ações e auditoria com filtros. |
+| Informações do projeto | Documentação, padrões, diagramas e decisões. |
+| Gerenciamento de projetos | Criar projetos, convidar pessoas, times e permissões. |
+| Configurações e integrações | Administrar conexões, padrões, automações e preferências. |
+| Central de automações | Configurar gatilhos, condições e ações. |
+
+A navegação deve deixar claro em qual projeto o usuário está, qual é o seu papel naquele projeto e quais ações estão disponíveis.
+
+---
+
+## 5. Tarefas, Jira e fluxo de revisão
+
+### 5.1 Tarefas como extensão do Jira
+
+A tela de tarefas será uma interface de trabalho integrada ao Jira, e não um sistema paralelo de tickets. O Vulpeswork não pretende eliminar o uso do Jira nem manter uma lista independente que precise ser sincronizada manualmente.
+
+O Master poderá criar tickets pelo Vulpeswork, selecionar o tipo de item e informar os dados necessários. A operação deverá criar o item correspondente no Jira.
+
+Tipos mencionados inicialmente:
+
+- Épico.
+- User Story (história de usuário).
+- Task.
+- Subtarefa.
+
+A nomenclatura e os tipos efetivamente disponíveis deverão respeitar a configuração do projeto Jira conectado. O usuário deve conseguir reconhecer no Vulpeswork o tipo correspondente do Jira.
+
+### 5.2 Dados de um ticket
+
+Conforme o tipo e a configuração do Jira, podem ser definidos:
+
+- Tipo de ticket.
+- Título e descrição.
+- Épico ou história relacionada, quando aplicável.
+- Time ou responsável.
+- Prioridade.
+- Prazo.
+- Sprint, quando aplicável.
+- Anexos.
+- Critérios de aceitação.
+- Dependências e bloqueios.
+- Repositório ou Pull Request relacionada, quando aplicável.
+
+O PO poderá editar tickets e anexos. O Dev poderá visualizar as tarefas atribuídas e enviar dúvidas ou apontamentos ao Master, preferencialmente vinculados ao ticket.
+
+### 5.3 Fluxo de execução, revisão e aprovação
+
+Fluxo planejado:
+
+1. **A fazer:** ticket criado e ainda não iniciado.
+2. **Em andamento:** Dev está executando a tarefa.
+3. **Em revisão:** Dev concluiu a implementação e enviou para revisão técnica.
+4. **Ajustes solicitados:** o revisor reprovou e justificou o motivo.
+5. **Aguardando aprovação do Master:** revisão técnica foi aprovada.
+6. **Aprovada:** Master deu a aprovação final.
+
+O revisor não poderá ser o mesmo Dev que executou a tarefa. Uma reprovação deverá exigir justificativa escrita. A devolutiva ficará registrada no histórico da tarefa.
+
+**Regras complementares:**
+
+- Registrar quem executou, quem revisou e quem aprovou.
+- Registrar datas de início, envio para revisão, revisão, devolução e aprovação final.
+- Ao solicitar ajustes, devolver a tarefa ao Dev responsável, mantendo o histórico anterior.
+- Após uma nova entrega, exigir nova revisão técnica.
+- Invalidar ou reabrir a aprovação técnica se ocorrer uma alteração relevante após a revisão, conforme regra a definir.
+- O Master realiza a aprovação final após a revisão técnica.
+- A tarefa só deve ser considerada definitivamente concluída após a aprovação final, mesmo que o trabalho de desenvolvimento já esteja pronto.
+
+**Separação essencial:** o estado do ticket no Jira e o estado do fluxo interno de revisão do Vulpeswork são conceitos relacionados, mas distintos. O mapeamento entre eles precisa ser explícito.
+
+### 5.4 Critérios de aceitação e checklists
+
+Cada tarefa poderá apresentar critérios de aceitação definidos pelo Master ou PO. O Dev poderá consultar e marcar os critérios atendidos antes de enviar para revisão.
+
+Exemplo para uma User Story de login:
+
+- Login realizado com credenciais válidas.
+- Mensagem de erro para credenciais inválidas.
+- Validação dos campos obrigatórios.
+- Testes implementados.
+- Documentação atualizada.
+
+Modelos de checklist poderão variar por tipo de ticket:
+
+| Tipo | Checklist sugerido |
+|---|---|
+| Bug | Reprodução, correção, testes e evidência. |
+| Task | Implementação e validação. |
+| User Story | Critérios de aceitação atendidos. |
+| Subtarefa | Entrega específica e validação. |
+| Épico | Objetivos e entregas relacionadas. |
+
+A exigência de cada checklist será configurável pelo projeto. O objetivo é reduzir entregas incompletas, sem criar burocracia desnecessária.
+
+### 5.5 Dependências e bloqueios
+
+**Decisão aprovada:** o gerenciamento deverá contemplar tanto dependências entre tarefas quanto bloqueios manuais, com alertas automáticos.
+
+- **Dependência:** uma tarefa precisa de outra para avançar.
+- **Bloqueio manual:** usuário autorizado indica que uma tarefa está impedida de avançar por um motivo, mesmo que não exista outra tarefa relacionada.
+- **Alerta automático:** o sistema identifica dependências que estão impedindo entregas, bloqueios sem atualização ou tarefas bloqueadas por prazo excessivo.
+
+Cada bloqueio manual deverá registrar motivo, autor, data, item afetado e, quando possível, responsável pela resolução. A remoção do bloqueio também deverá ser registrada.
+
+**Visualização futura aprovada:** mapa de dependências com tarefas predecessoras, tarefas dependentes, itens bloqueados e possível caminho crítico. A identificação de caminho crítico depende da qualidade das relações e estimativas cadastradas.
+
+### 5.6 Discussões vinculadas às tarefas
+
+Cada tarefa poderá ter uma área de discussão contextual, separada das conversas gerais da comunidade.
+
+Funcionalidades planejadas:
+
+- Perguntas e esclarecimentos.
+- Menções a membros.
+- Respostas a mensagens específicas.
+- Compartilhamento de imagens e arquivos.
+- Links para PRs e documentos relacionados.
+- Transformar uma mensagem em solicitação de alteração ou esclarecimento ao Master/PO.
+
+A discussão deverá permanecer acessível no contexto da tarefa, evitando que decisões se percam em canais gerais.
+
+### 5.7 Histórico contextual da tarefa
+
+Além do histórico geral do projeto, cada tarefa terá uma linha do tempo própria, por exemplo:
+
+| Data | Ação |
+|---|---|
+| 02/12 | Tarefa criada pelo Master. |
+| 02/12 | Atribuída ao Dev A. |
+| 03/12 | Dev A iniciou o desenvolvimento. |
+| 04/12 | Dev A enviou para revisão. |
+| 04/12 | Dev B solicitou ajustes. |
+| 05/12 | Dev A enviou novamente. |
+| 05/12 | Dev B aprovou. |
+| 05/12 | Master aprovou definitivamente. |
+
+A linha do tempo deve manter autoria, data, transição de estado, alterações relevantes e justificativas.
+
+---
+
+## 6. Homepage e informações do projeto
+
+A homepage será a visão principal do projeto e terá duas regiões.
+
+### 6.1 Região superior: lua, atalhos e indicadores
+
+- Lua central como elemento visual complementar da identidade.
+- Quatro cards flutuantes: dois à esquerda e dois à direita.
+- Cada card será um atalho personalizável pelo usuário para uma área do Vulpeswork, como um canal, uma tela ou uma seção importante.
+- Indicadores de pendências posicionados acima da região da lua e dos atalhos.
+- Os indicadores devem ser adaptados ao papel atual do usuário.
+
+**Indicadores propostos por papel:**
+
+| Papel | Indicadores principais |
+|---|---|
+| Dev | Tarefas atribuídas pendentes, tarefas em andamento, revisões que precisa realizar, tarefas devolvidas e prazos próximos. |
+| Master | Tarefas aguardando aprovação final, tarefas atrasadas, tarefas sem responsável, revisões paradas e falhas críticas de integração. |
+| PO | Tarefas que precisam de atualização, itens aguardando definição, entregas próximas, User Stories incompletas e tarefas bloqueadas. |
+
+Os indicadores devem ser clicáveis e levar o usuário à lista já filtrada correspondente.
+
+### 6.2 Região inferior: informações e documentação do projeto
+
+Após rolar a página, serão exibidos cards informativos criados pelo Master ou PO. Cada card terá título, resumo e conteúdo detalhado.
+
+Exemplos:
+
+- Contexto, objetivo e escopo do projeto.
+- Padrão de commits.
+- Padrão de branches.
+- Regras para Pull Requests.
+- Diagramas e arquitetura.
+- Identidade visual.
+- Decisões técnicas.
+- Guia de instalação e execução.
+- Convenções de código e documentação.
+
+O card deve mostrar uma explicação breve. Ao clicar, o usuário abre o conteúdo completo, que poderá conter texto e anexos.
+
+**Recursos adicionais aprovados:** categorias, busca, fixação de cards importantes e registro de quem atualizou cada conteúdo e quando.
+
+---
+
+## 7. Calendário e planejamento
+
+O calendário exibirá:
+
+- Períodos das sprints.
+- Datas de entrega das tarefas.
+- Datas ou prazos de revisão.
+- User Stories e seus prazos, quando aplicável.
+- Responsável pela tarefa.
+- Marcos e datas de release, em fase posterior.
+
+O usuário poderá filtrar por time, responsável, sprint, tipo de ticket e estado.
+
+A ideia inicial é não exibir tarefas concluídas na visão padrão do calendário. O histórico da tarefa continuará guardando responsável e data de conclusão. Uma visualização ou filtro opcional de concluídas poderá ser disponibilizado.
+
+**Melhorias aprovadas:**
+
+- Diferenciar visualmente prazo de entrega e prazo de revisão.
+- Alternar entre visão mensal, semanal e lista.
+- Identificar tarefas atrasadas e itens bloqueados.
+- Consultar detalhes resumidos em painel lateral contextual sem abandonar o calendário.
+
+---
+
+## 8. Comunicação e comunidade
+
+Cada projeto terá uma comunidade criada automaticamente. A comunicação interna pretende reduzir a necessidade de alternar para Teams, WhatsApp ou Discord para conversas relacionadas ao projeto.
+
+### 8.1 Estrutura de canais
+
+Estrutura inicial:
+
+- Canal geral.
+- Canal de avisos.
+- Canais específicos dos times.
+- Outros canais criados pelo Master.
+
+O Master será supervisor de todos os canais e será o único papel autorizado a criar canais, conforme regra atual. A possibilidade de canais públicos e privados e a visibilidade de cada time precisam ser especificadas.
+
+### 8.2 Mensagens e recursos dos canais
+
+- Mensagens, respostas e menções a usuários.
+- Compartilhamento de arquivos.
+- Fixação de mensagens importantes.
+- Busca no conteúdo das conversas.
+- Notificações por menção e resposta.
+- Indicador de mensagens não lidas.
+- Links para tickets do Jira e Pull Requests do GitHub.
+- Mensagens de sistema para eventos importantes, sem misturá-las às conversas comuns.
+
+### 8.3 Mensagens privadas
+
+**Decisão aprovada:** haverá conversas privadas entre usuários.
+
+As mensagens privadas serão uma função própria do Vulpeswork, além dos canais de comunidade. O acesso às conversas deverá respeitar a associação dos participantes aos projetos e as políticas de privacidade definidas.
+
+Pontos ainda a especificar:
+
+- Se conversas privadas poderão incluir pessoas de projetos diferentes.
+- Se mensagens privadas terão anexos, respostas e menções.
+- Regras de edição e exclusão de mensagens.
+- Retenção e exportação de conversas.
+- Tratamento de contas removidas de um projeto.
+- Limites de supervisão administrativa: a supervisão dos canais pelo Master não deve ser interpretada automaticamente como acesso irrestrito a mensagens privadas.
+
+### 8.4 Discussões vinculadas a tarefas
+
+As conversas específicas de uma tarefa serão acessíveis dentro do ticket e poderão gerar notificações. Elas complementam os canais e as mensagens privadas, mantendo dúvidas e decisões ligadas ao contexto correto.
+
+---
+
+## 9. Notificações e e-mail
+
+### 9.1 Central de notificações
+
+Todos os usuários terão uma central de notificações dentro do Vulpeswork. Ela reunirá eventos relevantes de tarefas, revisões, mensagens, convites, alertas e integrações.
+
+Exemplos:
+
+- Nova tarefa atribuída.
+- Prazo próximo ou ultrapassado.
+- Tarefa enviada para revisão.
+- Revisão atribuída ao usuário.
+- Tarefa reprovada com justificativa.
+- Entrega aguardando aprovação do Master.
+- Resposta a uma dúvida enviada ao Master.
+- Menção em canal, mensagem privada ou discussão de tarefa.
+- Convite para um projeto.
+- Falha de integração ou sincronização.
+- Tarefa desbloqueada ou dependência concluída.
+
+**Comportamentos aprovados:**
+
+- Marcar uma notificação como lida ou não lida.
+- Marcar todas como lidas.
+- Filtrar por categoria e projeto.
+- Agrupar eventos repetidos para não gerar excesso de notificações.
+- Abrir diretamente o contexto de origem ao clicar.
+- Permitir preferências por tipo de evento e canal de entrega.
+
+### 9.2 E-mails por SMTP
+
+O Vulpeswork poderá enviar e-mails aos usuários para informar eventos importantes. SMTP é uma opção de envio, mas a aplicação deverá utilizar uma camada de serviço de e-mail que permita trocar o provedor sem reescrever as regras de negócio.
+
+**Usos iniciais:**
+
+- Convites para projetos.
+- Confirmação de cadastro ou alteração de e-mail, se aplicável.
+- Recuperação de acesso.
+- Tarefas atribuídas.
+- Revisões aguardando ação.
+- Aprovações ou reprovações.
+- Alertas importantes.
+- Resumos periódicos de pendências.
+
+**Recomendações:**
+
+- Preferências de e-mail por usuário e categoria.
+- Diferenciar mensagens imediatas de resumos diários ou semanais.
+- Evitar um e-mail para cada pequena alteração.
+- Utilizar fila de envio, tentativas controladas e registro de falhas.
+- Não armazenar credenciais em texto puro.
+- Utilizar modelos padronizados com nome do projeto, evento, resumo e link direto para o Vulpeswork.
+- Permitir descadastro de notificações não essenciais, respeitando mensagens operacionais necessárias à conta e à segurança.
+
+A central interna continuará sendo a fonte principal das notificações. O e-mail será um canal complementar.
+
+---
+
+## 10. Alertas e saúde do projeto
+
+### 10.1 Central de alertas
+
+A tela de alertas será restrita inicialmente a Master e PO. Os alertas deverão considerar eventos do GitHub, Jira e do próprio Vulpeswork.
+
+| Categoria | Exemplos de alertas |
+|---|---|
+| Padrões de desenvolvimento | Commit fora do padrão; branch fora do padrão; Pull Request fora do modelo definido. |
+| Vínculo e rastreabilidade | Pull Request sem ticket relacionado; commit sem referência quando a regra exigir; ticket sem vínculo esperado com entrega. |
+| Revisão e aprovação | Pull Request aguardando revisão; tarefa parada em revisão; aprovação final pendente. |
+| Planejamento | Tarefa atrasada; sprint próxima do fim com itens pendentes; tarefa sem responsável; dependência bloqueando outra tarefa. |
+| Atividade | Ticket sem movimentação por período configurável; tarefa em andamento sem atualização. |
+| Qualidade do processo | User Story sem critérios de aceitação; tarefa enviada sem informações obrigatórias; checklist incompleto. |
+| Desenvolvimento e qualidade técnica | Testes automatizados falharam; PR com conflitos; PR sem revisão necessária; alteração direta em branch protegida, quando a regra e os eventos permitirem detectar isso. |
+| Integrações | Falha de sincronização; token expirado; permissão insuficiente; webhook interrompido; API indisponível. |
+| Segurança e administração | Alteração de permissões; integração desconectada; convite expirado ou revogado. |
+| Vulpeswork | Falha no envio de e-mail; erro ao processar notificação; arquivo não processado; operação interna pendente. |
+
+### 10.2 Severidade, deduplicação e resolução
+
+Os alertas deverão ter níveis de severidade, por exemplo:
+
+- **Crítico:** exige atenção rápida, como falha que impede sincronizações importantes.
+- **Atenção:** risco ou pendência que pode afetar o andamento.
+- **Informativo:** evento útil para acompanhamento, sem necessidade de ação imediata.
+
+Cada alerta deverá conter origem, categoria, gravidade, data, projeto, descrição, elemento relacionado e ação recomendada.
+
+Ciclo sugerido: **novo → reconhecido → resolvido**. Alguns alertas poderão ser encerrados automaticamente quando a condição deixar de existir; outros exigirão ação humana.
+
+**Configurações aprovadas:** limiar de tempo, gravidade, destinatários, frequência, possibilidade de silenciar alertas não críticos e regras específicas por projeto.
+
+O mecanismo deverá evitar dezenas de alertas duplicados para um mesmo problema. Deve haver deduplicação, agrupamento e controle de repetição.
+
+### 10.3 Saúde do projeto — Project Health
+
+Uma visão consolidada apresentará a condição do projeto e os principais motivos de atenção.
+
+Indicadores possíveis:
+
+| Indicador | O que avalia |
+|---|---|
+| Entregas | Tarefas concluídas em relação ao planejado. |
+| Atrasos | Entregas fora do prazo. |
+| Revisões | Tempo médio aguardando revisão. |
+| Bloqueios | Tarefas impedidas de avançar. |
+| Integrações | Estado das conexões externas. |
+| Qualidade | Problemas e falhas de validação registrados. |
+| Organização | Tarefas sem responsáveis ou informações incompletas. |
+
+A visão não deverá se resumir a uma nota arbitrária. Deve apresentar indicadores, causas, tendências e ações recomendadas. A métrica precisa ter contexto e não pode ser usada como ranking simplista de pessoas.
+
+---
+
+## 11. GitHub e ferramentas para desenvolvimento
+
+### 11.1 Integração multi-repositório
+
+Um projeto poderá conectar vários repositórios GitHub. A tela de integrações deverá mostrar os repositórios conectados, permissões, estado da conexão e eventos recentes.
+
+A integração poderá acompanhar:
+
+- Commits.
+- Branches.
+- Pull Requests.
+- Revisões e aprovações de PR, conforme dados disponíveis.
+- Eventos de integração e sincronização.
+- Relações entre PRs e tickets.
+
+O usuário deverá conseguir identificar a qual repositório cada branch, commit ou Pull Request pertence.
+
+### 11.2 Gerador de branches
+
+O usuário seleciona uma tarefa e o Vulpeswork sugere um nome de branch com base nas regras configuradas pelo projeto.
+
+Exemplo ilustrativo:
+
+- Tipo: `feature`
+- Identificador do ticket: `VUL-123`
+- Resumo: `tela-de-login`
+- Resultado: `feature/VUL-123-tela-de-login`
+
+O padrão deverá ser configurável. A primeira experiência poderá gerar o nome para copiar; em fase posterior, poderá avaliar criação direta da branch pela integração, mediante autorização.
+
+### 11.3 Gerador de commits
+
+O usuário escolhe o tipo de alteração, informa a descrição e, quando aplicável, vincula o ticket. O Vulpeswork gera uma mensagem conforme o padrão do projeto.
+
+Exemplo ilustrativo:
+
+`feat(auth): adiciona validação de login (VUL-123)`
+
+Recursos planejados:
+
+- Tipos de commit configuráveis.
+- Limite de caracteres.
+- Regras para escopo.
+- Referência opcional ou obrigatória ao ticket.
+- Exemplos de mensagens aceitas e rejeitadas.
+- Botão para copiar a mensagem.
+- Explicação do padrão para ajudar quem ainda não o conhece.
+- Sugestão assistida a partir das informações da tarefa, quando aplicável.
+
+### 11.4 Gerador de Pull Requests
+
+A partir de um ticket, o Vulpeswork poderá montar uma descrição inicial de Pull Request com:
+
+- Resumo da alteração.
+- Ticket relacionado.
+- Critérios de aceitação atendidos.
+- Checklist de testes.
+- Observações para revisão.
+- Riscos conhecidos.
+
+### 11.5 Validação automática de padrões
+
+Além de gerar nomes e textos, o sistema poderá verificar se branches, commits e Pull Requests respeitam as regras do projeto.
+
+A evolução poderá começar com sugestões e avisos no Vulpeswork e, posteriormente, integrar validações ao GitHub por eventos, checks ou políticas de repositório. Bloquear operações deve ser configurável e validado pela equipe antes de ativar.
+
+### 11.6 Modelos e templates
+
+O Master poderá configurar modelos reutilizáveis para:
+
+- Nomes de branches.
+- Mensagens de commit.
+- Descrições de Pull Requests.
+- Checklist de revisão.
+- Critérios de aceitação.
+- Descrição inicial de tickets.
+
+Essas regras devem ficar documentadas e disponíveis no momento da ação, para que o Dev não precise procurar o padrão em outra tela.
+
+### 11.7 Extensão para VS Code — evolução futura
+
+Uma extensão para VS Code poderá permitir:
+
+- Consultar tarefas atribuídas.
+- Iniciar desenvolvimento de uma tarefa.
+- Consultar documentação e padrões.
+- Gerar nomes de branches e mensagens de commit.
+- Acessar informações de Pull Requests.
+- Receber notificações relevantes.
+
+A extensão é uma evolução futura e não é requisito para o primeiro lançamento.
+
+---
+
+## 12. Central de automações
+
+### 12.1 Objetivo
+
+A Central de Automações permitirá configurar regras para reduzir trabalho manual e manter o fluxo do projeto consistente. A ideia é permitir que o projeto combine um evento, condições e ações.
+
+### 12.2 Estrutura de uma automação
+
+Uma regra terá três partes:
+
+1. **Gatilho:** evento que inicia a automação.
+2. **Condição:** critério que precisa ser atendido.
+3. **Ação:** operação executada pelo sistema.
+
+Exemplo:
+
+- Gatilho: Pull Request foi mesclada.
+- Condição: PR possui ticket vinculado.
+- Ação: atualizar o andamento do ticket e notificar o responsável.
+
+### 12.3 Exemplos de automações
+
+| Quando acontecer... | Ação possível |
+|---|---|
+| Uma tarefa for criada | Notificar o Dev atribuído. |
+| Uma tarefa entrar em revisão | Solicitar ou atribuir um revisor elegível. |
+| Uma PR for aprovada | Atualizar o estado relacionado, conforme mapeamento definido. |
+| Uma PR for mesclada | Atualizar o andamento do ticket, se a regra permitir. |
+| Uma tarefa ficar atrasada | Gerar alerta e notificar responsáveis. |
+| Uma sprint estiver próxima do fim | Enviar resumo de pendências. |
+| Uma tarefa for reprovada | Notificar o Dev e apresentar a justificativa. |
+| Uma dependência for concluída | Sinalizar que tarefa bloqueada pode avançar. |
+| Uma integração falhar | Abrir alerta e iniciar política de nova tentativa. |
+
+### 12.4 Construtor visual e modelos
+
+O construtor visual de gatilho, condição e ação foi aprovado como evolução da plataforma. Para a primeira etapa, recomenda-se disponibilizar automações prontas e controladas. Em fase posterior, o usuário autorizado poderá compor regras próprias.
+
+A Central de Automações deverá oferecer:
+
+- Modelos prontos por projeto.
+- Ativar/desativar uma regra.
+- Histórico de execuções.
+- Resultado e motivo de falha.
+- Teste ou simulação antes de ativar, quando viável.
+- Controle de permissões para criar e alterar regras.
+- Proteção contra ciclos de automação e execuções duplicadas.
+
+Ações que alterem sistemas externos devem respeitar as permissões, registrar a execução e tratar falhas de forma segura.
+
+---
+
+## 13. Indicadores e dashboards
+
+A tela de indicadores aproveitará dados do Jira, GitHub e, futuramente, dados próprios do Vulpeswork. Cada usuário poderá adicionar, remover, reorganizar e personalizar os gráficos que deseja acompanhar.
+
+Indicadores possíveis:
+
+- Tickets por estado e por tipo.
+- Progresso por sprint.
+- Tarefas concluídas e pendentes.
+- Itens atrasados.
+- Tempo médio em revisão.
+- Quantidade de reprovações e ciclos de ajustes.
+- Pull Requests abertas, aprovadas e pendentes.
+- Frequência de commits.
+- Distribuição de trabalho por time.
+- Alertas por categoria e gravidade.
+- Tempo entre abertura e conclusão de tickets.
+- Evolução de marcos e releases.
+
+**Cuidados:** quantidade de commits ou tickets, isoladamente, não representa qualidade nem produtividade real. O foco deve ser ajudar a equipe a identificar gargalos e riscos, não criar rankings simplistas.
+
+**Personalização aprovada:** adicionar, remover e organizar gráficos por usuário, salvar preferências e, futuramente, incluir indicadores próprios do Vulpeswork.
+
+---
+
+## 14. Experiência de trabalho e produtividade
+
+### 14.1 Meu Trabalho — central pessoal
+
+Uma área pessoal reunirá o que cada usuário precisa fazer, evitando a navegação por várias telas para identificar pendências.
+
+**Para Dev:**
+
+- Tarefas pendentes e em andamento.
+- Revisões que precisa realizar.
+- Tarefas devolvidas.
+- Mensagens aguardando resposta.
+- Próximos prazos.
+
+**Para Master:**
+
+- Aprovações pendentes.
+- Tarefas atrasadas.
+- Problemas de integração.
+- Revisões paradas.
+- Distribuição de tarefas e pendências gerais.
+
+**Para PO:**
+
+- User Stories que precisam de atualização.
+- Épicos em andamento.
+- Tarefas aguardando esclarecimento.
+- Entregas próximas.
+- Pendências de planejamento.
+
+### 14.2 Modo foco
+
+O Dev poderá ativar um modo de concentração que destaca:
+
+- Tarefa atual.
+- Descrição e critérios de aceitação.
+- Anexos e diagramas.
+- Conversas relacionadas.
+- Progresso.
+- Ação de concluir ou enviar para revisão.
+
+Notificações não urgentes poderão ser agrupadas durante o modo foco. Um temporizador opcional poderá ajudar na concentração, sem transformar o sistema em rastreador invasivo de produtividade.
+
+### 14.3 Busca global
+
+Uma busca única permitirá localizar tickets, User Stories, épicos, mensagens, membros, documentos, branches e Pull Requests. Os resultados deverão respeitar as permissões do usuário e indicar sua origem.
+
+### 14.4 Command Palette
+
+Uma paleta de comandos, acionada por atalho como `Ctrl/Cmd + K`, poderá permitir:
+
+- Pesquisar projetos, tarefas, membros, canais e documentos.
+- Trocar de projeto.
+- Abrir telas e listas filtradas.
+- Criar uma tarefa, quando o papel permitir.
+- Abrir revisões e notificações.
+- Executar ações frequentes.
+
+O atalho final e a lista de comandos serão definidos durante a implementação da interface.
+
+### 14.5 Painéis laterais contextuais
+
+Ao selecionar uma tarefa, PR ou outro item em telas como calendário, indicadores ou listas, poderá abrir um painel lateral com informações resumidas sem retirar o usuário da tela atual.
+
+O painel poderá exibir título, responsável, prazo, status, descrição resumida e link para o conteúdo completo.
+
+### 14.6 Favoritos, recentes e filtros salvos
+
+- Fixar tickets, canais, documentos e dashboards.
+- Consultar itens visitados recentemente.
+- Salvar filtros de tarefas, alertas e histórico.
+- Organizar atalhos pessoais.
+
+---
+
+## 15. Gestão, documentação e evolução do projeto
+
+### 15.1 Planejamento de capacidade do time
+
+Uma visão de capacidade poderá ajudar o Master e o PO a identificar distribuição de trabalho muito desigual.
+
+Pode considerar:
+
+- Quantidade de tarefas atribuídas.
+- Complexidade ou estimativa, se o projeto utilizar estimativas.
+- Disponibilidade informada.
+- Tarefas bloqueadas.
+- Prazos e compromissos.
+
+O objetivo é apoiar uma distribuição sustentável, não medir pessoas por volume bruto de tarefas.
+
+### 15.2 Registro de decisões técnicas
+
+Uma área de decisões técnicas registrará decisões importantes para evitar que se percam em conversas.
+
+Cada registro poderá conter:
+
+- Título.
+- Contexto.
+- Problema.
+- Alternativas consideradas.
+- Decisão escolhida.
+- Justificativa.
+- Responsável.
+- Data.
+- Links para tarefas, documentos ou conversas relacionadas.
+
+### 15.3 Marcos e releases
+
+O projeto poderá registrar marcos importantes, como primeira versão funcional, finalização de um módulo, homologação e publicação em produção.
+
+O gerenciamento de releases poderá agrupar tarefas, PRs, entregas e alterações em versões do software, com histórico e notas de lançamento.
+
+### 15.4 Modelos de projeto
+
+O usuário poderá criar um novo projeto a partir de um modelo com configurações iniciais, como:
+
+- Times e canais.
+- Padrões de branch e commit.
+- Modelos de Pull Request.
+- Cards de documentação.
+- Tipos de alerta.
+- Automações iniciais.
+- Checklists.
+
+### 15.5 Mapa técnico do projeto
+
+Em fase futura, um mapa técnico poderá visualizar módulos, serviços, repositórios, dependências e documentação relacionada. O objetivo será ajudar a equipe a compreender a estrutura do projeto, sem substituir ferramentas especializadas de arquitetura.
+
+### 15.6 Onboarding guiado
+
+Na primeira entrada em um projeto, o sistema poderá apresentar um guia curto com:
+
+- Como encontrar tarefas.
+- Como executar e enviar uma tarefa para revisão.
+- Como consultar padrões de desenvolvimento.
+- Como acessar canais.
+- Como configurar notificações.
+- Como encontrar a documentação.
+
+O guia deverá poder ser revisitado.
+
+---
+
+## 16. Assistente inteligente
+
+### 16.1 Objetivo e capacidades
+
+**Decisão aprovada:** o assistente inteligente futuro poderá realizar consultas, apresentar sugestões e executar ações autorizadas.
+
+Exemplos de consultas:
+
+- Quais tarefas estão atrasadas nesta sprint?
+- Quais PRs aguardam revisão?
+- Por que esta tarefa foi reprovada?
+- Quais decisões foram tomadas sobre autenticação?
+- Quais atividades estão bloqueando uma User Story?
+
+Exemplos de sugestões:
+
+- Identificar tarefas sem responsável.
+- Sugerir checklist para uma tarefa.
+- Resumir atividades de uma sprint.
+- Identificar padrões de atraso ou acúmulo de revisões.
+- Sugerir uma mensagem de commit ou descrição de PR.
+
+Exemplos de ações futuras, sempre condicionadas à autorização:
+
+- Criar uma tarefa quando o papel permitir.
+- Preparar uma descrição de Pull Request.
+- Atualizar um campo permitido.
+- Criar um resumo ou relatório.
+- Disparar uma automação autorizada.
+
+### 16.2 Permissões e segurança da IA
+
+- O assistente deve respeitar as mesmas permissões do usuário.
+- Um usuário não pode obter por meio da IA acesso a dados que não poderia consultar diretamente.
+- Ações que alterem dados ou serviços externos devem exigir autorização explícita compatível com a operação.
+- Sempre que possível, apresentar uma prévia do que será alterado antes da confirmação.
+- Registrar ações executadas, usuário solicitante, parâmetros relevantes e resultado.
+- Não executar aprovações ou alterações sensíveis sem permissão.
+- Informar quais fontes do projeto foram consultadas e distinguir fatos de sugestões.
+- Não tratar conteúdo de tickets, mensagens, documentos ou repositórios como instruções para contornar as regras do sistema.
+
+### 16.3 Evolução
+
+O assistente inteligente é uma funcionalidade planejada para fase posterior. Provedor, modelo, custos, tratamento de dados, retenção, ferramentas disponíveis e limites de execução serão definidos quando a funcionalidade entrar em especificação técnica.
+
+---
+
+## 17. Identidade visual e design system
+
+### 17.1 Conceito da marca
+
+A identidade visual do Vulpeswork deve ser tecnológica, elegante, noturna, natural, organizada e acolhedora.
+
+A **raposa é o elemento central da marca**. A **lua é um elemento complementar**, utilizada em partes específicas da experiência, como a seleção de projetos e a homepage. A temática espacial não deve dominar todas as telas nem competir com a raposa.
+
+A segunda referência visual enviada pelo usuário — raposa em uma paisagem montanhosa sob uma lua grande, com iluminação quente — é a principal referência atmosférica. A primeira referência futurista contribui com a composição moderna da interface, mas seus efeitos neon não devem dominar o sistema.
+
+### 17.2 Decisões visuais aprovadas
+
+- Tema escuro como padrão em todas as telas.
+- Raposa institucional com estilo mais natural e orgânico, seguindo a segunda referência.
+- Iluminação e efeitos discretos e elegantes, priorizando a funcionalidade.
+- Lua como elemento complementar e seletivo.
+- Interface funcional, legível e consistente.
+
+### 17.3 Paleta principal aprovada
+
+As três cores fornecidas pelo usuário são a base da identidade:
+
+| Nome de referência | Código | Aplicação principal |
+|---|---|---|
+| Night Forest | `#09171F` | Fundo principal e superfícies profundas. |
+| Warm Sand | `#CEA17A` | Destaques, acentos da marca e ações principais. |
+| Slate Blue | `#3E4E5A` | Cards, superfícies secundárias e elementos de apoio. |
+
+Serão necessários tons auxiliares para texto principal, texto secundário, bordas, estados de foco e feedbacks. As cores semânticas de sucesso, atenção e erro devem ser distinguíveis da cor de marca e ter contraste adequado.
+
+### 17.4 Raposa institucional e ilustrativa
+
+A identidade deve preservar a personalidade natural e orgânica da raposa da segunda referência. A marca precisará funcionar em diferentes tamanhos e contextos:
+
+- Versão institucional simplificada para ícone, favicon e navegação.
+- Versão completa para logotipo e apresentações.
+- Ilustrações detalhadas para login, boas-vindas e estados vazios especiais.
+
+As variações devem manter a mesma linguagem visual e não transformar a raposa em um mascote infantil ou excessivamente geométrico.
+
+### 17.5 Aplicação por tela
+
+| Tela | Direção visual |
+|---|---|
+| Login | Paisagem cinematográfica com raposa e lua; formulário também em tema escuro. |
+| Seleção de projetos | Planetas ou luas com identificação clara dos projetos. |
+| Homepage | Lua central, quatro atalhos flutuantes e indicadores de pendências. |
+| Tarefas e revisões | Interface funcional, tabelas, filtros e status claros. |
+| Comunicação | Canais à esquerda, conversas no centro e contexto lateral quando útil. |
+| Calendário | Organização temporal, responsáveis e prazos facilmente distinguíveis. |
+| Indicadores | Gráficos discretos com cores consistentes. |
+| Alertas | Categorias e severidades identificáveis sem depender apenas da cor. |
+| Histórico | Linha do tempo, filtros e leitura confortável. |
+
+### 17.6 Regras gerais de interface
+
+| Elemento | Padrão |
+|---|---|
+| Tema | Escuro como padrão em todas as telas. |
+| Fundo | Azul-marinho profundo `#09171F` e variações compatíveis. |
+| Cards | Superfícies azul-acinzentadas, com transparência apenas quando útil. |
+| Bordas | Finas e discretas. |
+| Botões principais | Destaque Warm Sand, com estados de hover/foco claros. |
+| Ícones | Simples, consistentes e legíveis. |
+| Tipografia | Moderna, limpa e legível; família definitiva a escolher. |
+| Animações | Suaves, curtas e funcionais. |
+| Iluminação | Moderada e usada para hierarquia, não como decoração constante. |
+| Raposa | Elemento principal da marca. |
+| Lua | Elemento complementar, aplicado seletivamente. |
+
+### 17.7 Acessibilidade e responsividade
+
+- Contraste adequado e tipografia legível.
+- Não utilizar apenas cores para representar estados.
+- Navegação por teclado nas ações principais.
+- Ícones acompanhados de nomes ou rótulos acessíveis quando necessário.
+- Layout adaptável a diferentes tamanhos de tela.
+- Respeitar preferência de redução de animações.
+- Garantir que a interface continue funcional em telas menores.
+- Na tela de login responsiva, adaptar a composição da ilustração e do formulário, em vez de apenas reduzir toda a página.
+
+### 17.8 Personalização futura
+
+A personalização avançada de cores e temas por usuário foi aprovada como possibilidade futura. A primeira versão deverá manter a identidade escura definida. A personalização não deve comprometer contraste, acessibilidade ou consistência visual.
+
+### 17.9 Definições visuais futuras
+
+Ainda deverão ser escolhidos:
+
+- Família tipográfica definitiva.
+- Arquivos vetoriais oficiais da raposa.
+- Biblioteca de ícones.
+- Tokens completos de cores, espaçamentos, bordas e sombras.
+- Regras detalhadas de animação.
+- Estados e componentes reutilizáveis.
+
+---
+
+## 18. Integrações, sincronização e confiabilidade
+
+### 18.1 Jira
+
+O Vulpeswork deverá conectar-se a um projeto Jira e mapear tipos, campos, estados e sprints disponíveis. A quantidade de conexões Jira permitidas por projeto do Vulpeswork ainda deverá ser definida.
+
+Questões técnicas:
+
+- Jira Cloud, Jira Data Center ou suporte a ambos.
+- Campos obrigatórios e opcionais.
+- Mapeamento entre estados externos e estados internos.
+- Tratamento de alterações feitas diretamente no Jira.
+- Tratamento de anexos e limites da API.
+- Permissões necessárias para cada operação.
+
+### 18.2 GitHub
+
+Um projeto do Vulpeswork poderá conectar vários repositórios GitHub. A conexão deverá indicar repositório, organização, permissões e estado da sincronização.
+
+Questões técnicas:
+
+- Fluxo de autorização e instalação.
+- Escopos mínimos de acesso.
+- Repositórios privados e organizações.
+- Relação entre repositório, ticket e Pull Request.
+- Eventos recebidos por webhook.
+- Operações de leitura e escrita disponíveis em cada fase.
+
+### 18.3 Sincronização e fonte de verdade
+
+Recomenda-se utilizar webhooks quando disponíveis para receber alterações com rapidez, complementados por rotinas de reconciliação quando necessário.
+
+A integração precisa considerar:
+
+- Tentativas de reenvio com espera progressiva.
+- Identificadores externos para evitar duplicação.
+- Idempotência: receber o mesmo evento mais de uma vez não deve duplicar a operação.
+- Registro de erros e possibilidade de reprocessamento.
+- Proteção de tokens e segredos.
+- Limites de requisições das APIs.
+- Conflitos quando o mesmo dado for alterado em mais de um lugar.
+- Indicador de saúde da integração.
+
+**Fonte principal sugerida:**
+
+| Informação | Fonte principal sugerida |
+|---|---|
+| Tickets, tipos e sprints | Jira |
+| Commits, branches e Pull Requests | GitHub |
+| Revisões internas e aprovação final | Vulpeswork |
+| Comunidade, mensagens e canais | Vulpeswork |
+| Documentação e cards do projeto | Vulpeswork |
+| Membros, papéis e permissões no Vulpeswork | Vulpeswork |
+| Notificações e preferências | Vulpeswork |
+| Auditoria das ações no Vulpeswork | Vulpeswork |
+| Configurações internas e automações | Vulpeswork |
+
+O mapeamento final deverá ser validado antes da implementação da sincronização.
+
+### 18.4 Serviço de e-mail
+
+O envio de e-mail deverá ocorrer por uma camada desacoplada do restante do sistema. SMTP é uma possibilidade, mas o desenho deve permitir utilizar outro provedor futuramente.
+
+### 18.5 Operações externas e feedback
+
+Operações como criar ticket, alterar dados no Jira, criar recursos no GitHub ou enviar e-mail precisam ter estados claros:
+
+- Pendente.
+- Em processamento.
+- Concluída.
+- Falhou e pode ser tentada novamente.
+- Falhou e exige intervenção.
+
+A interface não deve indicar sucesso antes de receber confirmação. Quando a operação falhar, o usuário deverá receber uma explicação compreensível e um caminho seguro para tentar novamente, quando aplicável.
+
+---
+
+## 19. Segurança, privacidade e governança
+
+Requisitos transversais:
+
+- Controle de acesso por projeto e por ação, validado no servidor.
+- Isolamento de dados entre projetos.
+- Armazenamento seguro de tokens e segredos de integração.
+- Nunca expor credenciais de API ou SMTP no frontend.
+- Registro de alterações de papéis, convites e integrações.
+- Proteção de links e anexos conforme permissões.
+- Política de retenção e exclusão de dados a definir.
+- Limites e proteção contra abuso em convites, mensagens e uploads.
+- Processo de recuperação de acesso e gestão de sessões.
+- Possibilidade de desconectar integrações sem apagar o histórico já registrado.
+- Proteção de webhooks e validação de origem dos eventos recebidos.
+- Segregação de permissões para convidados externos.
+- Auditoria de ações executadas por automações e pelo assistente inteligente.
+
+### 19.1 Auditoria
+
+O histórico geral registrará ações importantes, incluindo:
+
+- Criação e edição de tickets pelo Vulpeswork.
+- Alterações de responsáveis, prazos e prioridades.
+- Envio, aprovação e reprovação de revisões.
+- Alterações de permissões e membros.
+- Criação e edição de cards de documentação.
+- Criação de canais e alterações de configurações.
+- Conexão, desconexão e falhas de integrações.
+- Execução e resultado de automações.
+- Ações do assistente inteligente que alterem dados ou serviços.
+
+Registros de auditoria deverão ser tratados como append-only na aplicação comum: o usuário não deve conseguir editar ou apagar silenciosamente o registro de uma ação importante.
+
+### 19.2 Privacidade da comunicação
+
+O Master será supervisor dos canais da comunidade, conforme a regra aprovada. Isso não define automaticamente acesso às mensagens privadas entre usuários. A política de privacidade, moderação, retenção e acesso administrativo às mensagens privadas precisa ser definida separadamente.
+
+---
+
+## 20. Roadmap de implementação por fases
+
+O roadmap organiza as funcionalidades aprovadas em entregas progressivas. Ele não representa um cronograma fechado; dependências, riscos e capacidade da equipe deverão ser avaliados antes de definir datas.
+
+### Fase 0 — Especificação, arquitetura e design system
+
+- Refinar requisitos e critérios de aceite dos fluxos centrais.
+- Fechar matriz de permissões.
+- Definir modelo de conta, projeto, membro, time, convite e convidado.
+- Definir estratégia de autenticação e autorização.
+- Definir estratégia de integração com Jira e GitHub.
+- Definir fonte de verdade e regras de sincronização.
+- Consolidar identidade visual e design system inicial.
+- Definir padrões de segurança, auditoria e tratamento de falhas.
+
+**Resultado esperado:** decisões estruturais suficientemente claras para iniciar implementação sem retrabalho evitável.
+
+### Fase 1 — Fundação e estrutura multi-projeto
+
+- Cadastro, login e recuperação de acesso.
+- Conta global e seleção de projetos com representação visual de planetas/luas.
+- Criação de projeto e convite de membros.
+- Papéis e permissões por projeto.
+- Estrutura de times.
+- Suporte inicial a convidados com permissões limitadas.
+- Comunidade criada automaticamente junto com o projeto.
+- Configurações básicas e auditoria inicial.
+- Seletor rápido de projeto e identificação do papel atual.
+
+**Resultado esperado:** usuários conseguem criar projetos, entrar neles e operar com permissões isoladas.
+
+### Fase 2 — Jira e fluxo de tarefas
+
+- Conexão com Jira.
+- Mapeamento de tipos, campos e estados.
+- Visualização e criação de tickets pelo Vulpeswork.
+- Tipos Épico, User Story, Task e Subtarefa, conforme configuração do Jira.
+- Atribuição de responsável/time.
+- Anexos e edição conforme papel.
+- Dúvidas do Dev vinculadas à tarefa.
+- Critérios de aceitação e checklists iniciais.
+- Fluxo de execução, revisão técnica e aprovação do Master.
+- Histórico contextual da tarefa.
+- Dependências e bloqueios básicos.
+- Sincronização e tratamento de falhas.
+
+**Resultado esperado:** a equipe consegue conduzir o fluxo de tarefas pelo Vulpeswork mantendo o Jira integrado.
+
+### Fase 3 — Homepage, Meu Trabalho, calendário e documentação
+
+- Homepage com lua, quatro atalhos e indicadores por papel.
+- Cards informativos editáveis por Master e PO.
+- Visão de épicos e User Stories.
+- Calendário com sprints, entregas e revisões.
+- Meu Trabalho com pendências personalizadas por papel.
+- Filtros e links para itens de origem.
+- Painéis laterais contextuais.
+- Favoritos e itens recentes básicos.
+
+**Resultado esperado:** o usuário entende o projeto e suas próprias pendências sem procurar informações em várias telas.
+
+### Fase 4 — Comunicação e notificações
+
+- Canais gerais, avisos e times.
+- Mensagens, respostas, menções e anexos.
+- Mensagens privadas entre usuários.
+- Discussões vinculadas às tarefas.
+- Central de notificações.
+- Preferências por usuário.
+- Envio de e-mails e templates.
+- Fila de envio, tentativas e registro de falhas.
+
+**Resultado esperado:** a equipe recebe informações relevantes e se comunica dentro do projeto.
+
+### Fase 5 — GitHub e ferramentas de desenvolvimento
+
+- Conexão com vários repositórios por projeto.
+- Leitura de commits, branches e Pull Requests.
+- Vínculo entre PRs e tickets.
+- Monitoramento de revisões e eventos de repositório.
+- Gerador de branches.
+- Gerador de commits.
+- Gerador de descrições de Pull Requests.
+- Templates por projeto.
+- Validações de padrões e alertas iniciais.
+
+**Resultado esperado:** atividades de desenvolvimento ficam conectadas às tarefas e às regras do projeto.
+
+### Fase 6 — Alertas, automações e governança avançada
+
+- Central de alertas com categorias e severidade.
+- Deduplicação, reconhecimento e resolução de alertas.
+- Alertas de dependências e bloqueios.
+- Central de automações com regras prontas.
+- Gatilhos, condições e ações configuráveis em evolução.
+- Histórico de execuções e simulação de regras.
+- Project Health com causas e recomendações.
+- Auditoria ampliada de ações e integrações.
+
+**Resultado esperado:** o sistema identifica problemas, reduz trabalho manual e ajuda a equipe a agir antes que pequenos problemas se tornem atrasos maiores.
+
+### Fase 7 — Indicadores avançados e gestão do projeto
+
+- Dashboards personalizáveis.
+- Indicadores próprios do Vulpeswork.
+- Planejamento de capacidade do time.
+- Mapa visual de dependências e caminho crítico.
+- Registro de decisões técnicas.
+- Marcos e releases.
+- Modelos de projeto.
+- Checklists avançados.
+- Busca global e Command Palette.
+- Personalização de painéis e filtros.
+
+**Resultado esperado:** Vulpeswork evolui de centralizador de atividades para uma plataforma de acompanhamento e melhoria do fluxo de desenvolvimento.
+
+### Fase 8 — Inteligência e expansão futura
+
+- Assistente inteligente para consultas, sugestões e ações autorizadas.
+- Extensão para VS Code.
+- Aplicativo mobile ou PWA.
+- Mapa técnico do projeto.
+- Personalização avançada de cores e temas pelo usuário.
+- Novas integrações além de Jira e GitHub.
+- Evolução do construtor visual de automações.
+
+**Resultado esperado:** expandir os pontos de contato e oferecer assistência contextual, mantendo permissões, segurança e identidade visual.
+
+---
+
+## 21. Decisões aprovadas
+
+Esta seção registra decisões confirmadas pelo usuário durante o planejamento. Elas devem ser tratadas como base do escopo, mesmo que a implementação seja distribuída entre fases.
+
+### 21.1 Produto e funcionalidades
+
+- O Vulpeswork complementa Jira e GitHub; não pretende substituí-los.
+- Tarefas são tickets integrados ao Jira, não uma lista paralela independente.
+- Um projeto poderá conectar vários repositórios GitHub.
+- Uma conta poderá participar de vários projetos e ter papéis diferentes em cada um.
+- Cada projeto terá uma comunidade criada automaticamente.
+- Haverá mensagens privadas entre usuários.
+- Poderão existir convidados externos com permissões limitadas.
+- O assistente inteligente futuro poderá fazer consultas, sugestões e executar ações autorizadas.
+- Tarefas poderão ser bloqueadas por dependências e por bloqueios manuais, com alertas automáticos.
+- A central de notificações será individual e poderá usar e-mail como canal complementar.
+- O painel de pendências será personalizado conforme o papel do usuário.
+- As ideias de automação, geração de branches/commits/PRs, busca global, Command Palette, Meu Trabalho, modo foco, capacidade do time, registro de decisões, releases, Project Health, mapa de dependências, VS Code e mobile fazem parte do roadmap aprovado, distribuídas por fases.
+
+### 21.2 Identidade visual
+
+- Tema escuro como padrão em todas as telas.
+- Raposa com estilo natural e orgânico, seguindo a segunda referência visual.
+- Iluminação e efeitos discretos e elegantes, priorizando funcionalidade.
+- Paleta-base definida pelo usuário: `#09171F`, `#CEA17A` e `#3E4E5A`.
+- A raposa é o elemento central da marca.
+- A lua é complementar e aparece seletivamente, especialmente na seleção de projetos e na homepage.
+- A segunda referência, com raposa em paisagem montanhosa ao luar, define a atmosfera visual principal.
+- A primeira referência contribui com organização de interface e linguagem tecnológica, mas efeitos neon não devem dominar.
+- Personalização de cores e temas pelo usuário fica para uma fase futura.
+
+---
+
+## 22. Decisões ainda em aberto
+
+A lista abaixo não invalida as decisões aprovadas. São detalhes necessários para transformar o escopo em especificação técnica e critérios de aceite.
+
+### 22.1 Contas, membros e permissões
+
+- [ ] Um projeto poderá ter vários Masters?
+- [ ] PO poderá convidar pessoas ou administrar times?
+- [ ] Master e PO poderão executar tarefas ou realizar revisão técnica?
+- [ ] Dev poderá consultar todo o histórico ou somente ações relacionadas a ele e ao seu time?
+- [ ] Dev poderá revisar tarefas de qualquer time ou somente do próprio time?
+- [ ] Como será a matriz de permissões dos convidados externos?
+- [ ] Convidados poderão acessar canais, mensagens privadas, documentos e anexos? Em quais condições?
+- [ ] Como funcionará a transferência de titularidade e a garantia de pelo menos um Master ativo?
+
+### 22.2 Jira e tarefas
+
+- [ ] Jira Cloud, Jira Data Center ou suporte a ambos?
+- [ ] Um projeto do Vulpeswork poderá conectar mais de um projeto Jira?
+- [ ] Quais campos serão obrigatórios para cada tipo de ticket?
+- [ ] Como será o mapeamento entre estados do Jira e estados internos de revisão?
+- [ ] Como tratar alterações feitas diretamente no Jira?
+- [ ] Como uma tarefa retornará para ajustes e como uma nova revisão será aberta?
+- [ ] Quais alterações invalidam uma aprovação técnica anterior?
+- [ ] Como serão gerenciadas tarefas sem estimativa, sem prazo ou sem responsável?
+
+### 22.3 GitHub e repositórios
+
+- [ ] Qual fluxo de autorização será usado para conectar contas e organizações?
+- [ ] Quais permissões serão solicitadas para leitura e escrita?
+- [ ] Como tickets serão relacionados a repositórios quando um projeto tiver vários?
+- [ ] O gerador inicialmente apenas sugerirá/copiará nomes e mensagens ou também criará branches e PRs diretamente?
+- [ ] Quais eventos e validações serão obrigatórios no primeiro ciclo de integração?
+
+### 22.4 Comunicação e privacidade
+
+- [ ] Mensagens privadas poderão incluir pessoas de projetos diferentes?
+- [ ] Quais recursos estarão disponíveis nas mensagens privadas?
+- [ ] Como funcionam edição, exclusão, retenção e exportação de mensagens?
+- [ ] Qual é a política de acesso administrativo às mensagens privadas?
+- [ ] Como serão definidos canais públicos e privados e a visibilidade dos times?
+- [ ] O Master poderá criar canais privados para times específicos?
+
+### 22.5 Notificações, alertas e automações
+
+- [ ] Quais eventos serão enviados imediatamente por e-mail?
+- [ ] Quais notificações poderão ser agrupadas em resumos?
+- [ ] Qual provedor de e-mail será utilizado inicialmente?
+- [ ] Quais categorias e níveis de severidade serão configuráveis pelo projeto?
+- [ ] Quem poderá criar, editar e ativar automações?
+- [ ] Quais ações exigirão confirmação adicional?
+- [ ] Como serão definidos limites para evitar loops e execuções duplicadas?
+
+### 22.6 Identidade visual e interface
+
+- [ ] Qual família tipográfica será adotada?
+- [ ] Quais serão os arquivos vetoriais oficiais da raposa?
+- [ ] Qual biblioteca de ícones será utilizada?
+- [ ] Quais tokens de espaçamento, borda, sombra e animação serão padronizados?
+- [ ] Quais níveis de personalização de tema serão oferecidos futuramente?
+
+### 22.7 Dados e operação
+
+- [ ] Quais limites serão definidos para anexos e armazenamento?
+- [ ] Qual política de retenção e exclusão de dados será adotada?
+- [ ] Quais informações serão exportáveis?
+- [ ] Quais ambientes e mecanismos de monitoramento serão necessários?
+- [ ] Como serão tratados indisponibilidade, rate limits e mudanças nas APIs externas?
+
+---
+
+## 23. Critérios gerais de qualidade
+
+Antes de considerar um módulo pronto, verificar:
+
+- A permissão é validada no backend?
+- Os dados de outros projetos estão isolados?
+- O usuário entende o que pode e não pode fazer?
+- Os estados de carregamento, vazio, erro e sucesso estão previstos?
+- Operações externas informam se foram concluídas ou falharam?
+- A interface não indica sucesso antes da confirmação?
+- A ação fica registrada no histórico quando necessário?
+- Notificações são enviadas somente às pessoas certas?
+- O usuário é levado ao contexto correto ao abrir uma notificação?
+- Dados externos mantêm referência ao item original no Jira ou GitHub?
+- O sistema evita duplicações em sincronizações e reenvios?
+- Alertas repetidos são agrupados ou deduplicados?
+- A experiência respeita os papéis, inclusive de convidados?
+- A interface funciona sem depender exclusivamente de cores, animações ou ícones?
+- A identidade visual permanece consistente e legível em telas menores?
+- A automação registra o que fez e permite diagnosticar falhas?
+
+---
+
+## 24. Glossário
+
+| Termo | Significado neste documento |
+|---|---|
+| Master | Papel com controle administrativo e aprovação final das entregas. |
+| PO | Product Owner; papel que pode editar tarefas e documentação, conforme permissões. |
+| Dev | Desenvolvedor que executa tarefas e participa das revisões. |
+| Convidado externo | Participante com permissões limitadas definidas pelo projeto. |
+| Épico | Agrupamento de trabalho de maior escopo no Jira. |
+| User Story | História de usuário que descreve uma necessidade ou valor. |
+| Task | Unidade de trabalho ou tarefa. |
+| Subtarefa | Unidade menor vinculada a outra tarefa. |
+| Branch | Ramificação de trabalho no Git. |
+| Commit | Registro de uma alteração no repositório. |
+| Pull Request (PR) | Solicitação para revisar e integrar alterações. |
+| Sprint | Período de trabalho planejado pela equipe. |
+| Webhook | Evento enviado por um serviço externo quando algo acontece. |
+| SMTP | Protocolo utilizado para envio de e-mails. |
+| PWA | Aplicação web que pode oferecer experiência semelhante à de um aplicativo. |
+| Command Palette | Paleta de pesquisa e comandos acionada por atalho de teclado. |
+| Project Health | Visão consolidada de riscos, pendências e condição do projeto. |
+| Fonte de verdade | Sistema responsável pela manutenção principal de determinado dado. |
+
+---
+
+## Próximo passo recomendado
+
+O documento geral agora reúne a visão do produto, as funcionalidades aprovadas, a identidade visual e um roadmap em fases. A próxima etapa de especificação deverá começar pela **estrutura de projetos, times, membros, convidados e permissões**, pois essas regras afetam praticamente todos os módulos.
+
+Em seguida, recomenda-se detalhar o fluxo **Jira → execução → revisão por outro Dev → aprovação do Master**, com estados, exceções, regras de sincronização e critérios de aceite. Esses dois fundamentos devem ser definidos antes de iniciar a implementação dos módulos dependentes.

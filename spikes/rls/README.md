@@ -1,23 +1,29 @@
+> **Prova de conceito técnica, não arquitetura aprovada.** Este diretório é isolado e serve apenas como evidência de experimentação com RLS. Sua existência não comprova que RLS esteja integrado ao runtime nem que a estratégia de tenancy esteja aprovada para o Vulpeswork V1.0. A Fase 0 deve reavaliar sua utilidade à luz de `docs/DOCUMENTO_GERAL.md`.
+
+---
+
 # Spike: PostgreSQL Row-Level Security
 
 Esta prova é isolada do aplicativo principal. Ela não altera o `compose.yaml` da raiz nem as dependências principais. Use apenas a instância descartável e os dados sintéticos deste diretório.
 
 ## Executar localmente
 
-```bash
-docker compose -f spikes/rls/compose.yaml up -d
-python -m pip install -r spikes/rls/requirements-spike.txt
+```powershell
+docker compose -f spikes/rls/compose.yaml up -d --wait --wait-timeout 90
+uv sync --project apps/api --frozen --all-groups
 ```
 
-Configure as URLs de conexão de teste (senhas fixas e exclusivas deste ambiente descartável):
+A spike usa somente dependências já declaradas no projeto API (`SQLAlchemy`, `psycopg` e `pytest`). Configure as URLs de conexão de teste (senhas fixas e exclusivas deste ambiente descartável):
 
-```bash
-export RLS_ADMIN_DATABASE_URL='postgresql+psycopg://rls_admin:spike_admin_password@localhost:55432/rls_demo'
-export RLS_APP_DATABASE_URL='postgresql+psycopg://rls_app:rls_spike_only_password@localhost:55432/rls_demo'
-pytest -m spike spikes/rls/tests -q
+```powershell
+$env:RLS_ADMIN_DATABASE_URL = 'postgresql+psycopg://rls_admin:spike_admin_password@localhost:55432/rls_demo'
+$env:RLS_APP_DATABASE_URL = 'postgresql+psycopg://rls_app:rls_spike_only_password@localhost:55432/rls_demo'
+uv run --project apps/api --frozen pytest -c apps/api/pyproject.toml spikes/rls/tests -m spike -q
 ```
 
-No PowerShell, use `$env:RLS_ADMIN_DATABASE_URL=...` e `$env:RLS_APP_DATABASE_URL=...`.
+O `--wait` só retorna quando o healthcheck `pg_isready` estiver saudável. As fixtures também repetem a conexão por até 60 segundos, cobrindo uma inicialização mais lenta do PostgreSQL. Se houver falha persistente, consulte `docker compose -f spikes/rls/compose.yaml logs --tail=150 postgres`.
+
+Em Bash, defina as mesmas variáveis com `export` antes do comando `uv run`. O marcador `spike` está registrado em `apps/api/pyproject.toml`; o argumento `-c` carrega explicitamente essa configuração ao executar testes que ficam fora da árvore da API. As dependências da prova são fornecidas pelo projeto API, sem ambiente ou manifest Python separado.
 
 ## Conclusões esperadas
 
