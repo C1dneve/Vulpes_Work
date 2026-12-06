@@ -1,8 +1,8 @@
 # Arquitetura reorganizada — estado efetivo
 
-**Data da verificação:** 05/12/2026  
-**Arquitetura aprovada:** Modular Monolith + MVC adaptado + Feature-First.  
-**Situação:** separação estrutural aplicada; locks e sync dos dois projetos Python, suíte Analytics (440/440), suíte API (32/32), Ruff, mypy, pip-audit, build React, configuração Compose e seis imagens Docker foram validados pelo mantenedor. A spike RLS passou (6/6) em PostgreSQL descartável pelo ambiente API. Permanecem pendentes somente o workflow remoto CI e o checkpoint Git local com identidade real do mantenedor; os quatro manifests requirements da raiz aguardam CI para remoção condicionada.
+**Data da verificação:** 06/12/2026
+**Arquitetura aprovada:** Modular Monolith + MVC adaptado + Feature-First.
+**Estado:** implementação e baseline técnica da Fase 0 concluídas. O mantenedor confirmou os resultados locais e o CI remoto GitHub Actions verde no checkpoint de código `1c0f943`. A limpeza de documentação/manifests foi registrada em um commit local subsequente, ainda não enviado; por conter somente documentação, comentários explicativos e remoção de manifests sem consumidores, deve passar pelo workflow após publicação. Não altera regras de produto nem semântica do banco.
 
 ## Árvore efetiva
 
@@ -17,27 +17,29 @@ Vulpeswork/
 │   ├── api/
 │   │   ├── migrations/ versions/
 │   │   ├── pyproject.toml
+│   │   ├── uv.lock
 │   │   ├── alembic.ini
 │   │   └── vulpes_work/
 │   │       ├── api/                 # app, dependencies, middleware e helpers HTTP
-│   │       ├── core/                # config, DB, authz, errors, security e model registry
+│   │       ├── core/                # config, DB, authz, errors, security e registry ORM
 │   │       ├── domain/              # políticas puras, sem persistência ou HTTP
 │   │       ├── modules/
 │   │       │   ├── identity/       # router, schemas, service, repository e models
 │   │       │   ├── workspace/      # router, schemas, service, repository e models
 │   │       │   ├── work/           # router, schemas, service, repository e models
 │   │       │   ├── reviews/        # router, schemas, service, repository e models
-│   │       │   ├── integrations/   # router, schemas, service, repository, ports, adapters
+│   │       │   ├── integrations/   # router, schemas, service, repository, ports e adapters
 │   │       │   ├── governance/     # router, service, repository, audit, retention e models
 │   │       │   └── system/         # router, service, repository, worker_service e models
 │   │       ├── services/           # adaptadores transversais: file_security, mail e oidc
 │   │       └── worker.py           # runner do processo; delega para WorkerService
 │   └── web/
 │       ├── package.json
+│       ├── package-lock.json
 │       └── src/
-│           ├── app/
+│           ├── app/                # composição da aplicação
 │           ├── features/           # auth, bootstrap e dashboard
-│           └── shared/             # api, components e styles/tokens/reset/global
+│           └── shared/             # api, componentes e styles/tokens/reset/global
 ├── infrastructure/
 │   ├── docker/                     # quatro Dockerfiles: Analytics, API, Web e backup
 │   ├── database/init/
@@ -46,68 +48,71 @@ Vulpeswork/
 │   ├── conftest.py                 # escopo global leve
 │   ├── analytics/                  # conftest e fakes do Analytics
 │   └── api/                        # conftest e testes da API
-├── spikes/rls/                     # experimento isolado
+├── spikes/rls/                     # experimento isolado, dependências fornecidas pela API
 ├── docs/
 └── compose.yaml                    # oito serviços
 ```
 
-Não foram criados microserviços, módulos vazios para capacidades futuras nem `packages/shared/`. Não foi criado `modules/files/`: as operações de arquivo verificadas nesta baseline pertencem ao fluxo de evidências da feature `work`; `services/file_security` permanece como adaptador transversal de filesystem/ClamAV.
+Não foram criados microserviços, módulos vazios para capacidades futuras nem `packages/shared/`. Não foi criado `modules/files/`: as operações de arquivo desta baseline pertencem ao fluxo de evidências de `work`; `services/file_security` é o adaptador transversal de filesystem/ClamAV.
 
 ## Backend
 
-### Fronteiras
+- **Routers:** sete routers nos módulos funcionais recebem parâmetros/schemas, aplicam dependências HTTP, chamam Services e convertem respostas. A revisão estática não encontrou operações SQLAlchemy diretamente nos Controllers.
+- **Services:** os sete módulos funcionais têm serviços por capacidade. Casos de uso, regras, autorização, coordenação de integrações e limites transacionais ficam na camada de aplicação.
+- **Repositories:** encapsulam consultas e persistência por módulo. Não executam `commit()`/`rollback()`; as transações são coordenadas por Services/WorkerService.
+- **Autorização:** `domain/permissions.py` contém políticas puras; `core/authorization_repository.py` carrega fatos e `core/authorization.py` aplica as políticas. Services não dependem de helpers HTTP.
+- **Models ORM:** 36 classes distribuídas pelos sete módulos. `core/model_registry.py` importa todos os módulos necessários antes da inspeção de `Base.metadata` pelo Alembic.
+- **Integrações:** `modules/integrations/ports.py` declara contratos; `adapters/fakes.py` contém fakes. `VULPES_FAKE_INTEGRATIONS` é opt-in (padrão `false`), e produção rejeita sua ativação. Nenhum adapter Jira/GitHub real foi inventado.
+- **Worker:** `worker.py` é o runner; `modules/system/worker_service.py` coordena scheduling, outbox, locking e estados de jobs. Fluxos de Jira, evidências e retenção delegam a Services das features. O worker não importa routers/controllers.
+- **Adaptadores transversais preservados:** `services/file_security.py`, `services/mail.py` e `services/oidc.py`. Os antigos `services/audit.py`, `services/outbox.py` e `services/retention.py` foram removidos após migração dos consumidores para `governance` e `system`.
 
-- **Routers:** sete routers em `modules/<feature>/router.py` recebem parâmetros/schemas, aplicam dependências HTTP, chamam Services e convertem respostas. Varredura estática não encontrou operações SQLAlchemy (`execute`, `scalar`, `scalars`, `get`, `add`, `delete`, `commit` etc.) nos routers.
-- **Services:** sete módulos possuem serviços por capacidade. Casos de uso, autorização, regras, coordenação de integrações e limites transacionais ficam na camada de aplicação.
-- **Repositories:** encapsulam consultas/persistência por capacidade. Nenhum `commit()`/`rollback()` foi encontrado nos repositories; os Services/WorkerService controlam as transações.
-- **Autorização:** `domain/permissions.py` contém políticas puras. `core/authorization_repository.py` carrega fatos e `core/authorization.py` combina fatos e políticas; Services não importam mais helpers de `api/`.
-- **Models ORM:** 36 classes distribuídas pelos sete módulos. `core/model_registry.py` importa os módulos ORM antes da inspeção de metadata pelo Alembic.
-- **Integrações:** `ports.py` declara os contratos; `adapters/fakes.py` contém somente fakes. `VULPES_FAKE_INTEGRATIONS` é opt-in (padrão `false`), e a configuração de produção rejeita `true`. O Compose define explicitamente `false`; nenhum adapter real Jira/GitHub foi inventado.
-- **Worker:** `worker.py` é o runner; `modules/system/worker_service.py` coordena scheduling, outbox, locking e estados de jobs. Os fluxos de Jira, evidências e retenção delegam aos Services de `integrations`, `work` e `governance`, respectivamente. O worker não importa routers/controllers.
-- **Serviços transversais preservados:** `services/file_security.py`, `services/mail.py` e `services/oidc.py` são adaptadores/integrações reutilizados; não são cópias da antiga camada de persistência. Os antigos `services/audit.py`, `services/outbox.py` e `services/retention.py` foram removidos após migração dos consumidores para `modules/governance` e `modules/system`.
+## Compatibilidade e banco
 
-### Compatibilidade verificada
-
-- 78 operações HTTP presentes após a reorganização.
-- 36 tabelas e 36 mappers ORM carregados.
-- Comparação anterior do metadata do ZIP de entrada e do estado reorganizado: nenhuma diferença em colunas, tipos, nulabilidade, defaults, FKs, constraints ou índices.
-- Migrations preservadas; somente o import do registry na revision inicial foi atualizado na etapa anterior. Nenhuma migration semântica nova foi criada.
+- 78 operações HTTP foram preservadas na comparação antes/depois.
+- 36 tabelas e 36 mappers ORM são carregados pelo registry.
+- A comparação do metadata confirmou colunas, tipos, nulabilidade, defaults, FKs, constraints e índices equivalentes ao snapshot de entrada.
+- Migrations existentes foram preservadas; apenas o import do registry na revision inicial foi ajustado. Nenhuma migration semântica de negócio foi criada.
+- Alembic reconhece `0002_evidence_retention` como head e lista as duas revisions.
+- A spike RLS permanece isolada; **6/6 testes** passaram em PostgreSQL descartável. Isso não integra RLS ao runtime nem aprova a futura estratégia multi-tenant.
 
 ## Frontend
 
-- `app/` contém composição e configuração de aplicação.
-- `features/auth`, `features/bootstrap` e `features/dashboard` contêm páginas e componentes exclusivos.
-- `shared/api`, `shared/components` e `shared/styles` contêm infraestrutura realmente compartilhada.
-- `tokens.css`, `reset.css` e `global.css` fornecem tema escuro-base com `#09171F`, `#CEA17A` e `#3E4E5A`; o alternador claro/escuro foi removido. As telas não foram redesenhadas integralmente.
-- O mantenedor executou `npm ci` e `npm run build` após remover o bloco CSS órfão; TypeScript e Vite concluíram sem aviso CSS. O npm reportou zero vulnerabilidades e um aviso não fatal da política `allow-scripts` para o postinstall do esbuild.
+- `apps/web/src/app/` contém composição/configuração de aplicação.
+- `features/auth`, `features/bootstrap` e `features/dashboard` contêm páginas e componentes privados das features.
+- `shared/api`, `shared/components` e `shared/styles` contêm infraestrutura efetivamente compartilhada.
+- `tokens.css`, `reset.css` e `global.css` fornecem tema escuro-base com `#09171F`, `#CEA17A` e `#3E4E5A`; o alternador claro/escuro foi removido. As páginas não foram redesenhadas integralmente.
+- `npm ci` e `npm run build` passaram; TypeScript e Vite finalizaram sem o aviso CSS anterior. O mantenedor reportou zero vulnerabilidades no audit npm.
 
 ## Testes e isolamento
 
-- `tests/conftest.py` não carrega dependências específicas das aplicações.
+- `tests/conftest.py` é leve e não importa dependências exclusivas das aplicações.
 - `tests/api/conftest.py` injeta somente a raiz da API.
-- `tests/analytics/conftest.py` injeta somente a raiz do Analytics e guarda suas fixtures/fakes.
-- API: **32/32 testes passaram** no Windows após tornar a verificação de modo POSIX `0600`/`0700` condicional à plataforma.
-- Analytics: **440/440 testes passaram** no ambiente Windows com Streamlit instalado; a execução reportou 1.605 avisos de depreciação ligados à unidade genérica de `numpy.timedelta64`/`pandas.Timedelta`. Nenhum teste foi excluído.
+- `tests/analytics/conftest.py` injeta somente a raiz do Analytics e contém suas fixtures/fakes.
+- Analytics: **440/440 testes** no Windows; nenhum teste excluído. Foram reportados 1.605 avisos de depreciação NumPy/Pandas, sem falhas.
+- API: **32/32 testes** no Windows.
+- Ruff: `All checks passed!`.
+- mypy: zero issues em 20 arquivos.
+- pip-audit: nenhuma vulnerabilidade conhecida.
 
 ## Dependências e infraestrutura
 
-- Analytics e API continuam projetos uv independentes, sem unificar as restrições incompatíveis de Pillow.
-- `apps/analytics-legacy/uv.lock` e `apps/api/uv.lock` existem; o mantenedor executou `uv sync --frozen --all-groups` com sucesso nos dois projetos independentes.
-- `apps/web/package-lock.json` existe; `npm ci` e `npm run build` passaram sem aviso CSS.
-- Os Dockerfiles de API e Web e o CI foram atualizados para consumir `uv.lock`/`package-lock.json`; Dependabot monitora os dois projetos uv e o projeto npm separadamente.
-- Os seis alvos Docker Compose (`app`, `api`, `migrate`, `worker`, `backup`, `web`) foram construídos com sucesso a partir da raiz usando `.env.example` apenas para interpolação/build. Os oito serviços Compose continuam declarados; `db` e `clamav` usam imagens upstream.
-- Os quatro manifests requirements da raiz permanecem transitórios até o workflow CI remoto passar. Não são mais referenciados pelos Dockerfiles/CI atualizados.
-- A spike RLS passou pelo ambiente API em PostgreSQL descartável (6 testes); `spikes/rls/requirements-spike.txt` foi removido porque SQLAlchemy/psycopg/pytest já estão cobertos pelo projeto API. O comando documentado usa `-c apps/api/pyproject.toml` para carregar o marcador `spike` sem warning.
-- Gitleaks foi executado pelo mantenedor com `--log-opts="--all"` em validação anterior; nove commits e aproximadamente 3,67 MB examinados, sem vazamentos.
-- Analytics: `mypy domain application contracts` passou sem issues em 20 arquivos; `pip-audit` não encontrou vulnerabilidades.
-- Ruff Analytics passou após a reorganização dos imports: `All checks passed!`.
+- Analytics e API permanecem projetos uv independentes com `pyproject.toml` e `uv.lock` próprios; as restrições de Pillow não foram unificadas.
+- Web mantém `package.json` e `package-lock.json`; Docker/CI usam `npm ci`.
+- Os quatro manifests `requirements*.txt` da raiz foram removidos após busca final sem consumidores em código, scripts, Docker, Compose ou CI. Suas dependências estão cobertas pelos manifests uv dos projetos correspondentes.
+- `spikes/rls/requirements-spike.txt` foi removido: SQLAlchemy, psycopg e pytest são fornecidos pelo projeto API.
+- Dependabot monitora os dois projetos uv e o projeto npm separadamente.
+- Compose preserva oito serviços (`app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup`, `web`). Os seis alvos de imagem `app`, `api`, `migrate`, `worker`, `backup` e `web` foram construídos. `db` e `clamav` usam imagens upstream.
+- Os quatro Dockerfiles mantêm as funções de Analytics, API/worker/migrations, Web e backup; volumes, ClamAV, PostgreSQL e backup foram preservados.
 
-## Gates para liberar a Fase 1
+## Segurança e Git
 
-1. Reexecutar `uv run --frozen ruff check . ../../tests/analytics` e confirmar zero erros após a reorganização dos imports.
-2. **Concluído:** spike RLS executada pelo ambiente API em PostgreSQL descartável (6 passed); manifest isolado redundante removido.
-3. Executar o workflow remoto GitHub Actions e confirmar os jobs Analytics, API, Web e Gitleaks.
-4. Após o CI passar, remover os quatro manifests requirements transitórios da raiz se a busca final não encontrar consumidores externos.
-5. Configurar `user.name`/`user.email`, revisar a lista staged e criar o checkpoint local na branch `chore/phase-0-restructure`; não fazer push nesta etapa.
+- Gitleaks 8.30.1 local: varredura do histórico disponível com `--log-opts="--all" --redact` examinou 8 commits e aproximadamente 4,69 MB; resultado `no leaks found`.
+- Os dois achados `generic-api-key` foram classificados como falso positivo de `.env.example` e fixture de teste, com fingerprints globais específicos por arquivo/regra/linha. A regra geral permanece ativa.
+- Dez exceções históricas `sourcegraph-access-token` apontam para linhas de metadados `index <blob>..<blob> 100644` no patch binário/textual histórico `Vulpes_Hub-revisao.patch`; a inspeção confirmou hashes de objetos Git, não tokens. As exceções foram mantidas estreitas para não reescrever o histórico.
+- O mantenedor confirmou o workflow remoto GitHub Actions aprovado, incluindo Analytics (Python 3.12/3.13), API/worker, Web e Gitleaks.
+- Branch: `chore/phase-0-restructure`; checkpoint de código `1c0f943` e checkpoint local de fechamento posterior, um commit à frente de `origin`. Não foi feito push automático.
+- A extração do ZIP inicialmente produziu 60 alertas de status por metadados de stat/finais de linha. A comparação byte a byte confirmou que o conteúdo de todos esses caminhos era idêntico aos blobs do HEAD; o índice foi atualizado sem alterar conteúdo, e a working tree agora está limpa. O CI verde informado pelo mantenedor corresponde ao checkpoint anterior; o commit local de fechamento precisa ser publicado para validar o HEAD final no GitHub Actions.
 
-Resultados já confirmados pelo mantenedor: Analytics 440/440; API 32/32; frontend build limpo; Compose config e seis imagens Docker construídas; mypy e pip-audit aprovados. Nenhuma decisão de produto/arquitetura está pendente.
+## Resultado
+
+Os critérios técnicos e operacionais da Fase 0 estão atendidos conforme as validações registradas. O checkpoint de limpeza foi criado localmente; falta apenas publicá-lo para o CI executar novamente sobre o HEAD mais recente. A Fase 1 continua sujeita à aprovação explícita e aos gates de produto do Planejamento V1.0; esta reorganização não resolve decisões de produto pendentes nem implementa suas funcionalidades.

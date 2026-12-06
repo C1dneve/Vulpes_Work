@@ -13,7 +13,7 @@
 | `backup` | Backup do PostgreSQL e uploads | `infrastructure/docker/backup.Dockerfile` |
 | `web` | Build React e Nginx | `infrastructure/docker/web.Dockerfile` |
 
-Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz para que os manifests/fontes em `apps/` e `infrastructure/` possam ser copiados. O `.dockerignore` exclui ambientes uv, `node_modules`, `dist`, caches Python, artefatos TypeScript e relatórios locais da Fase 0 para evitar enviar dependências da máquina hospedeira ao daemon.
+Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz para que manifests/fontes em `apps/` e `infrastructure/` possam ser copiados. `.dockerignore` exclui ambientes uv, `node_modules`, `dist`, caches Python, artefatos TypeScript e relatórios locais da Fase 0.
 
 ## Caminhos, volumes e capacidades
 
@@ -39,7 +39,7 @@ docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-Não execute `up` com `.env.example`: os placeholders não são credenciais operacionais. Para iniciar serviços, crie `.env` local a partir do exemplo e troque todos os valores obrigatórios por segredos fortes e exclusivos.
+Não execute `up` com `.env.example`: placeholders não são credenciais operacionais. Para iniciar serviços, crie `.env` local a partir do exemplo e troque todos os valores obrigatórios por segredos fortes e exclusivos.
 
 ## Dependências por imagem
 
@@ -48,19 +48,20 @@ Não execute `up` com `.env.example`: os placeholders não são credenciais oper
 - **Web:** `infrastructure/docker/web.Dockerfile` copia `package.json` e `package-lock.json` e instala com `npm ci`.
 - **Backup:** `infrastructure/docker/backup.Dockerfile` mantém a imagem PostgreSQL e o script operacional próprios.
 
-Os dois projetos Python continuam independentes; as restrições diferentes de Pillow não foram unificadas. Os manifests requirements antigos foram preservados temporariamente até a validação dos builds e do CI com esses novos caminhos. Não são mais referenciados pelos Dockerfiles/CI atualizados.
+Os dois projetos Python continuam independentes; as restrições diferentes de Pillow não foram unificadas. Os quatro manifests requirements antigos da raiz foram removidos após a confirmação de que não existiam consumidores fora deles e de que uv, Docker, Compose e CI usavam os manifests atuais. O projeto RLS isolado também reutiliza o ambiente uv da API e não mantém requirements próprio.
 
-## Validação conhecida
+## Validação confirmada
 
-No ambiente Windows do mantenedor:
+No ambiente do mantenedor:
 
 - Analytics: 440/440 testes passaram; 1.605 avisos de depreciação NumPy/Pandas foram reportados sem falhas.
-- API: 32/32 testes passaram após tornar a asserção de bits POSIX específica da plataforma.
-- Alembic `heads` e `history`: passaram; `0002_evidence_retention` é o head.
+- API: 32/32 testes passaram.
+- Ruff: `All checks passed!`; mypy: zero issues em 20 arquivos; pip-audit: nenhuma vulnerabilidade conhecida.
 - Frontend: `npm ci` e `npm run build` passaram sem aviso CSS; npm audit reportou zero vulnerabilidades.
-- Compose: `docker compose --env-file .env.example config --quiet` passou a partir da raiz. Os seis alvos `app`, `api`, `migrate`, `worker`, `backup` e `web` foram construídos.
-- `mypy domain application contracts`: nenhum issue em 20 arquivos. `pip-audit`: nenhuma vulnerabilidade conhecida.
-- Gitleaks examinou nove commits e aproximadamente 3,67 MB em execução anterior, sem vazamentos.
-- O Ruff reportou inicialmente 13 erros de ordenação de imports (`I001`); as mudanças correspondentes foram aplicadas, mas o comando ainda precisa ser repetido para confirmar zero erros.
+- Compose: `docker compose --env-file .env.example config --quiet` passou a partir da raiz.
+- Docker: seis alvos `app`, `api`, `migrate`, `worker`, `backup` e `web` foram construídos com sucesso; cobrem os quatro Dockerfiles. `db` e `clamav` usam imagens upstream.
+- Alembic: `0002_evidence_retention` é o head e o histórico contém as duas revisions.
+- Spike RLS: 6/6 testes passaram em PostgreSQL descartável usando o ambiente API; o Compose espera pelo healthcheck e as fixtures têm retry limitado.
+- Gitleaks 8.30.1: varredura local do histórico disponível terminou com `no leaks found`; o mantenedor também confirmou o CI remoto verde, incluindo o job Gitleaks.
 
-A primeira chamada Docker feita dentro de `apps/web` falhou porque `.env.example` é relativo ao diretório atual; a repetição na raiz passou. Não executar `up` com `.env.example`: os placeholders servem apenas para interpolação/build. A spike RLS ainda depende de PostgreSQL descartável e deve ser executada pelo ambiente API antes de remover seu manifest transitório. Não execute migrations contra banco compartilhado/real durante a Fase 0.
+O build de seis imagens é uma validação de build, não um teste de operação ponta a ponta dos oito serviços simultaneamente. Não executar migrations em banco real/compartilhado durante esta fase.

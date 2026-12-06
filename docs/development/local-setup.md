@@ -2,19 +2,22 @@
 
 ## Analytics legado (Streamlit)
 
-```bash
+```powershell
 cd apps/analytics-legacy
 uv lock --check
 uv sync --frozen --all-groups
 uv run --frozen streamlit run app.py
 uv run --frozen pytest ../../tests/analytics -q
+uv run --frozen ruff check . ../../tests/analytics
+uv run --frozen mypy domain application contracts
+uv run --frozen pip-audit
 ```
 
-O Analytics é um projeto uv independente, com `pyproject.toml` e `uv.lock` próprios. No ambiente Windows informado pelo mantenedor, `uv sync --frozen --all-groups` instalou 75 pacotes e a suíte completa passou: **440 testes aprovados**, sem exclusões. O pytest reportou 1.605 `DeprecationWarning` relacionados principalmente a `pandas.Timedelta`/unidade genérica de `numpy.timedelta64`; não causaram falha. Esses avisos devem ser tratados em manutenção, sem alterar cálculos nesta reestruturação.
+O Analytics é um projeto uv independente, com `pyproject.toml` e `uv.lock` próprios. No Windows do mantenedor, a suíte completa passou: **440 testes aprovados**, sem exclusões. A execução original reportou 1.605 `DeprecationWarning` ligados principalmente a `pandas.Timedelta`/unidade genérica de `numpy.timedelta64`; não causaram falhas. Ruff passou (`All checks passed!`), mypy não encontrou issues em 20 arquivos e pip-audit não encontrou vulnerabilidades conhecidas.
 
 ## API e worker
 
-```bash
+```powershell
 cd apps/api
 uv lock --check
 uv sync --frozen --all-groups
@@ -23,38 +26,65 @@ uv run --frozen alembic -c alembic.ini heads
 uv run --frozen alembic -c alembic.ini history
 ```
 
-O mantenedor confirmou `uv lock --check`, `uv sync --frozen --all-groups` e a suíte completa **32/32 testes aprovados**. Alembic reconheceu `0002_evidence_retention` como head e exibiu o histórico de duas revisions. A verificação estrita dos bits POSIX (`0600`/`0700`) permanece em POSIX/Linux; no Windows, o teste valida criação e isolamento do caminho sem interpretar `st_mode` sintético do NTFS como ACL.
+A API é um projeto uv independente. O mantenedor confirmou lock, sync e **32/32 testes aprovados**. Alembic reconheceu `0002_evidence_retention` como head e exibiu as duas revisions. A verificação estrita dos bits POSIX `0600`/`0700` é aplicada em POSIX/Linux; no Windows, o teste valida criação e isolamento do caminho sem interpretar `st_mode` sintético do NTFS como ACL.
 
 ## Frontend React/Vite
 
-```bash
+```powershell
 cd apps/web
 npm ci
 npm run build
 ```
 
-O mantenedor executou `npm ci` e `npm run build` novamente após a remoção do bloco CSS órfão; TypeScript e Vite concluíram sem aviso CSS. O `package-lock.json` está presente. O npm reportou zero vulnerabilidades, com um aviso não fatal da política `allow-scripts` referente ao postinstall do esbuild.
-
-O npm também avisou que o script de instalação de `esbuild` ainda não foi aprovado pelo mecanismo `allowScripts`. O build passou mesmo assim. Revise/aprove o script somente conforme a política de scripts do seu ambiente; não use aprovação automática indiscriminada.
+`package-lock.json` está versionado. O mantenedor confirmou `npm ci` e `npm run build`; TypeScript e Vite concluíram sem o aviso CSS anterior. O audit npm reportou zero vulnerabilidades. Permanece um aviso não fatal da política `allow-scripts` para o postinstall de esbuild; aprove o script apenas conforme a política do ambiente, sem aprovação automática indiscriminada.
 
 ## Docker Compose
 
-O Compose mantém os oito serviços e quatro Dockerfiles. O mantenedor validou a interpolação e construiu as imagens usando `.env.example` como arquivo de placeholders, sem iniciar os serviços.
-
-Para validar a interpolação e os builds sem criar um `.env` e sem usar credenciais reais, execute na raiz:
+Valide interpolação, caminhos e builds a partir da raiz do repositório:
 
 ```powershell
 docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-`.env.example` contém somente placeholders e serve para `config`/`build`; **não execute `docker compose up` usando esses placeholders**. Para executar localmente, copie `.env.example` para `.env`, substitua os valores obrigatórios por segredos fortes e exclusivos e mantenha `.env` fora do Git.
+O mantenedor confirmou `config --quiet` e os seis alvos de imagem (`app`, `api`, `migrate`, `worker`, `backup`, `web`). `.env.example` contém somente placeholders e serve para validação/build; não execute `docker compose up` com esses valores. Para executar serviços, crie `.env` local e substitua todos os valores obrigatórios por segredos fortes e exclusivos. Mantenha `.env` fora do Git.
 
-O mantenedor executou os comandos a partir da raiz: `config --quiet` passou e os seis alvos `app`, `api`, `migrate`, `worker`, `backup` e `web` foram construídos. A primeira tentativa feita de dentro de `apps/web` falhou apenas porque `.env.example` é um caminho relativo ao diretório atual. Não execute `up` usando os placeholders.
+## Spike RLS isolada
 
-## Segurança e Git
+A prova usa PostgreSQL descartável e dependências do projeto API; não possui manifest Python separado.
 
-- O mantenedor executou Gitleaks com `--log-opts="--all" --redact --exit-code 1`: **nenhum vazamento encontrado**, nove commits examinados e aproximadamente 3,67 MB analisados.
-- `.env.example` deve conter apenas placeholders; nunca versione `.env`, tokens, senhas, chaves privadas, dumps ou dados operacionais.
-- `git -c core.whitespace=cr-at-eol diff --check` passou na cópia revisada; os hard breaks Markdown do Documento Geral foram convertidos para barra invertida. Avisos CRLF do Git no Windows são avisos de conversão de linha, não erros de whitespace.
-- A branch de trabalho é `chore/phase-0-restructure`. O ZIP recebido mantém as alterações como working tree não commitado; não houve push, reset ou descarte de arquivos.
+```powershell
+# Na raiz do repositório
+docker compose -f spikes/rls/compose.yaml up -d --wait --wait-timeout 90
+
+$env:RLS_ADMIN_DATABASE_URL = 'postgresql+psycopg://rls_admin:spike_admin_password@localhost:55432/rls_demo'
+$env:RLS_APP_DATABASE_URL = 'postgresql+psycopg://rls_app:rls_spike_only_password@localhost:55432/rls_demo'
+
+uv run --project apps/api --frozen pytest -c apps/api/pyproject.toml spikes/rls/tests -m spike -q
+
+docker compose -f spikes/rls/compose.yaml down -v
+```
+
+Resultado confirmado pelo mantenedor: **6/6 testes aprovados**. O healthcheck aguarda `pg_isready`; as fixtures repetem `SELECT 1` por até 60 segundos. As credenciais são exclusivas do banco descartável e nunca devem ser reutilizadas. A spike não integra RLS ao runtime da aplicação nem aprova a política multi-tenant da Fase 1.
+
+## Segurança e Gitleaks
+
+Para examinar a working tree e o histórico Git completo disponível localmente:
+
+```powershell
+gitleaks detect --source . --log-opts="--all" --redact --no-color --exit-code 1
+```
+
+O mantenedor executou Gitleaks 8.30.1; foram examinados 8 commits e aproximadamente 4,69 MB, com resultado `no leaks found`. O CI remoto também foi confirmado verde. O `.gitleaksignore` contém somente exceções específicas por fingerprint/arquivo/regra/linha; não desativa regras globalmente nem ignora diretórios inteiros. Dez exceções históricas `sourcegraph-access-token` correspondem a hashes de objetos Git em linhas `index ...` de um patch antigo, não a tokens. Dois achados `generic-api-key` foram identificados como placeholder de exemplo e fixture de teste.
+
+## Dependências e manifests
+
+- Analytics: `apps/analytics-legacy/pyproject.toml` + `uv.lock`.
+- API/worker: `apps/api/pyproject.toml` + `uv.lock`.
+- Web: `apps/web/package.json` + `package-lock.json`.
+
+Os quatro arquivos `requirements*.txt` da raiz foram removidos depois que a busca final confirmou ausência de consumidores e o mantenedor validou uv, Docker e CI. `spikes/rls/requirements-spike.txt` também foi removido porque suas dependências já são fornecidas pelo grupo dev da API.
+
+## Git e checkpoint
+
+A branch de reestruturação é `chore/phase-0-restructure`. O checkpoint de código recebido (`1c0f943`) estava sincronizado com `origin/chore/phase-0-restructure`. A limpeza de documentação e remoção dos quatro manifests requirements foi registrada em um checkpoint local subsequente; a branch ficou um commit à frente de `origin`. Não houve push. O CI verde informado pelo mantenedor corresponde ao checkpoint de código anterior; publicar o checkpoint de limpeza dispara a validação remota sobre o HEAD atualizado. Após validar byte a byte que 60 alertas de status eram apenas metadados de stat/finais de linha, o índice Git foi atualizado sem mudar blobs; a working tree está limpa.
