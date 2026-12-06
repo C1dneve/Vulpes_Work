@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Instalar uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.9"
           enable-cache: true
@@ -56,7 +56,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.9"
           enable-cache: true
