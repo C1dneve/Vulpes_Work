@@ -625,16 +625,9 @@ def test_phase1_oidc_rejects_non_google_issuer(monkeypatch):
         configured_oidc_client()
 
 
-def test_fake_integrations_are_never_resolved_when_disabled(platform, monkeypatch):
-    from vulpes_work.core.errors import PlatformError
-    from vulpes_work.modules.integrations import service as integrations_service
+def test_fake_integrations_are_never_composed_when_disabled():
+    from vulpes_work.modules.integrations.providers import build_github_gateway, build_jira_gateway
 
     settings = replace(get_settings(), fake_integrations=False)
-    monkeypatch.setattr(integrations_service, "get_settings", lambda: settings)
-    with pytest.raises(PlatformError) as jira_error:
-        integrations_service.IntegrationService.jira_fake()
-    with pytest.raises(PlatformError) as github_error:
-        integrations_service.IntegrationService.github_fake()
-    assert jira_error.value.code == "integration_adapter_unavailable"
-    assert github_error.value.code == "integration_adapter_unavailable"
-    assert jira_error.value.status_code == github_error.value.status_code == 503
+    assert build_jira_gateway(settings) is None
+    assert build_github_gateway(settings) is None

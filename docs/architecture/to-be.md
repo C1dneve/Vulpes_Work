@@ -1,8 +1,8 @@
-# Arquitetura reorganizada — estado efetivo
+# Arquitetura técnica atual — baseline pós-Fase 0 / pré-Fase 1
 
-**Data da verificação:** 06/12/2026
+**Data da atualização documental:** 07/12/2026
 **Arquitetura aprovada:** Modular Monolith + MVC adaptado + Feature-First.
-**Estado:** implementação e baseline técnica da Fase 0 concluídas. O mantenedor confirmou os resultados locais e o CI remoto GitHub Actions verde no checkpoint de código `1c0f943`. A limpeza de documentação/manifests foi registrada em um commit local subsequente, ainda não enviado; por conter somente documentação, comentários explicativos e remoção de manifests sem consumidores, deve passar pelo workflow após publicação. Não altera regras de produto nem semântica do banco.
+**Estado:** reorganização estrutural da Fase 0 concluída. A estabilização pré-Fase 1 foi aplicada parcialmente neste snapshot e está descrita no relatório local e não versionado `docs/fase-0/21-estabilizacao-pre-fase-1.md`. Algumas validações dessa última rodada permaneceram bloqueadas por indisponibilidade de dependências/ferramentas; resultados de checkpoints anteriores não devem ser tratados como validação do snapshot mais recente. O ZIP atual contém alterações de pré-Fase 1 ainda não commitadas na branch `chore/phase-0-restructure`, a partir do HEAD `51c76de`. A working tree não está limpa.
 
 ## Árvore efetiva
 
@@ -62,9 +62,23 @@ Não foram criados microserviços, módulos vazios para capacidades futuras nem 
 - **Repositories:** encapsulam consultas e persistência por módulo. Não executam `commit()`/`rollback()`; as transações são coordenadas por Services/WorkerService.
 - **Autorização:** `domain/permissions.py` contém políticas puras; `core/authorization_repository.py` carrega fatos e `core/authorization.py` aplica as políticas. Services não dependem de helpers HTTP.
 - **Models ORM:** 36 classes distribuídas pelos sete módulos. `core/model_registry.py` importa todos os módulos necessários antes da inspeção de `Base.metadata` pelo Alembic.
-- **Integrações:** `modules/integrations/ports.py` declara contratos; `adapters/fakes.py` contém fakes. `VULPES_FAKE_INTEGRATIONS` é opt-in (padrão `false`), e produção rejeita sua ativação. Nenhum adapter Jira/GitHub real foi inventado.
+- **Integrações:** `modules/integrations/ports.py` declara contratos; `adapters/fakes.py` contém fakes; `providers.py` centraliza a seleção dos adaptadores na composição da API e do worker. `IntegrationService` e `WorkerService` recebem contratos tipados por injeção e não instanciam fakes diretamente. `VULPES_FAKE_INTEGRATIONS` é opt-in (padrão `false`), e produção rejeita sua ativação. Nenhum adaptador Jira/GitHub real foi inventado.
 - **Worker:** `worker.py` é o runner; `modules/system/worker_service.py` coordena scheduling, outbox, locking e estados de jobs. Fluxos de Jira, evidências e retenção delegam a Services das features. O worker não importa routers/controllers.
 - **Adaptadores transversais preservados:** `services/file_security.py`, `services/mail.py` e `services/oidc.py`. Os antigos `services/audit.py`, `services/outbox.py` e `services/retention.py` foram removidos após migração dos consumidores para `governance` e `system`.
+
+## Regras de governança aprovadas para a Fase 1
+
+As regras abaixo são decisões de produto aprovadas e são normativas para a próxima implementação. Elas não significam que os modelos ORM atuais já estejam alinhados a todas elas; a adequação do domínio e das migrations será tratada na Fase 1.
+
+- Cada projeto tem exatamente um Master ativo; não pode haver Masters simultâneos nem intervalo sem Master.
+- Somente o Master administra membros, convites, composição de times e atribuições de papel. PO não administra membros.
+- Transferência de Master deve ser atômica e auditada, mantendo exatamente um Master ativo.
+- Master e PO não executam tarefas de desenvolvimento nem realizam revisão técnica. Podem administrar/ajustar o projeto e criar/manter documentação conforme permissões.
+- Devs podem revisar tarefas de qualquer time quando formalmente designados, mas nunca o próprio trabalho.
+- A aprovação final de uma entrega é exclusiva do Master.
+- Convidados externos recebem permissões específicas e limitadas, cuja matriz detalhada ainda será especificada.
+
+A quantidade máxima de pessoas com papel PO ainda não foi explicitamente definida. Não assumir uma cardinalidade antes de decisão do mantenedor.
 
 ## Compatibilidade e banco
 
@@ -78,21 +92,20 @@ Não foram criados microserviços, módulos vazios para capacidades futuras nem 
 ## Frontend
 
 - `apps/web/src/app/` contém composição/configuração de aplicação.
-- `features/auth`, `features/bootstrap` e `features/dashboard` contêm páginas e componentes privados das features.
-- `shared/api`, `shared/components` e `shared/styles` contêm infraestrutura efetivamente compartilhada.
+- `features/auth`, `features/bootstrap` e `features/dashboard` contêm páginas e componentes privados das features. `DashboardCharts` e `StatusPill` pertencem a `features/dashboard/components/` por serem usados exclusivamente pelo Dashboard.
+- `shared/api`, `shared/components` e `shared/styles` contêm infraestrutura efetivamente compartilhada; `AuthLayout` permanece em `shared/components` por ser usado por mais de uma feature.
 - `tokens.css`, `reset.css` e `global.css` fornecem tema escuro-base com `#09171F`, `#CEA17A` e `#3E4E5A`; o alternador claro/escuro foi removido. As páginas não foram redesenhadas integralmente.
-- `npm ci` e `npm run build` passaram; TypeScript e Vite finalizaram sem o aviso CSS anterior. O mantenedor reportou zero vulnerabilidades no audit npm.
+- Na baseline anterior, `npm ci` e `npm run build` passaram. Na última rodada pré-Fase 1, a instalação npm ficou bloqueada por rede e o build não foi aprovado após as alterações de interface; consultar o relatório local 21. Não declarar o build da cópia mais recente aprovado até repetir a validação.
 
 ## Testes e isolamento
 
 - `tests/conftest.py` é leve e não importa dependências exclusivas das aplicações.
 - `tests/api/conftest.py` injeta somente a raiz da API.
 - `tests/analytics/conftest.py` injeta somente a raiz do Analytics e contém suas fixtures/fakes.
-- Analytics: **440/440 testes** no Windows; nenhum teste excluído. Foram reportados 1.605 avisos de depreciação NumPy/Pandas, sem falhas.
-- API: **32/32 testes** no Windows.
-- Ruff: `All checks passed!`.
-- mypy: zero issues em 20 arquivos.
-- pip-audit: nenhuma vulnerabilidade conhecida.
+- A baseline anterior à estabilização pré-Fase 1 teve Analytics **440/440** e API **32/32** aprovados no ambiente do mantenedor.
+- No snapshot pré-Fase 1 descrito no relatório 21, a API teve **36 testes aprovados** usando o Python/pytest global; `uv sync --frozen` ficou bloqueado por rede, portanto essa execução não comprova a suíte no ambiente uv travado.
+- A suíte Analytics integral não foi reexecutada na última rodada porque Streamlit não estava instalado no ambiente; a compilação Python passou.
+- Ruff, mypy, pip-audit, build/testes Web, Docker e Gitleaks tiveram limitações de ambiente na última rodada. Consultar o relatório 21 para distinguir testes aprovados, bloqueados e ainda não executados.
 
 ## Dependências e infraestrutura
 
@@ -113,6 +126,8 @@ Não foram criados microserviços, módulos vazios para capacidades futuras nem 
 - Branch: `chore/phase-0-restructure`; checkpoint de código `1c0f943` e checkpoint local de fechamento posterior, um commit à frente de `origin`. Não foi feito push automático.
 - A extração do ZIP inicialmente produziu 60 alertas de status por metadados de stat/finais de linha. A comparação byte a byte confirmou que o conteúdo de todos esses caminhos era idêntico aos blobs do HEAD; o índice foi atualizado sem alterar conteúdo, e a working tree agora está limpa. O CI verde informado pelo mantenedor corresponde ao checkpoint anterior; o commit local de fechamento precisa ser publicado para validar o HEAD final no GitHub Actions.
 
-## Resultado
+## Resultado e uso desta baseline
 
-Os critérios técnicos e operacionais da Fase 0 estão atendidos conforme as validações registradas. O checkpoint de limpeza foi criado localmente; falta apenas publicá-lo para o CI executar novamente sobre o HEAD mais recente. A Fase 1 continua sujeita à aprovação explícita e aos gates de produto do Planejamento V1.0; esta reorganização não resolve decisões de produto pendentes nem implementa suas funcionalidades.
+A organização arquitetural da Fase 0 está concluída. A última rodada pré-Fase 1 introduziu alterações pontuais na composição dos gateways, nos componentes React e nos tokens CSS, mas seu relatório registra validações que não puderam ser repetidas no ambiente disponível. O estado exato de cada validação está no registro local, não versionado, `docs/fase-0/21-estabilizacao-pre-fase-1.md`; não declarar a baseline integralmente validada até que os gates bloqueados sejam executados no ambiente do mantenedor e no CI do commit correspondente.
+
+O Planejamento V1.1 (`docs/DOCUMENTO_GERAL.md`) é a fonte normativa do produto e contém as regras de governança aprovadas em 07/12/2026. O código atual ainda é uma baseline anterior à implementação da nova fundação multi-projeto; os modelos e migrations atuais não devem ser interpretados como implementação final dessas regras.

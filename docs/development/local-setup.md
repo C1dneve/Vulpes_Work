@@ -1,5 +1,7 @@
 # Desenvolvimento local
 
+> Este documento descreve os comandos canônicos. Os resultados da última estabilização pré-Fase 1 estão registrados em um relatório local, não versionado, em `docs/fase-0/21-estabilizacao-pre-fase-1.md`; resultados de checkpoints anteriores não comprovam automaticamente a cópia mais recente.
+
 ## Analytics legado (Streamlit)
 
 ```powershell
@@ -13,7 +15,7 @@ uv run --frozen mypy domain application contracts
 uv run --frozen pip-audit
 ```
 
-O Analytics é um projeto uv independente, com `pyproject.toml` e `uv.lock` próprios. No Windows do mantenedor, a suíte completa passou: **440 testes aprovados**, sem exclusões. A execução original reportou 1.605 `DeprecationWarning` ligados principalmente a `pandas.Timedelta`/unidade genérica de `numpy.timedelta64`; não causaram falhas. Ruff passou (`All checks passed!`), mypy não encontrou issues em 20 arquivos e pip-audit não encontrou vulnerabilidades conhecidas.
+O Analytics é um projeto uv independente, com `pyproject.toml` e `uv.lock` próprios. Na baseline anterior, o mantenedor confirmou **440 testes aprovados**, sem exclusões; também foram reportados 1.605 avisos de depreciação NumPy/Pandas, sem falhas. Na última execução pré-Fase 1, a instalação/sincronização ficou bloqueada por rede e a suíte não foi coletada por falta de Streamlit no ambiente. Portanto, repita os comandos acima no ambiente completo antes de considerar a cópia mais recente validada. Os resultados anteriores de Ruff, mypy e pip-audit também pertencem à baseline anterior.
 
 ## API e worker
 
@@ -26,7 +28,7 @@ uv run --frozen alembic -c alembic.ini heads
 uv run --frozen alembic -c alembic.ini history
 ```
 
-A API é um projeto uv independente. O mantenedor confirmou lock, sync e **32/32 testes aprovados**. Alembic reconheceu `0002_evidence_retention` como head e exibiu as duas revisions. A verificação estrita dos bits POSIX `0600`/`0700` é aplicada em POSIX/Linux; no Windows, o teste valida criação e isolamento do caminho sem interpretar `st_mode` sintético do NTFS como ACL.
+A API é um projeto uv independente. Na baseline anterior, o mantenedor confirmou **32/32 testes aprovados**. Na última rodada pré-Fase 1, **36 testes passaram** usando o Python/pytest global, mas `uv sync --frozen` ficou bloqueado por rede; essa execução não comprova o resultado no ambiente uv travado. Alembic reconheceu `0002_evidence_retention` como head. A verificação estrita dos bits POSIX `0600`/`0700` é aplicada em POSIX/Linux; no Windows, o teste valida criação e isolamento do caminho sem interpretar `st_mode` sintético do NTFS como ACL.
 
 ## Frontend React/Vite
 
@@ -36,7 +38,7 @@ npm ci
 npm run build
 ```
 
-`package-lock.json` está versionado. O mantenedor confirmou `npm ci` e `npm run build`; TypeScript e Vite concluíram sem o aviso CSS anterior. O audit npm reportou zero vulnerabilidades. Permanece um aviso não fatal da política `allow-scripts` para o postinstall de esbuild; aprove o script apenas conforme a política do ambiente, sem aprovação automática indiscriminada.
+`package-lock.json` está versionado. Na baseline anterior, `npm ci` e `npm run build` foram confirmados. Na última rodada pré-Fase 1, `npm ci` ficou bloqueado por indisponibilidade de rede e o build não foi aprovado após as alterações de interface; repita ambos os comandos nesta cópia antes de considerar o frontend validado. O relatório local, não versionado, da Pré-Fase 1 contém o estado detalhado.
 
 ## Docker Compose
 

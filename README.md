@@ -1,6 +1,6 @@
 # Vulpeswork
 
-Plataforma para centralizar o trabalho de equipes de desenvolvimento. A visão, o escopo funcional, a identidade visual e o roadmap aprovados estão definidos no [Planejamento V1.0](docs/DOCUMENTO_GERAL.md), que permanece como fonte normativa do produto.
+Plataforma para centralizar o trabalho de equipes de desenvolvimento. A visão, o escopo funcional, a identidade visual e o roadmap aprovados estão definidos no [Planejamento V1.1](docs/DOCUMENTO_GERAL.md), que permanece como fonte normativa do produto.
 
 A reorganização da Fase 0 estabelece a baseline estrutural para a Fase 1. Não implementa funcionalidades novas do produto.
 
@@ -25,14 +25,26 @@ Não foi criado `packages/`: o inventário não demonstrou uma biblioteca compar
 
 | Documento | Finalidade |
 |---|---|
-| [`docs/DOCUMENTO_GERAL.md`](docs/DOCUMENTO_GERAL.md) | Planejamento V1.0 e fonte normativa do produto. |
+| [`docs/DOCUMENTO_GERAL.md`](docs/DOCUMENTO_GERAL.md) | Planejamento V1.1 e fonte normativa do produto. |
 | [`docs/architecture/to-be.md`](docs/architecture/to-be.md) | Arquitetura efetiva após a reorganização. |
 | [`docs/development/local-setup.md`](docs/development/local-setup.md) | Ambientes uv independentes, npm, testes, RLS e segurança. |
 | [`docs/development/analytics-migration-reference.md`](docs/development/analytics-migration-reference.md) | Referência para migração gradual do Analytics. |
 | [`docs/operations/docker-compose.md`](docs/operations/docker-compose.md) | Serviços, containers, banco, migrations, ClamAV e backup. |
 | [`docs/references/identidade-visual/`](docs/references/identidade-visual/) | Referências visuais aprovadas. |
 
-Relatórios internos e histórico detalhado da Fase 0 permanecem na cópia de trabalho local, ignorados pelo Git conforme `.gitignore`. O backlog técnico da Fase 1 permanece preparatório e não autoriza iniciar a fase sem aprovação do mantenedor.
+Relatórios internos e histórico detalhado da Fase 0 permanecem na cópia de trabalho local, ignorados pelo Git conforme `.gitignore`. O backlog técnico preparatório da Fase 1 é mantido localmente; a abertura da fase depende da validação final da baseline e da aprovação do mantenedor.
+
+## Regras de governança aprovadas para a Fase 1
+
+- Cada projeto terá exatamente um Master ativo; não haverá Masters simultâneos.
+- Somente o Master administra membros, convites, composição de times e atribuições de papel.
+- PO não administra membros e não executa/revisa tarefas de desenvolvimento; pode editar tickets e manter documentação do projeto conforme o Planejamento.
+- Master não executa tarefas de desenvolvimento nem faz revisão técnica; realiza a aprovação final.
+- Devs podem revisar tarefas de qualquer time quando designados, mas nunca o próprio trabalho.
+- A transferência de Master é permitida, auditada e deve preservar exatamente um Master ativo.
+- Convidados externos recebem permissões específicas e limitadas; a matriz detalhada será especificada na Fase 1.
+
+A quantidade máxima de pessoas com papel PO ainda não foi definida. Consulte a seção 22.1 do Planejamento V1.1 para os detalhes que permanecem em aberto.
 
 ## Desenvolvimento local
 
@@ -103,12 +115,10 @@ Os quatro manifests `requirements*.txt` que existiam na raiz foram removidos ap�
 
 Tema escuro como padrão; raposa natural e orgânica como elemento central; lua complementar e seletiva; efeitos luminosos discretos. Paleta-base aprovada: `#09171F`, `#CEA17A` e `#3E4E5A`. As referências originais estão em [`docs/references/identidade-visual/`](docs/references/identidade-visual/).
 
-## Encerramento da Fase 0 — 06/12/2026
+## Estado do projeto
 
-A baseline de arquitetura e qualidade foi concluída. O backend está organizado como Modular Monolith + MVC adaptado + Feature-First, com Controllers HTTP, Services, Repositories e 36 Models ORM distribuídos pelos módulos. O worker utiliza o `WorkerService`; fakes Jira/GitHub são opt-in e não são usados silenciosamente em produção. O frontend usa `app/`, `features/` e `shared/`, com tokens de tema escuro. O Analytics permanece independente em Streamlit.
+A reorganização estrutural da Fase 0 estabeleceu a arquitetura Modular Monolith + MVC adaptado + Feature-First. A estabilização pré-Fase 1 refinou a composição dos adaptadores Jira/GitHub, a organização de componentes React e os tokens do tema escuro. O Analytics permanece independente em Streamlit durante a migração gradual de suas funcionalidades para React.
 
-Validações confirmadas pelo mantenedor no checkpoint de código: Analytics **440/440**; API **32/32**; Ruff, mypy e pip-audit aprovados; `npm ci` e build React aprovados; Compose configurado; seis imagens Docker construídas; Alembic reconhece `0002_evidence_retention` como head; spike RLS **6/6** em PostgreSQL descartável; Gitleaks sem achados locais após triagem dos falsos positivos; CI remoto do GitHub Actions aprovado pelo mantenedor.
+Antes de iniciar a Fase 1, valide o snapshot de trabalho completo com os comandos deste README e de `docs/development/local-setup.md`, incluindo testes Analytics e API, build e testes Web, Compose/Docker e varredura de segredos. Não trate resultados de checkpoints anteriores como validação automática de alterações posteriores.
 
-A inspeção do histórico classificou as dez exceções antigas `sourcegraph-access-token` como falsos positivos: todas correspondem a linhas de metadados Git `index <blob>..<blob> 100644` no patch histórico `Vulpes_Hub-revisao.patch`, não a tokens. Os dois achados `generic-api-key` foram placeholders/fixtures de teste e têm exceções globais limitadas por arquivo, regra e linha. Nenhum segredo real foi identificado nessas ocorrências.
-
-O checkpoint de código recebido estava na branch `chore/phase-0-restructure`, commit `1c0f943`, sincronizado com `origin/chore/phase-0-restructure`. A limpeza final foi registrada no commit local `chore(phase-0): remove legacy requirements and finalize docs`, na mesma branch, um commit à frente de `origin`; não foi feito push automático. O workflow verde informado pelo mantenedor corresponde ao checkpoint anterior; o commit de limpeza contém apenas documentação, allowlist comentada e exclusão de manifests sem consumidores e deverá ser publicado para a confirmação final do CI. A Fase 1 depende de aprovação explícita e da resolução de seus próprios gates de produto descritos no Planejamento V1.0.
+O Planejamento V1.1 em `docs/DOCUMENTO_GERAL.md` é a fonte normativa do produto. A Fase 1 deverá implementar a fundação multi-projeto respeitando as regras de governança aprovadas em 07/12/2026. Relatórios locais da Fase 0 e detalhes do snapshot de trabalho não são versionados; permanecem na cópia de desenvolvimento conforme `.gitignore`.

@@ -3,45 +3,38 @@ from __future__ import annotations
 
 import json
 import uuid
+
 from sqlalchemy.orm import Session
 
-from vulpes_work.core.authorization import ensure_assignment_access, ensure_can, ensure_master
+from vulpes_work.core.authorization import (
+    can_search_project_issues,
+    ensure_assignment_access,
+    ensure_can,
+    ensure_master,
+)
 from vulpes_work.core.config import get_settings
 from vulpes_work.core.errors import PlatformError
 from vulpes_work.core.model_mixins import utcnow
 from vulpes_work.core.security import CredentialCipher
-from vulpes_work.core.authorization import can_search_project_issues
-from vulpes_work.modules.integrations.adapters.fakes import FakeGitHubGateway, FakeJiraGateway
-from vulpes_work.modules.integrations.models import IntegrationConnection, SyncRun, SyncedIssue
-from vulpes_work.modules.work.models import Evidence
-from vulpes_work.modules.integrations.repository import IntegrationRepository
 from vulpes_work.modules.governance.audit import audit
+from vulpes_work.modules.integrations.models import IntegrationConnection, SyncRun, SyncedIssue
+from vulpes_work.modules.integrations.ports import GitHubGateway, JiraGateway
+from vulpes_work.modules.integrations.repository import IntegrationRepository
 from vulpes_work.modules.system.repository import SystemRepository
+from vulpes_work.modules.work.models import Evidence
 
 
 class IntegrationService:
-    def __init__(self, session: Session) -> None:
+    def __init__(
+        self,
+        session: Session,
+        jira_gateway: JiraGateway | None = None,
+        github_gateway: GitHubGateway | None = None,
+    ) -> None:
         self.session = session
         self.repository = IntegrationRepository(session)
-
-    @staticmethod
-    def _require_fake_integrations() -> None:
-        if not get_settings().fake_integrations:
-            raise PlatformError(
-                "integration_adapter_unavailable",
-                "Nenhum adaptador real está configurado; integrações simuladas estão desabilitadas neste ambiente",
-                503,
-            )
-
-    @classmethod
-    def jira_fake(cls) -> FakeJiraGateway:
-        cls._require_fake_integrations()
-        return FakeJiraGateway()
-
-    @classmethod
-    def github_fake(cls) -> FakeGitHubGateway:
-        cls._require_fake_integrations()
-        return FakeGitHubGateway()
+        self.jira_gateway = jira_gateway
+        self.github_gateway = github_gateway
 
     def list_integrations(self, tenant_id: uuid.UUID, actor: object) -> list[dict[str, object]]:
         ensure_can(self.session, actor, "integration.manage")
@@ -152,19 +145,24 @@ class IntegrationService:
             raise PlatformError("not_found", "Integração não encontrada", 404)
         if not connection.enabled:
             raise PlatformError("integration_disabled", "Integração desabilitada", 409)
-        if not get_settings().fake_integrations:
-            raise PlatformError("integration_adapter_unavailable", "Nenhum adaptador Jira real está configurado; sincronização indisponível", 503)
         if connection.provider != "jira":
-            raise PlatformError("provider_not_pollable", "A Fase 1 usa GitHub somente para sugestões fake associadas a uma atribuição", 409)
+            raise PlatformError("provider_not_pollable", "A Fase 1 usa GitHub somente para sugestões associadas a uma atribuição", 409)
+        if self.jira_gateway is None:
+            raise PlatformError(
+                "integration_adapter_unavailable",
+                "Nenhum adaptador Jira está configurado para este ambiente",
+                503,
+            )
+        mode = "fake" if get_settings().fake_integrations else "real"
         run = SyncRun(tenant_id=tenant_id, connection_id=connection.id, status="queued")
         self.repository.add_sync_run(run)
         self.repository.flush()
         SystemRepository(self.session).enqueue_job(tenant_id, "sync.jira", f"jira-sync:{run.id}",
                 {"sync_run_id": str(run.id), "connection_id": str(connection.id), "requested_by": str(user_id)})
         audit(self.session, tenant_id, user_id, "integration.sync.queued", "sync_run", str(run.id),
-              request_id, {"provider": "jira", "mode": "fake"})
+              request_id, {"provider": "jira", "mode": mode})
         self.session.commit()
-        return {"sync_id": run.id, "status": "queued", "mode": "fake", "items_seen": 0}
+        return {"sync_id": run.id, "status": "queued", "mode": mode, "items_seen": 0}
 
     def health(self, tenant_id: uuid.UUID, actor: object, connection_id: uuid.UUID) -> dict[str, object]:
         ensure_can(self.session, actor, "integration.manage")
@@ -209,9 +207,15 @@ class IntegrationService:
         if assignment is None:
             raise PlatformError("not_found", "Atribuição não encontrada", 404)
         ensure_assignment_access(self.session, actor, assignment, "github.suggest")
+        if self.github_gateway is None:
+            raise PlatformError(
+                "integration_adapter_unavailable",
+                "Nenhum adaptador GitHub está configurado para este ambiente",
+                503,
+            )
         return [{"kind": suggestion.kind, "external_id": suggestion.external_id,
                  "title": suggestion.title, "url": suggestion.url, "metadata": suggestion.metadata}
-                for suggestion in self.github_fake().suggest(query)]
+                for suggestion in self.github_gateway.suggest(query)]
 
     def accept_github_suggestion(self, tenant_id: uuid.UUID, user_id: uuid.UUID, actor: object,
                                  connection_id: uuid.UUID, assignment_id: uuid.UUID,
@@ -241,7 +245,7 @@ class IntegrationService:
     def schedule_due_syncs(self, tenant_id: uuid.UUID, now: object) -> int:
         """Queue one idempotent periodic Jira snapshot per due connection."""
         from datetime import timedelta, timezone
-        if not get_settings().fake_integrations:
+        if self.jira_gateway is None:
             return 0
         interval = timedelta(minutes=5)
         scheduled = 0
@@ -260,7 +264,7 @@ class IntegrationService:
             scheduled += 1
         return scheduled
 
-    def run_sync_job(self, tenant_id: uuid.UUID, payload: dict[str, object], gateway: object):
+    def run_sync_job(self, tenant_id: uuid.UUID, payload: dict[str, object], gateway: JiraGateway):
         """Apply one Jira snapshot; caller owns the worker transaction."""
         raw_connection_id = payload.get("connection_id")
         connection_id = uuid.UUID(str(raw_connection_id)) if raw_connection_id else None

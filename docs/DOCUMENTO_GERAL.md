@@ -1,9 +1,9 @@
 # Vulpeswork — Documento Geral de Planejamento
 
 > **Documento de referência do produto, funcionalidades, experiência e identidade visual**\
-> **Versão:** 1.0 — escopo consolidado para especificação e implementação\
-> **Data:** 04/12/2026\
-> **Status:** visão e conjunto de funcionalidades aprovados pelo usuário; detalhamento técnico e algumas regras operacionais permanecem em aberto.
+> **Versão:** 1.1 — escopo consolidado com regras de governança e permissões aprovadas\
+> **Data:** 07/12/2026\
+> **Status:** visão, funcionalidades, identidade visual e regras centrais de governança aprovadas pelo usuário; detalhes específicos de convidados, autenticação e integrações permanecem em aberto.
 
 ---
 
@@ -120,7 +120,7 @@ A metáfora deve transmitir a sensação de escolher um ambiente de trabalho dif
 
 ### 2.3 Criação e convite para projetos
 
-Um usuário poderá criar vários projetos e convidar outras pessoas. A criação de um projeto deverá criar automaticamente a comunidade correspondente.
+Um usuário poderá criar vários projetos. Ao criar um projeto, o criador será definido como seu Master inicial, e a comunidade correspondente será criada automaticamente. Depois da criação, somente o Master ativo poderá convidar e administrar participantes.
 
 **Fluxo proposto:**
 
@@ -129,11 +129,13 @@ Um usuário poderá criar vários projetos e convidar outras pessoas. A criaçã
 3. É definido como Master inicial do projeto.
 4. Conecta ou configura Jira e, se necessário, um ou mais repositórios GitHub.
 5. Cria ou configura times.
-6. Convida participantes por e-mail ou por link controlado.
-7. Define o papel, o time e, quando for convidado externo, permissões limitadas.
+6. Como Master inicial, convida participantes por e-mail ou por link controlado.
+7. Define o papel e o time dos participantes e, quando for convidado externo, concede permissões específicas e limitadas.
 8. O convidado aceita o convite e passa a ter acesso somente ao projeto correspondente.
 
-**Pontos de segurança a definir:** expiração e revogação de convites, limite de tentativas, transferência de titularidade, garantia de pelo menos um Master ativo e limites de acesso dos convidados.
+**Regras aprovadas de administração e titularidade:** cada projeto terá exatamente um Master ativo por vez. Somente o Master administra membros, convites e atribuições de papel. A transferência de Master é permitida, deve ser registrada na auditoria e deve ocorrer de forma atômica, sem deixar o projeto temporariamente sem Master ou com dois Masters ativos.
+
+**Pontos ainda a especificar:** expiração e revogação de convites, limite de tentativas, quantidade de pessoas com papel PO por projeto e matriz detalhada de acesso dos convidados.
 
 ### 2.4 Projetos com múltiplos repositórios GitHub
 
@@ -154,59 +156,66 @@ Cada repositório conectado deverá ter identificação própria, estado da inte
 
 ## 3. Papéis, membros e permissões
 
-Os papéis iniciais são **Master**, **PO (Product Owner)** e **Dev**. O projeto também poderá convidar pessoas externas com permissões limitadas.
+Os papéis iniciais são **Master**, **PO (Product Owner)** e **Dev**. Cada projeto terá exatamente um Master ativo. O papel PO é distinto do Master; a quantidade máxima de pessoas com papel PO ainda não foi definida explicitamente. O projeto também poderá convidar pessoas externas com permissões limitadas.
+
+**Regra de trabalho:** Master e PO administram, configuram e ajustam o projeto para apoiar os Devs. Eles podem criar e manter documentação do projeto conforme suas permissões, mas não executam tarefas de desenvolvimento nem realizam revisão técnica de entregas. A execução e a revisão técnica do fluxo de desenvolvimento são responsabilidades dos Devs.
 
 ### 3.1 Matriz inicial de permissões
 
 | Capacidade | Master | PO | Dev | Convidado externo |
 |---|---|---|---|---|
-| Administrar configurações do projeto | Sim | A definir | Não | Não, salvo permissão específica futura |
-| Convidar e administrar membros | Sim | A definir | Não | Não |
+| Ser o Master ativo do projeto | Exatamente um por projeto | Não | Não | Não |
+| Administrar membros, convites e papéis | Sim; único responsável | Não | Não | Não |
+| Administrar configurações administrativas e acesso | Sim | Não por padrão | Não | Não |
 | Criar tickets pelo Vulpeswork | Sim | Não | Não | Não |
 | Editar tickets e anexos | Sim | Sim | Não | Não por padrão |
-| Executar tarefas atribuídas | A definir | A definir | Sim | Não por padrão |
+| Executar tarefas de desenvolvimento | Não | Não | Sim, quando atribuído | Não por padrão |
+| Criar/editar documentação e cards informativos | Sim | Sim | Não por padrão | Conforme permissão concedida |
 | Enviar dúvida ou apontar erro em tarefa | Sim | Sim | Sim | Conforme acesso concedido |
-| Revisar trabalho de outro Dev | A definir | A definir | Sim | Não por padrão |
-| Aprovar ou reprovar revisão técnica | A definir | A definir | Sim, quando designado revisor | Não por padrão |
-| Aprovar definitivamente uma entrega | Sim | Não | Não | Não |
+| Realizar revisão técnica de tarefa de Dev | Não | Não | Sim, quando designado; inclusive entre times | Não por padrão |
+| Revisar o próprio trabalho | Não se aplica | Não se aplica | Nunca | Não se aplica |
+| Aprovar definitivamente uma entrega | Sim; etapa final | Não | Não | Não |
 | Criar canais de comunicação | Sim | Não | Não | Não |
 | Supervisionar canais da comunidade | Sim | Não | Não | Não |
 | Enviar mensagem privada | Conforme associação ao projeto | Conforme associação ao projeto | Conforme associação ao projeto | Conforme permissão concedida |
 | Visualizar alertas administrativos | Sim | Sim | Não | Não |
 | Consultar histórico | Sim | A definir | A definir | Não por padrão |
-| Criar/editar cards informativos do projeto | Sim | Sim | Não | Não por padrão |
 | Consultar documentação | Sim | Sim | Sim | Conforme permissão concedida |
 
-A tabela representa as regras já conhecidas e pontos que ainda precisam de decisão. Ela não substitui uma matriz de autorização detalhada no backend.
+A matriz define as regras aprovadas de alto nível. A autorização deverá ser detalhada por recurso e validada no backend; permissões específicas de convidados e visibilidade do histórico ainda precisam de especificação.
 
 ### 3.2 Master
 
-- Administra o projeto e suas configurações, conforme regras a detalhar.
-- Cria tickets pelo Vulpeswork, que devem ser criados também no Jira.
-- Edita tickets e anexos.
-- Acompanha o fluxo de trabalho.
-- Realiza a aprovação final das entregas.
-- É supervisor de todos os canais da comunidade.
-- É o único papel autorizado a criar canais, conforme a regra atual.
+- Cada projeto terá exatamente um Master ativo por vez; não haverá múltiplos Masters simultâneos.
+- É o único papel autorizado a convidar, adicionar, remover e administrar membros, times de acesso e atribuições de papel, conforme os limites de segurança definidos para o projeto.
+- Pode criar tickets pelo Vulpeswork, que devem ser criados também no Jira.
+- Pode editar tickets e anexos.
+- Administra e ajusta o projeto para apoiar o trabalho dos Devs.
+- Não executa tarefas de desenvolvimento nem realiza revisão técnica das entregas.
+- Realiza a aprovação final das entregas após a revisão técnica de um Dev.
+- É supervisor de todos os canais da comunidade e o único papel autorizado a criar canais.
 - Pode criar e editar cards de informações e documentação do projeto.
 - Visualiza a central de alertas.
+- Pode transferir a função de Master por um processo auditado e atômico, mantendo sempre exatamente um Master ativo.
 
 ### 3.3 PO — Product Owner
 
-- Pode editar tickets e anexos.
-- Não pode criar tickets pelo Vulpeswork.
+- Pode editar tickets e anexos; não pode criar tickets pelo Vulpeswork.
+- Não pode convidar, adicionar, remover ou administrar membros, convites, times de acesso ou atribuições de papel.
 - Pode criar e editar cards de informações e documentação do projeto.
-- Visualiza a central de alertas.
-- Pode acompanhar User Stories, épicos, entregas e itens que precisam de atualização.
-- Não realiza a aprovação final das entregas, conforme a regra atual.
+- Administra informações e ajustes do projeto para apoiar o trabalho dos Devs.
+- Não executa tarefas de desenvolvimento nem realiza revisão técnica das entregas.
+- Visualiza a central de alertas e acompanha User Stories, épicos, entregas e itens que precisam de atualização.
+- Não realiza a aprovação final das entregas.
 
 ### 3.4 Dev
 
 - Visualiza as tarefas atribuídas a ele e as tarefas para as quais foi designado revisor.
-- Não cria nem edita tickets.
+- Não cria nem edita tickets pelo Vulpeswork.
 - Pode enviar dúvida ou apontamento sobre erro ao Master, associado ao ticket.
-- Executa tarefas e envia entregas para revisão.
-- Pode revisar trabalho de outro Dev, mas não o próprio trabalho.
+- Executa tarefas de desenvolvimento e envia entregas para revisão.
+- Pode revisar tarefas de Devs de qualquer time quando for formalmente designado como revisor.
+- Nunca pode revisar o próprio trabalho, mesmo que possua permissões ou pertença a um time diferente.
 - Recebe devolutiva quando uma revisão é reprovada.
 
 ### 3.5 Convidado externo
@@ -220,12 +229,15 @@ A matriz exata de permissões, visibilidade de canais, mensagens privadas, anexo
 ### 3.6 Regras de autorização
 
 - O papel pertence ao projeto, não à conta global.
+- Cada projeto deve ter exatamente um Master ativo; não pode existir um período com zero ou mais de um Master ativo.
+- Somente o Master pode administrar membros, convites, composição dos times e atribuições de papel. O PO não administra membros.
+- A transferência de Master deve ser uma operação atômica e auditada, que substitui o Master atual pelo novo sem violar a regra de unicidade.
+- Master e PO não executam tarefas de desenvolvimento nem realizam revisão técnica; suas responsabilidades são gestão, configuração, ajustes do projeto e documentação conforme permissões.
+- A revisão técnica é realizada por um Dev designado, inclusive quando pertence a outro time, desde que não seja o autor do trabalho revisado.
 - O backend deve validar permissões em toda operação protegida.
 - Ocultar botões na interface não é medida suficiente de segurança.
 - O acesso a arquivos, mensagens, canais, tickets e dados externos também deve respeitar as permissões.
-- Alterações de papel e acesso precisam ser registradas no histórico.
-- O projeto deve manter pelo menos um Master ativo; o procedimento de transferência precisa ser definido.
-
+- Alterações de papel, transferência de Master e mudanças de acesso precisam ser registradas no histórico.
 ---
 
 ## 4. Mapa de módulos e telas
@@ -301,7 +313,7 @@ Fluxo planejado:
 5. **Aguardando aprovação do Master:** revisão técnica foi aprovada.
 6. **Aprovada:** Master deu a aprovação final.
 
-O revisor não poderá ser o mesmo Dev que executou a tarefa. Uma reprovação deverá exigir justificativa escrita. A devolutiva ficará registrada no histórico da tarefa.
+A execução e a revisão técnica de tarefas de desenvolvimento são responsabilidades dos Devs. Master e PO não são executores nem revisores técnicos; atuam na gestão, nos ajustes do projeto e na documentação para apoiar os Devs. O revisor deve ser um Dev formalmente designado, pode pertencer a qualquer time do projeto e nunca poderá ser o mesmo Dev que executou o trabalho. Uma reprovação deverá exigir justificativa escrita. A devolutiva ficará registrada no histórico da tarefa.
 
 **Regras complementares:**
 
@@ -309,8 +321,10 @@ O revisor não poderá ser o mesmo Dev que executou a tarefa. Uma reprovação d
 - Registrar datas de início, envio para revisão, revisão, devolução e aprovação final.
 - Ao solicitar ajustes, devolver a tarefa ao Dev responsável, mantendo o histórico anterior.
 - Após uma nova entrega, exigir nova revisão técnica.
+- A revisão pode ser atribuída a Dev de outro time, desde que elegível e diferente do autor da implementação.
 - Invalidar ou reabrir a aprovação técnica se ocorrer uma alteração relevante após a revisão, conforme regra a definir.
-- O Master realiza a aprovação final após a revisão técnica.
+- Somente o Master realiza a aprovação final após a revisão técnica; PO não substitui o Master nessa etapa.
+- Master e PO podem criar ou manter documentação do projeto, mas não entram no fluxo de execução/revisão das tarefas de desenvolvimento.
 - A tarefa só deve ser considerada definitivamente concluída após a aprovação final, mesmo que o trabalho de desenvolvimento já esteja pronto.
 
 **Separação essencial:** o estado do ticket no Jira e o estado do fluxo interno de revisão do Vulpeswork são conceitos relacionados, mas distintos. O mapeamento entre eles precisa ser explícito.
@@ -1339,7 +1353,18 @@ Esta seção registra decisões confirmadas pelo usuário durante o planejamento
 - O painel de pendências será personalizado conforme o papel do usuário.
 - As ideias de automação, geração de branches/commits/PRs, busca global, Command Palette, Meu Trabalho, modo foco, capacidade do time, registro de decisões, releases, Project Health, mapa de dependências, VS Code e mobile fazem parte do roadmap aprovado, distribuídas por fases.
 
-### 21.2 Identidade visual
+### 21.2 Governança, membros e permissões
+
+- Cada projeto terá exatamente um Master ativo por vez; não haverá vários Masters simultâneos.
+- A quantidade máxima de pessoas com papel PO não foi definida explicitamente e permanece como detalhe a confirmar se for necessário limitar.
+- Somente o Master pode administrar membros, convites, composição dos times e atribuições de papel. O PO não administra membros.
+- Master e PO não executam tarefas de desenvolvimento nem realizam revisão técnica. Podem administrar e ajustar o projeto para apoiar os Devs, incluindo criar e manter a documentação do projeto conforme suas permissões.
+- Devs podem revisar tarefas de qualquer time quando forem formalmente designados, mas nunca podem revisar o próprio trabalho.
+- A aprovação final das entregas é responsabilidade exclusiva do Master.
+- A transferência de Master é permitida, deve ser auditada e deve preservar exatamente um Master ativo durante toda a operação.
+- Convidados externos recebem permissões específicas e limitadas; a matriz detalhada de acesso permanece a especificar.
+
+### 21.3 Identidade visual
 
 - Tema escuro como padrão em todas as telas.
 - Raposa com estilo natural e orgânico, seguindo a segunda referência visual.
@@ -1359,14 +1384,14 @@ A lista abaixo não invalida as decisões aprovadas. São detalhes necessários 
 
 ### 22.1 Contas, membros e permissões
 
-- [ ] Um projeto poderá ter vários Masters?
-- [ ] PO poderá convidar pessoas ou administrar times?
-- [ ] Master e PO poderão executar tarefas ou realizar revisão técnica?
-- [ ] Dev poderá consultar todo o histórico ou somente ações relacionadas a ele e ao seu time?
-- [ ] Dev poderá revisar tarefas de qualquer time ou somente do próprio time?
-- [ ] Como será a matriz de permissões dos convidados externos?
+- [ ] O projeto terá exatamente um PO ou poderá ter mais de uma pessoa com esse papel? A existência de exatamente um Master ativo já está aprovada.
+- [ ] Dev poderá consultar todo o histórico do projeto ou somente ações relacionadas a ele e ao seu time?
+- [ ] Qual será a matriz detalhada de permissões dos convidados externos?
 - [ ] Convidados poderão acessar canais, mensagens privadas, documentos e anexos? Em quais condições?
-- [ ] Como funcionará a transferência de titularidade e a garantia de pelo menos um Master ativo?
+- [ ] Quais limites e fluxos serão adotados para convite, expiração, revogação e reenvio de convites?
+
+As seguintes regras já estão decididas e não devem voltar a ser tratadas como pendências: existe apenas um Master ativo por projeto; somente o Master administra membros; Master e PO não executam tarefas de desenvolvimento nem fazem revisão técnica; Devs podem revisar entre times quando designados, sem revisar o próprio trabalho; a transferência de Master é auditada e mantém exatamente um Master ativo.
+
 
 ### 22.2 Jira e tarefas
 
@@ -1451,9 +1476,9 @@ Antes de considerar um módulo pronto, verificar:
 
 | Termo | Significado neste documento |
 |---|---|
-| Master | Papel com controle administrativo e aprovação final das entregas. |
-| PO | Product Owner; papel que pode editar tarefas e documentação, conforme permissões. |
-| Dev | Desenvolvedor que executa tarefas e participa das revisões. |
+| Master | Único responsável administrativo do projeto, responsável por membros, convites, canais e aprovação final das entregas. Cada projeto tem exatamente um Master ativo. |
+| PO | Product Owner; pode editar tickets e documentação do projeto, acompanha o planejamento e alertas, mas não administra membros nem executa/revisa tarefas de desenvolvimento. |
+| Dev | Desenvolvedor que executa tarefas e pode revisar trabalho de outro Dev quando designado, inclusive entre times; nunca revisa o próprio trabalho. |
 | Convidado externo | Participante com permissões limitadas definidas pelo projeto. |
 | Épico | Agrupamento de trabalho de maior escopo no Jira. |
 | User Story | História de usuário que descreve uma necessidade ou valor. |
