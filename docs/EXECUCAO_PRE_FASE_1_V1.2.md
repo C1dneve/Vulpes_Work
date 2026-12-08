@@ -186,13 +186,26 @@ Alterações documentais:
   - `cb4a7f1` — `chore: isolate local analytics configuration`.
   - `4ba8489` — `docs: consolidate approved v1.2 product decisions`.
   - `9fdc1dd` — `docs: specify phase one architecture and security milestones`.
-  - O commit de registro deste relatório é o último commit da branch; confira seu hash com `git log -1 --format=%H` após abrir o pacote, pois um commit não pode armazenar o próprio hash em seu conteúdo.
+  - `fb0a226` — primeiro registro do relatório de execução.
+  - O commit de atualização final deste relatório é o último commit da branch; confira seu hash com `git log -1 --format=%H` após abrir o pacote, pois um commit não pode armazenar o próprio hash em seu conteúdo.
 - As branches `chore/phase-0-restructure` e `main` locais e a referência `backup/pre-phase-1-before-cleanup-20261208` foram preservadas.
-- Antes do commit deste relatório, o HEAD era `9fdc1dd`; `origin/main` é somente a referência local empacotada. Não foi possível atualizar refs por DNS.
+- Antes do primeiro commit de relatório, o HEAD era `9fdc1dd`; `origin/main` é somente a referência local empacotada. Não foi possível atualizar refs por DNS.
 - Nenhum push, PR, merge na `main`, reset destrutivo ou force push foi executado.
 - Após os commits locais, a working tree fica limpa; `AGENTS.md`, `config.json` real e docs históricos permanecem apenas na cópia local ignorada.
 
-Para publicação futura, primeiro atualizar refs com `git fetch origin` em ambiente conectado, comparar novamente a branch com a `main` atual, revisar os commits e confirmar se o histórico do `config.json` contém dados que demandam ação específica. Só então abrir PR pela branch preparada; nenhum comando de push foi executado nesta preparação.
+Para publicação futura, primeiro atualizar refs com `git fetch origin` em ambiente conectado, comparar novamente a branch com a `main` atual e revisar commits/diff. Procedimento sugerido (não executado):
+
+```bash
+git switch chore/pre-phase-1-cleanup
+git fetch origin
+git status -sb
+git log --oneline --graph --decorate origin/main..HEAD
+git diff --stat origin/main...HEAD
+git diff --check
+gitleaks detect --source . --log-opts="--all" --redact --exit-code 1
+```
+
+Depois de conferir a saída, confirmar que a branch não ficou divergente de uma `main` atualizada, revisar o histórico do `config.json` e obter a aprovação do mantenedor, a publicação poderá ser feita com `git push -u origin chore/pre-phase-1-cleanup`; em seguida, abrir um Pull Request para `main` no GitHub. O push e o PR não foram executados nem autorizados nesta preparação.
 
 ## 10. Pendências e gates antes da Fase 1
 
