@@ -2,159 +2,105 @@
 
 - **Versão:** 1.2
 - **Data:** 08/12/2026
-- **Estado:** fluxos conceituais normativos. Os detalhes marcados como pendentes não devem ser implementados por suposição.
+- **Estado:** regras de produto aprovadas; apenas parâmetros operacionais de recuperação excepcional de Master permanecem pendentes.
 
-## 1. Criação de projeto
+## 1. Criação e ativação de projeto
 
-O usuário cadastrado pode criar projetos privados. O criador é o titular inicial. As flags `require_master` e `require_po` são independentes. Quando `require_master = true`, o criador assume Master por padrão. Quando `require_master = false`, a ausência de Master é permitida; se não houver Master ativo e `require_po = true`, o criador pode assumir PO como seu único papel e ser o único membro do projeto. Se houver Master ativo, o PO deve ser outra pessoa. A Comunidade 1:1 é criada automaticamente junto com o Projeto, inclusive quando ele nasce em rascunho.
+O usuário autenticado cria um projeto privado. É criado exatamente um registro de Community por Project, inclusive enquanto o projeto estiver em draft. `require_master` e `require_po` são independentes. Com Master obrigatório, o criador assume Master por padrão. Com Master opcional e sem Master ativo, se PO for obrigatório, o criador pode ser o PO único e membro único. Se houver Master ativo e `require_po=true`, o PO deve ser uma pessoa diferente; sem PO distinto, Project e Community persistem em draft até convite aceito + atribuição efetiva de PO, ou até `require_po` ser desativado antes da ativação e as demais condições revalidadas.
 
 ```mermaid
 flowchart TD
-    A[Conta autenticada seleciona Criar projeto] --> B[Informar nome, descrição e configurações iniciais]
-    B --> C[Configurar require_master e require_po independentemente]
-    C --> D[Definir criador como titular inicial]
-    D --> E{require_master ativo?}
-    E -->|Sim| F[Criador assume Master por padrão]
-    E -->|Não| G[Master pode ficar ausente]
-    F --> H{require_po ativo?}
+    A[Conta autenticada cria projeto] --> B[Configura require_master e require_po]
+    B --> C[Criar Project + Community 1:1 em transação]
+    C --> D[Definir criador como titular]
+    D --> E{require_master?}
+    E -->|Sim| F[Criador assume Master]
+    E -->|Não| G[Master opcional/ausente]
+    F --> H{require_po?}
     G --> H
-    H -->|Não| I[Criar Projeto privado e Comunidade 1:1]
-    I --> J[Registrar criação, papéis e auditoria]
-    J --> Z[Ativar após validar as demais condições]
-    H -->|Sim| K{Existe Master ativo?}
-    K -->|Não| L[Criador pode assumir PO como único papel]
-    L --> M[Criar Projeto privado e Comunidade 1:1]
-    M --> N[Registrar atribuição de PO e auditoria]
-    N --> Z
-    K -->|Sim| O{Existe PO ativo distinto do Master?}
+    H -->|Não| I[Validar e ativar]
+    H -->|Sim| J{Há Master ativo?}
+    J -->|Não| K[Criador pode assumir PO único]
+    K --> I
+    J -->|Sim| L{Existe PO distinto ativo?}
+    L -->|Sim| I
+    L -->|Não| M[Manter draft]
+    M --> N[Convidar pessoa para PO]
+    N --> O{Convite válido aceito e PO atribuído?}
+    O -->|Não| M
     O -->|Sim| I
-    O -->|Não| P[Criar e persistir Projeto em rascunho com Comunidade 1:1]
-    P --> Q[Registrar criação e estado incompleto]
-    Q --> R[Convidar outra pessoa para assumir PO]
-    R --> S{Convite aceito e papel PO atribuído?}
-    S -->|Não| P
-    S -->|Sim| T[Registrar aceite e atribuição efetiva de PO]
-    T --> Z
-    P --> U{require_po foi desativado antes da ativação?}
-    U -->|Não| P
-    U -->|Sim| V[Revalidar as demais condições obrigatórias]
-    V --> W{Demais condições satisfeitas?}
-    W -->|Não| P
-    W -->|Sim| Z
+    M --> P{require_po desativado antes da ativação?}
+    P -->|Não| M
+    P -->|Sim| Q[Revalidar condições]
+    Q --> I
 ```
 
-**Regras de ativação:** no cenário com Master obrigatório e PO obrigatório, o criador assume Master e o Projeto é persistido como rascunho com a Comunidade 1:1. A ativação aguarda convite aceito e atribuição efetiva de PO distinto, ou a desativação de `require_po` antes da ativação seguida de revalidação das demais condições. No cenário sem Master ativo e com `require_po = true`, o criador pode ser o PO único; o projeto não fica em rascunho apenas porque possui uma pessoa. Em todos os casos, Master e PO nunca são a mesma pessoa.
-
-**Auditoria:** registrar os eventos de criação, criação da Comunidade, convite, aceite, atribuição de PO e ativação, sem pressupor payloads ou mecanismos de implementação. A política geral de expiração, revogação, reenvio, uso único e rate limit dos convites continua pendente em D-16. O projeto em rascunho não opera como projeto ativo; a Comunidade respeita o estado e as permissões do projeto, sem acesso público implícito.
+Convites têm validade de sete dias, token de uso único, revogação, reenvio com token novo e rate limiting. Membership só se torna ativa após aceite válido e verificação de e-mail. Todo evento de criação, convite, aceite, atribuição e ativação é auditado.
 
 ## 2. Transferência do papel Master
 
-A transferência Master é diferente da titularidade. O novo Master deve aceitar explicitamente. O processo deve ser atômico/auditado, impedir dois Masters ativos e manter uma governança válida segundo `require_master`.
+A transferência Master é diferente de titularidade. O novo Master deve satisfazer as condições de conta/membership e ser pessoa distinta do PO; deve aceitar explicitamente. A transição é atômica, impede dois Masters ativos e gera auditoria. Rejeição, expiração ou falha mantêm o Master atual.
+
+## 3. Transferência de titularidade — D-01/D-02 aprovadas
+
+A titularidade é independente do papel Master. O destinatário precisa ser membro ativo do projeto antes do início da transferência e aceitar formalmente a oferta. Não existe transferência unilateral silenciosa.
 
 ```mermaid
 flowchart TD
-    A[Master atual inicia transferência] --> B[Selecionar candidato compatível]
-    B --> C[Validar conta, membership e papel distinto de PO]
-    C --> D{Candidato aceita explicitamente?}
-    D -->|Não| E[Transferência não concluída; Master atual permanece]
-    D -->|Sim| F[Validar invariantes e concorrência]
-    F --> G[Transação: encerrar papel atual e ativar novo Master]
-    G --> H[Registrar evento, autor, aceite, horário e resultado]
-    H --> I[Notificar envolvidos]
+    A[Titular atual inicia oferta] --> B[Seleciona outro membro ativo]
+    B --> C[Validar elegibilidade e membership ativa]
+    C --> D[Enviar oferta formal]
+    D --> E{Destinatário aceita formalmente?}
+    E -->|Não| F[Cancelar/expirar oferta; titular atual permanece]
+    E -->|Sim| G[Revalidar titular atual e membership]
+    G --> H[Atualizar titularidade atomicamente]
+    H --> I[Revogar poderes especiais do titular anterior]
+    I --> J[Não conceder Master automaticamente]
+    J --> K[Auditar e notificar envolvidos]
 ```
 
-**Invariantes:** nunca manter dois Masters ativos; o futuro Master precisa aceitar explicitamente; Master e PO não podem ser a mesma pessoa; a operação deve ser auditável e resistente a concorrência. O processo de inatividade excepcional/recuperação do Master é uma decisão separada (D-08).
+Invariantes: titular atual não pode sair enquanto titular; a transferência deve ocorrer antes da saída; titular anterior perde poderes especiais; novo titular não vira Master; titular sem membership não recebe acesso privado ao conteúdo.
 
-## 3. Transferência da titularidade
+## 4. Criador, titular e Master
 
-A titularidade é transferida independentemente do papel Master. A oferta/aceite e a exigência de membership ativa ainda são pendentes. A recomendação técnica registrada é exigir aceite explícito e membership ativa antes da transferência.
+- `created_by`: criador original, imutável.
+- `ownership_holder_id`: titular atual, transferível por fluxo formal.
+- Master: papel administrativo operacional, transferido por fluxo separado.
 
-```mermaid
-flowchart TD
-    A[Titular atual inicia transferência formal] --> B[Selecionar futuro titular]
-    B --> C[Validar conta e condições de elegibilidade]
-    C --> D{Membership ativa é exigida e existe?}
-    D -->|Não| E[Concluir convite/entrada antes da transferência, se regra aprovada]
-    D -->|Sim| F[Apresentar oferta formal ao destinatário]
-    E --> F
-    F --> G{Destinatário aceita?}
-    G -->|Não| H[Cancelar/expirar oferta; titular atual permanece]
-    G -->|Sim| I[Validar que titular atual ainda está no projeto]
-    I --> J[Transferir ownership_holder_id em operação auditada]
-    J --> K[Revogar poderes especiais do titular anterior]
-    K --> L[Confirmar que novo titular não recebeu Master automaticamente]
-    L --> M[Registrar auditoria e notificar envolvidos]
-```
+Uma mesma pessoa pode começar ocupando conceitos distintos, mas as permissões e transições são independentes.
 
-**Regras aprovadas:** processo formal e independente de Master; deve ocorrer antes do titular atual sair; enquanto titular, não pode deixar o projeto; novo titular não vira Master; titular anterior perde poderes especiais; titular controla arquivamento, exclusão e restauração, mas não recebe acesso geral ao conteúdo.
+## 5. Ausência de Master — `governance_limited`
 
-**Pendente:** aceite explícito e membership ativa prévia (D-01/D-02). Recomendação: ambos obrigatórios.
+Se `require_master=true` e não houver Master ativo, o projeto entra em `governance_limited`: continua acessível segundo memberships/permissões individuais, ações exclusivas de Master são bloqueadas e alerta é emitido. O titular atual conduz a designação/recuperação permitida, sob verificação e auditoria, sem receber acesso automático ao conteúdo se não for membro. Se `require_master=false`, ausência de Master é permitida e não cria substituto implícito.
 
-## 4. Criador, titular e Master não são sinônimos
+## 6. Ausência de PO — D-03 aprovada
 
-- `created_by`: registro histórico do criador original; não muda.
-- `ownership_holder_id`: titular atual; pode mudar pelo fluxo formal de titularidade.
-- Master: papel administrativo operacional; muda pelo fluxo de transferência Master.
+Se `require_po=true` e o projeto ficar sem PO depois de ativado, registra-se estado específico de PO ausente. Trabalho que já foi autorizado pode continuar; operações que dependem de decisão do PO ficam bloqueadas até regularização. Esse estado não é `governance_limited` e não deve bloquear indiscriminadamente toda a execução. A especificação técnica da Fase 1 deverá mapear de forma explícita as operações dependentes de PO.
 
-A mesma conta pode começar ocupando os três conceitos, mas isso não os funde. Cada transferência altera somente sua própria dimensão, salvo decisão explícita em sentido contrário.
+## 7. Modo Solo — D-05 aprovada
 
-## 5. Ausência de Master: `governance_limited` versus ausência permitida
+Modo Solo é política operacional, não papel. A pessoa mantém apenas as permissões do papel formal e não recebe grants adicionais. Pode existir dispensa explícita de revisão independente, com auditoria; não se registra peer review fictício. Quando entra segundo membro ativo, Modo Solo termina e as regras normais voltam. Se a pessoa for PO único sem Master por `require_master=false`, mantém PO.
 
-```mermaid
-flowchart TD
-    A[Verificar require_master e Master ativo] --> B{require_master?}
-    B -->|Sim| C{Existe Master ativo?}
-    C -->|Sim| D[Governança normal]
-    C -->|Não| E[governance_limited]
-    E --> F[Projeto segue acessível conforme memberships]
-    F --> G[Bloquear ações exclusivas de Master]
-    G --> H[Gerar alerta de ausência de Master]
-    H --> I[Titular atual pode designar novo Master]
-    I --> J[Validar e auditar nomeação]
-    B -->|Não| K{Existe Master ativo?}
-    K -->|Sim| D
-    K -->|Não| L[Ausência permitida; não classificar como falha]
-    L --> M[Ações exclusivas de Master ficam indisponíveis]
-```
+## 8. Recuperação excepcional de Master — D-08
 
-Quando Master é obrigatório e não há Master ativo, o projeto não perde acesso geral, mas fica limitado nas operações que dependem desse papel. Quando Master é opcional, a ausência não é falha, mas não cria um substituto implícito. O titular pode designar um Master quando a exigência estiver ativa e o Master estiver ausente; o titular não ganha acesso ao conteúdo só por isso.
+A recuperação é separada da transferência normal. A titularidade atual conduz o processo conforme as regras de governança. São obrigatórias verificação reforçada, trilha de auditoria e separação entre recuperação excepcional e fluxo normal. Administração global não recebe acesso automático a mensagens, arquivos ou conteúdo privado. Os parâmetros de inatividade, período de espera e nível operacional de verificação devem ser propostos e fechados antes de implementar este fluxo.
 
-## 6. Modo Solo e entrada de segundo membro
+## 9. Times e membership
 
-```mermaid
-flowchart TD
-    A[Projeto com uma pessoa ativa] --> B[Aplicar política Modo Solo]
-    B --> C[Manter um único papel formal]
-    C --> D[Executar trabalho com permissões mínimas]
-    D --> E[Dispensar revisão independente por exceção explícita]
-    E --> F[Registrar dispensa e responsável em auditoria]
-    F --> G{Entrou segundo membro ativo?}
-    G -->|Não| D
-    G -->|Sim| H[Desativar Modo Solo]
-    H --> I[Aplicar papéis e fluxo normal]
-    I --> J[Revisão técnica independente volta a ser exigida]
-```
+- Time pertence diretamente a um Project.
+- Master administra times e sua composição; PO não administra memberships/times.
+- Um Dev pode participar de vários times do mesmo projeto.
+- Não existe papel de líder de time.
+- TeamMembership nunca vincula pessoa a time de outro projeto.
 
-**Aprovado:** Modo Solo não é papel; não finge peer review; a dispensa é auditada; segundo membro encerra o modo. Quando o único membro é o criador como PO, em projeto sem Master ativo porque `require_master = false`, ele permanece PO e não é convertido em Dev. Modo Solo não concede a matriz completa de permissões Dev/Master nem privilégios administrativos gerais. **Pendente (D-05):** lista exata das ações/grants mínimos permitidos. Essa pendência não altera a decisão aprovada sobre PO solo.
+## 10. Arquivamento, exclusão lógica e restauração — D-07 aprovada
 
-## 7. Mudança de papel e preenchimento de papéis obrigatórios
+Somente titular atual pode arquivar, excluir logicamente e restaurar. Arquivamento retira o projeto da lista de ativos; consulta residual segue autorização. A exclusão lógica é restaurável. Não há purga automática na Fase 1. Exclusão definitiva, política completa de retenção e exportação são decisões posteriores. Dados externos Jira/GitHub não são apagados automaticamente pelo lifecycle interno.
 
-- A troca de papel é administrada pelo Master.
-- Não pode deixar `require_master=true` sem Master, salvo fluxo de estado `governance_limited` tratado explicitamente em substituição/remoção excepcional.
-- Durante a criação: se `require_po=true` e já existe Master, o projeto fica em rascunho até convite aceito e atribuição de PO distinto, ou até desativação prévia de `require_po`; se não há Master ativo, o criador pode assumir PO único.
-- Depois da ativação, o que ocorre se o PO obrigatório ficar inativo, for removido ou perder acesso continua pendente em D-03; não presumir que seja o mesmo estado de rascunho nem `governance_limited`.
-- Master e PO obrigatórios devem ser pessoas distintas.
-- A pessoa nunca acumula dois papéis no mesmo projeto.
-- Toda mudança é auditada, incluindo estado anterior/novo e justificativa quando exigida.
+## 11. Jira e estado do projeto — D-17 aprovada
 
-## 8. Arquivamento, exclusão e restauração
+Projeto pode ser criado e ativado sem Jira. O gerenciamento de tickets só é habilitado depois de associação válida com um projeto Jira exclusivo. A ausência de Jira não impede autenticação, seleção de projeto ou funções de fundação.
 
-Somente titular atual pode arquivar, excluir e restaurar. Arquivamento remove da lista de ativos e mantém consulta conforme autorização/retenção. A definição de exclusão lógica/definitiva, retenção, janela de restauração, exportação e tratamento de dados nos sistemas externos está pendente (D-07). O diagrama definitivo de exclusão deve ser fechado após essa política; não inserir prazos arbitrários.
+## 12. Auditoria mínima de governança
 
-## 9. Convites e Guest
-
-- Convites são privados, escopados a um projeto e geridos pelo Master (o criador pode definir configuração inicial durante a criação).
-- Guest recebe grants específicos e não herda permissões amplas por padrão.
-- A aceitação deve estar vinculada à conta autenticada correta e evitar uso indevido do convite.
-- Expiração, revogação, reenvio, uso único, rate limits e matriz fina de Guest devem ser detalhados antes de liberar (D-06/D-16).
-- Mudanças de grants e aceitação/revogação são auditadas.
+Registrar ator, projeto, ação, estado anterior/novo quando aplicável, resultado, instante e referência de correlação para: criação/ativação, convites/aceites/revogações, alterações de papel, transferências, recuperação, estados Master/PO ausente, entrada/saída de Modo Solo, teams, arquivamento, exclusão lógica e restauração. Nunca registrar token bruto, credencial ou payload sensível.

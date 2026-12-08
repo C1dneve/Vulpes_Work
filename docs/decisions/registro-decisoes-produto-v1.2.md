@@ -1,103 +1,116 @@
 # Registro de decisões de produto — Vulpeswork V1.2
 
-- **Versão:** 1.2
-- **Data:** 08/12/2026
-- **Fonte normativa:** `docs/DOCUMENTO_GERAL.md` V1.2 e decisões explícitas do Prompt Mestre Pré-Fase 1 v1.1.
+- **Versão:** 1.2 — consolidação complementar de 08/12/2026
+- **Fonte normativa:** `docs/DOCUMENTO_GERAL.md` e decisões explícitas do mantenedor
+- **Objetivo:** registrar o que está aprovado, o que é recomendação técnica e o que permanece como gate.
 
-Este registro consolida decisões sem substituir a fonte normativa. **Aprovado** significa decisão explícita do mantenedor. **Proposto** é recomendação técnica sem aprovação. **Pendente** é questão aberta. **Substituído** identifica entendimento antigo que deixou de valer.
+**Aprovado** significa decisão explícita do mantenedor. **Proposto** é recomendação técnica não aprovada como requisito de produto. **Pendente** é decisão/parâmetro que ainda exige fechamento. **Substituído** identifica entendimento anterior que deixou de prevalecer.
 
-## 1. Decisões aprovadas
+## 1. Decisões aprovadas do domínio e produto
 
 | ID | Decisão | Estado | Consequência principal |
 |---|---|---|---|
-| DEC-001 | Conta é global e pode participar de vários projetos privados | Aprovado | Membership e papel precisam estar no escopo do projeto |
-| DEC-002 | Projeto é a fronteira central de dados, autorização, membros, equipes, integrações e comunicação | Aprovado | Sem associação implícita entre projetos; não exigir Organização empresarial |
-| DEC-003 | Cadastro aberto; qualquer usuário cadastrado pode criar projetos | Aprovado | Criação de projeto e titularidade são fluxos de primeira classe |
-| DEC-004 | Papéis de projeto são Master, PO, Dev e Guest; uma pessoa tem um papel por projeto | Aprovado | Papel não é global; Guest tem grants próprios |
-| DEC-005 | `require_master` e `require_po` são independentes | Aprovado | Não assumir que Master/PO sempre são obrigatórios |
-| DEC-006 | No máximo um Master; ausência permitida quando `require_master=false` | Aprovado | Ações exclusivas do Master ficam indisponíveis se não houver Master opcional |
-| DEC-007 | Quando `require_master=true` e não há Master, o projeto fica `governance_limited` | Aprovado | Projeto permanece acessível conforme direitos; ação Master bloqueada e alerta gerado |
-| DEC-008 | Quando `require_po=true`, deve existir exatamente um PO ativo; se houver Master ativo, o PO deve ser outra pessoa. Sem Master ativo porque `require_master=false`, o criador pode ser o único PO e membro | Aprovado | Master e PO nunca se acumulam; o PO solo não é convertido em Dev |
-| DEC-009 | Criador original, titular atual e Master são conceitos distintos | Aprovado | `created_by`, `ownership_holder_id` e papel Master representam responsabilidades separadas |
-| DEC-010 | Criador é titular inicial; titularidade é transferível formalmente, separada de Master | Aprovado | Transferência deve ocorrer antes da saída do titular atual |
-| DEC-011 | Titular controla arquivamento, exclusão e restauração, sem obter acesso geral/Master automaticamente | Aprovado | Poder de titularidade é mínimo e não é membership implícita |
-| DEC-012 | Titular pode designar Master quando Master obrigatório está ausente | Aprovado | Designação validada e auditada; titular não recebe conteúdo do projeto automaticamente |
-| DEC-013 | Comunidade é criada automaticamente e tem relação 1:1 com projeto | Aprovado | Não pode agrupar projetos nem representar empresa |
-| DEC-014 | Uma pessoa membro pode pertencer a vários times do mesmo projeto; time pertence a um projeto | Aprovado | Membership de time é N:M com Devs, dentro do projeto |
-| DEC-015 | Atribuição pode ser a time, Dev, ou ambos; Dev simultâneo deve pertencer ao time | Aprovado | Fila por time e responsabilidade individual coexistem |
+| DEC-001 | Conta é global e pode participar de vários projetos privados | Aprovado | Membership e papel existem no escopo do projeto |
+| DEC-002 | Projeto é a fronteira central de dados, autorização, membros, times, integrações e comunicação | Aprovado | Sem Organização empresarial obrigatória ou acesso implícito entre projetos |
+| DEC-003 | Cadastro aberto; qualquer conta cadastrada pode criar projetos | Aprovado | Criação de projeto e titularidade são fluxos de primeira classe |
+| DEC-004 | Papéis de projeto: Master, PO, Dev e Guest; uma pessoa tem um papel por projeto | Aprovado | Papel não é global; Guest usa grants próprios |
+| DEC-005 | `require_master` e `require_po` são independentes | Aprovado | As exigências não são inferidas uma da outra |
+| DEC-006 | No máximo um Master; ausência permitida quando `require_master=false` | Aprovado | Ações Master ficam indisponíveis quando o papel opcional está ausente |
+| DEC-007 | Se `require_master=true` e não há Master, projeto entra em `governance_limited` | Aprovado | Projeto permanece acessível conforme permissões; operações exclusivas de Master bloqueadas e alerta gerado |
+| DEC-008 | `require_po=true` exige exatamente um PO ativo; se existe Master ativo, devem ser pessoas diferentes; sem Master ativo porque `require_master=false`, o criador pode ser PO único e membro único | Aprovado | Master e PO nunca se acumulam; o PO único não é convertido em Dev |
+| DEC-009 | Criador original, titular atual e Master são conceitos distintos | Aprovado | `created_by`, `ownership_holder_id` e role Master são independentes |
+| DEC-010 | Criador é titular inicial; titularidade transfere-se por processo separado de Master | Aprovado | Transferência deve ocorrer antes da saída do titular atual |
+| DEC-011 | Titular controla arquivamento, exclusão lógica e restauração, sem acesso geral/Master automático | Aprovado | Poder de titularidade é mínimo e não implica membership |
+| DEC-012 | Titular pode designar Master quando Master obrigatório está ausente | Aprovado | Designação validada e auditada; sem acesso automático ao conteúdo |
+| DEC-013 | Comunidade é criada automaticamente e tem relação 1:1 com Projeto | Aprovado | Não representa empresa nem agrupa projetos |
+| DEC-014 | Uma pessoa membro pode pertencer a vários times do mesmo projeto; time pertence diretamente a um projeto | Aprovado | Membership de time N:M dentro do projeto |
+| DEC-015 | Atribuição futura pode ser a time, Dev ou ambos; se ambos, Dev pertence ao time | Aprovado | Fila de time e responsável individual coexistem; fluxo de tickets é Fase 2 |
 | DEC-016 | Não existe papel de líder de time | Aprovado | Master administra estrutura e composição |
 | DEC-017 | Master administra membros, convites, papéis e times | Aprovado | PO não administra membership/time |
 | DEC-018 | Master e PO não executam nem revisam tarefas de desenvolvimento no modo normal; Master aprova ao final | Aprovado | Revisão técnica é feita por Dev diferente do autor |
-| DEC-019 | Dev pode revisar trabalho de outro time quando designado, nunca o próprio | Aprovado | Elegibilidade depende de autoria, papel e projeto, não somente de time |
-| DEC-020 | Modo Solo é política operacional, não papel; revisão independente pode ser dispensada por exceção auditada | Aprovado | Não criar aprovação fictícia; segundo membro encerra o modo |
+| DEC-019 | Dev pode revisar trabalho de outro time quando designado, nunca o próprio | Aprovado | Elegibilidade depende de autoria, papel e projeto |
+| DEC-020 | Modo Solo é política operacional, não papel; revisão independente pode ser dispensada por exceção auditada | Aprovado | Não criar peer review fictício; segundo membro encerra o modo |
 | DEC-021 | Administração global é separada de Master e não recebe acesso automático ao conteúdo de projetos | Aprovado | Suporte/admin global não é bypass de autorização |
-| DEC-022 | Um projeto Vulpeswork liga-se a exatamente um projeto Jira; Jira Project liga-se a no máximo um Vulpeswork | Aprovado | Uma instância Jira Cloud pode ter vários projetos mapeados |
-| DEC-023 | Jira Cloud primeiro; Jira Data Center fica para fase futura | Aprovado | Evitar compatibilidade antecipada |
+| DEC-022 | Um projeto Vulpeswork liga-se a exatamente um projeto Jira; Jira Project liga-se a no máximo um Vulpeswork | Aprovado | Cada projeto conectado tem binding 1:1 exclusivo |
+| DEC-023 | Jira Cloud primeiro; Jira Data Center fica para fase futura | Aprovado | Não antecipar compatibilidade |
 | DEC-024 | Jira é fonte oficial dos campos nativos de tickets; Vulpeswork mantém workflow interno | Aprovado | Sincronização e conflitos explícitos |
 | DEC-025 | Um projeto Vulpeswork pode ter vários repositórios GitHub | Aprovado | Cada repositório tem identidade, permissões e estado próprios |
-| DEC-026 | GitHub App será avaliada como mecanismo principal de autorização | Aprovado como direção de avaliação | A solução detalhada e os escopos ainda não foram aprovados |
+| DEC-026 | GitHub App será avaliada como mecanismo principal de autorização | Aprovado como direção | Escopos e implementação detalhada ainda não aprovados |
 | DEC-027 | Operações de escrita no GitHub exigem autorização explícita e auditoria | Aprovado | Sugestão de texto e escrita são capacidades separadas |
-| DEC-028 | Comunicação de trabalho é escrita; sem chamadas de voz/vídeo/reuniões/compartilhamento de tela no escopo inicial | Aprovado | Não replicar integralmente Teams/WhatsApp/Discord nesta etapa |
-| DEC-029 | Comunidade tem Geral, Avisos, canais de time e canais privados explicitamente concedidos | Aprovado | Só Master cria canais e supervisiona; Avisos: leitura geral, publicação Master |
-| DEC-030 | Master e admin global não têm acesso automático a mensagens privadas | Aprovado | Privacidade independente da supervisão de canais |
-| DEC-031 | Autor pode editar própria mensagem com indicador; exclusão deixa auditoria | Aprovado | Retenção e exportação precisam de política |
-| DEC-032 | Mensagens privadas globais 1:1 são futuras; grupos privados ficam para futuro distante | Aprovado | Não incluir grupos na primeira versão de comunicação |
-| DEC-033 | Homepage usa lua complementar e atalhos personalizáveis por usuário/projeto, sem limite fixo de quatro | Aprovado | Atalhos podem apontar apenas para áreas autorizadas |
-| DEC-034 | PO pode ver alertas e configurar regras de alerta | Aprovado | Alertas não são apenas leitura para PO |
-| DEC-035 | Dashboards têm preferências pessoais; templates podem ser compartilhados sem partilhar automaticamente preferências | Aprovado | Widgets mantêm fonte, filtros, período, config e posição |
-| DEC-036 | Analytics legado em Streamlit permanece durante migração gradual para React | Aprovado | Não descartar a lógica útil existente |
-| DEC-037 | Arquivos devem usar armazenamento de objetos, validação/antimalware e URLs temporárias | Aprovado | Binários não devem ser armazenados em PostgreSQL como padrão |
-| DEC-038 | Tema escuro padrão, raposa orgânica principal, lua complementar e efeitos discretos | Aprovado | Paleta-base `#09171F`, `#CEA17A`, `#3E4E5A` |
-| DEC-039 | Criação com PO obrigatório e criador sozinho: se o criador assume Master e falta PO distinto, persistir Projeto e Comunidade 1:1 como rascunho até convite aceito e atribuição efetiva de PO, ou desativar `require_po` antes da ativação; se `require_master=false` e não há Master ativo, o criador pode ser PO único e membro único, com ativação permitida se as demais condições forem válidas | Aprovado | D-04 resolvido; Modo Solo não converte PO em Dev; grants mínimos de Solo (D-05) e PO inativo após ativação (D-03) continuam pendentes |
+| DEC-028 | Comunicação inicial é escrita; sem chamadas de voz/vídeo, reuniões ou compartilhamento de tela | Aprovado | Não replicar integralmente Teams/WhatsApp/Discord na primeira versão |
+| DEC-029 | Comunidade tem Geral, Avisos, canais de time e canais privados explicitamente concedidos | Aprovado | Só Master cria canais/supervisiona; Avisos: leitura geral e publicação Master |
+| DEC-030 | Master/admin global não têm acesso automático a mensagens privadas | Aprovado | Privacidade separada da supervisão de canais |
+| DEC-031 | Autor pode editar a própria mensagem com indicador; exclusão deixa auditoria | Aprovado | Política de retenção/exportação continua própria |
+| DEC-032 | Mensagens privadas globais 1:1 são futuras; grupos privados ficam para futuro distante | Aprovado | Fora da Fase 1 e da primeira versão de comunicação |
+| DEC-033 | Homepage usa lua complementar e atalhos personalizáveis sem limite fixo de quatro | Aprovado | Atalhos só apontam para áreas autorizadas |
+| DEC-034 | PO pode ver alertas e configurar regras de alerta | Aprovado | Alertas não são somente leitura para PO |
+| DEC-035 | Dashboards têm preferências pessoais; templates compartilhados não compartilham preferências automaticamente | Aprovado | Widgets têm fonte, filtros, período, config e posição |
+| DEC-036 | Analytics legado em Streamlit permanece durante migração gradual para React | Aprovado | Preservar lógica útil e migrar progressivamente |
+| DEC-037 | Arquivos usam armazenamento de objetos, validação/antimalware e URLs temporárias | Aprovado | Binários não ficam em PostgreSQL como padrão |
+| DEC-038 | Tema escuro padrão, raposa orgânica principal, lua complementar e efeitos discretos | Aprovado | Paleta `#09171F`, `#CEA17A`, `#3E4E5A` |
+| DEC-039 | Criação com `require_po=true`: se criador assume Master e falta PO distinto, Project e Community persistem em draft até convite aceito e atribuição de PO, ou `require_po` desativado antes da ativação; se não houver Master ativo porque `require_master=false`, criador pode ser PO único e membro único | Aprovado | Resolveu D-04; mantém papel PO no Modo Solo |
 
-## 2. Recomendações técnicas propostas e recomendações absorvidas por decisões
+## 2. Decisões complementares aprovadas em 08/12/2026
+
+| ID | Decisão consolidada | Estado | Consequência técnica |
+|---|---|---|---|
+| D-01 / D-02 | Transferência de titularidade exige que o destinatário já seja membro ativo do projeto e aceite formalmente | **Aprovado** | Oferta e aceite explícitos; concluir atomicamente; não transferir unilateralmente |
+| D-03 | Se projeto exigir PO e ficar sem PO, registrar estado específico de ausência de PO; trabalho já autorizado pode continuar e operações que dependem de decisão do PO ficam bloqueadas | **Aprovado** | Não reutilizar automaticamente `governance_limited`, que representa ausência de Master obrigatório |
+| D-05 | Modo Solo não concede permissões adicionais; a pessoa mantém as permissões do papel formal | **Aprovado** | Não converter PO em Dev nem conceder criação/aprovação fora do role; dispensa de revisão é exceção auditada, não grant geral |
+| D-06 | Guest tem permissões individuais e negadas por padrão: informações gerais conforme autorização; documentação/tickets em leitura conforme autorização; anexos/comentários somente com autorização; mensagens somente em canais autorizados; execução negada por padrão; administração, times/memberships e auditoria completa negadas | **Aprovado** | Implementar allowlist por recurso/ação; ausência de grant é deny |
+| D-07 | Fase 1 contempla arquivamento, exclusão lógica e restauração; não haverá purga automática | **Aprovado** | Exclusão definitiva, retenção completa e exportação exigem política própria posterior |
+| D-08 | Recuperação excepcional de Master é separada da transferência normal; titularidade atual conduz o processo sob regras de governança; requer verificação reforçada e auditoria; admin global não ganha acesso privado automaticamente | **Política aprovada; parâmetros pendentes** | Tempos de inatividade/espera e parâmetros de verificação devem ser propostos e fechados antes de implementar o fluxo |
+| D-15 | PO: zero ou um quando `require_po=false`; exatamente um quando `require_po=true` e governança válida | **Aprovado** | Não permitir múltiplos POs ativos |
+| D-16 | Convites de sete dias, tokens de uso único, revogação, reenvio com novo token, rate limiting; membership somente após aceite válido; verificação de e-mail; recuperação de conta; login e-mail/senha e Google | **Aprovado** | Hash-only de tokens, anti-replay e fluxos completos de auth/onboarding |
+| D-17 | Projeto pode ser criado e ativado sem Jira; gerenciamento de tickets só habilita após associação válida com Jira | **Aprovado** | Jira opcional para criação/ativação; feature ticket management condicionada ao binding |
+
+## 3. Recomendações técnicas (não são decisões de produto)
 
 | ID | Proposta | Estado | Justificativa/impacto |
 |---|---|---|---|
-| PROP-001 | Exigir aceite explícito e membership ativa do destinatário para transferência de titularidade | Proposto | Evita titularidade unilateral sem acesso operacional; D-01/D-02 |
-| PROP-002 | Manter em rascunho o projeto com `require_po=true` não satisfeito quando o criador já ocupa Master e precisa de PO distinto | Absorvida por DEC-039 | Aprovada somente para esse cenário; não se aplica ao PO único do criador quando não há Master ativo |
-| PROP-003 | Negar por padrão todo Guest grant não selecionado | Proposto | Reduz privilégio excessivo; D-06 |
-| PROP-004 | Usar armazenamento de objetos isolado por projeto, com URLs temporárias de curta duração | Recomendado tecnicamente | Minimiza exposição de binários e links permanentes |
-| PROP-005 | Usar eventos idempotentes, retries e reconciliação para integrações | Recomendado tecnicamente | Resiliência a rate limit, duplicação e eventos perdidos |
-| PROP-006 | Avaliar GitHub App com escopos mínimos por instalação | Recomendado tecnicamente | Evita credenciais amplas por usuário; implementação permanece futura |
-| PROP-007 | Tratar a ausência de PO obrigatório em estado/política específica, sem copiar `governance_limited` automaticamente | Proposto | Regras de continuidade diferentes podem ser necessárias; D-03 |
-| PROP-008 | Vincular aprovação técnica a uma referência imutável de versão do código | Proposto | Permite detectar mudança posterior que invalida evidência; D-09 |
+| PROP-001 | Isolamento híbrido: autorização na aplicação + PostgreSQL RLS + FKs compostas | Recomendado para ADR | Reduz risco de query sem filtro; requer contexto transacional e testes PostgreSQL |
+| PROP-002 | Sessões opacas server-side em cookie HttpOnly/Secure/SameSite com token hash-only no banco | Recomendado para ADR | Evita tokens de longa duração em localStorage; requer CSRF |
+| PROP-003 | Senha com Argon2id e tokens de sessão/convite/reset de alta entropia e hash-only | Recomendado | Segurança adaptativa e prevenção de replay |
+| PROP-004 | Outbox transacional para e-mail/notifications e jobs | Recomendado | Side effects confiáveis após commit e idempotência |
+| PROP-005 | Object storage segregado por projeto e URLs temporárias de curta duração | Recomendado | Minimiza exposição de binários e links permanentes |
+| PROP-006 | GitHub App com escopos mínimos por instalação | Recomendado | Evita credenciais amplas; avaliação detalhada permanece futura |
+| PROP-007 | `SELECT ... FOR UPDATE` na linha Project para mudanças de papéis/titularidade/cardinalidade | Recomendado | Serializa operações concorrentes |
+| PROP-008 | Migração com schema legado isolado e revisions novas explícitas, sem mapear Organization automaticamente para Project | Recomendado | Preserva dados e evita falso mapeamento de domínio |
 
-## 3. Decisões pendentes
+## 4. Decisões e parâmetros ainda pendentes
 
-| ID | Questão | Prioridade de decisão | Impacto |
+| ID | Questão pendente | Gate | Impacto |
 |---|---|---|---|
-| D-01 | Aceite explícito do destinatário na transferência de titularidade | Gate Fase 1 | Evita transferência unilateral; recomenda-se sim |
-| D-02 | Membership ativa prévia do novo titular | Gate Fase 1 | Define elegibilidade e acesso futuro; recomenda-se sim |
-| D-03 | Comportamento se PO obrigatório fica inativo/removido/perde conta | Gate Fase 1 | Define estado e remediação de governança PO |
-| D-05 | Ações/grants mínimos exatos permitidos pelo Modo Solo | Gate Fase 1 | Evita concessão ampla; não reabre o papel PO único já aprovado quando não há Master ativo |
-| D-06 | Matriz fina de Guest e perfis configuráveis | Gate Fase 1 para ativar Guest | Define acesso a recursos, canais, anexos e auditoria |
-| D-07 | Retenção, exclusão definitiva, janela de restauração e exportação | Gate Fase 1 para habilitar exclusão/restauração | Define ciclo de vida e recuperação de dados |
-| D-08 | Inatividade prolongada, indisponibilidade e recuperação de Master | Gate Fase 1 para fluxo excepcional | Evita takeover sem evidência forte |
-| D-09 | Critério objetivo para invalidar revisão após mudança no código | Antes da Fase 2 | Validade da aprovação técnica |
-| D-10 | Provedor SMTP, limites de anexos e quotas | Antes de uso de produção | Operação de e-mail/armazenamento |
+| D-08-P | Parâmetros operacionais de inatividade, janela de espera e verificação reforçada para recuperação de Master | M4, antes de expor o fluxo | Evitar takeover e abuso do processo excepcional |
+| D-09 | Critério objetivo para invalidar revisão após mudança de código | Antes da Fase 2 | Validade da aprovação técnica |
+| D-10 | Provedor SMTP, limites de anexos e quotas | Antes de uso em produção | Operação de e-mail e armazenamento |
 | D-11 | Suporte Jira Data Center | Antes de priorizar suporte futuro | Compatibilidade de API e instalação |
-| D-12 | GitHub App: autorização, escopos e eventos | Antes da Fase 5 | Segurança de repositórios |
-| D-13 | Mensagens privadas 1:1: edição, exclusão, retenção e exportação | Antes da Fase 4 | Privacidade e governança de mensagens |
+| D-12 | GitHub App: escopos, eventos e autorização | Antes da Fase 5 | Segurança de repositórios |
+| D-13 | Mensagens privadas 1:1: edição, exclusão, retenção e exportação | Antes da Fase 4 correspondente | Privacidade e governança |
 | D-14 | Biblioteca de componentes/widgets e contratos de templates de dashboard | Antes da Fase 7 | Compatibilidade e segurança de widgets |
-| D-15 | Cardinalidade máxima de PO quando `require_po=false` | Antes de implementar atribuição de PO | Incerteza herdada da V1.1 |
-| D-16 | Convites: expiração, revogação, reenvio, uso único, rate limit; autenticação/recuperação | Antes de liberar onboarding Fase 1 | Segurança de conta e membership |
-| D-17 | Em que momento o vínculo obrigatório 1:1 com Jira deve ser exigido (criação, ativação ou antes do workflow Jira)? | Especificação da criação/ativação na Fase 1 e integração na Fase 2 | O requisito final 1:1 está aprovado, mas o momento da associação não foi definido; recomenda-se permitir configuração inicial pendente e exigir vínculo antes de habilitar o workflow Jira, sujeito a aprovação |
+| AUTH-01 | Valores de expiração de sessão, reset de senha, rate limit e critérios de bloqueio | M1 | Parâmetros técnicos/operacionais de autenticação; não alteram validade de convite já aprovada |
+| AUTH-02 | UX e critérios de vinculação de conta local/Google, além dos requisitos mínimos de prova de controle | M1 | Evitar takeover por associação indevida |
+| LIFE-01 | Prazo/janela de restauração, retenção, exportação e eventual exclusão definitiva | Antes de qualquer purga/produção | A exclusão lógica da Fase 1 não autoriza apagar dados |
+| GUEST-01 | Catálogo final de sub-recursos/ações configuráveis, mantendo os limites aprovados de D-06 | M3 | Granularidade dos grants sem ampliar privilégios |
+| INTEG-01 | Política para permitir ou proibir o mesmo repositório GitHub em múltiplos projetos Vulpeswork | Antes do binding GitHub | Unicidade/compartilhamento de bindings |
 
-## 4. Registros substituídos ou não normativos
+## 5. Registros substituídos ou não normativos
 
-- A afirmação da V1.1/README antigo de que todo projeto deve ter exatamente um Master em todos os estados foi substituída por `require_master` independente e ausência opcional permitida.
-- A suposição de que criador, titular e Master são sempre a mesma pessoa foi substituída por três conceitos separados.
-- Qualquer interpretação de Community como agrupador de vários projetos foi substituída pela relação 1:1.
-- A formulação antiga de quatro atalhos fixos na homepage foi substituída por atalhos personalizáveis sem limite fixo de quatro.
-- A arquitetura `Organization`/tenant do código atual é baseline técnica existente, não decisão de domínio-alvo.
-- `docs/archive/DECISOES_TECNICAS_ANTERIORES.md` permanece histórico; ADRs antigos (inclusive RLS) não prevalecem sobre a V1.2.
+- A afirmação antiga de que todo projeto tem exatamente um Master em qualquer estado foi substituída pelas flags independentes `require_master` e `require_po`.
+- A suposição de que criador, titular e Master são sempre a mesma pessoa foi substituída por responsabilidades independentes.
+- A Comunidade não é agrupador de projetos; sua relação é 1:1.
+- A formulação antiga de quatro atalhos fixos foi substituída por atalhos personalizáveis sem limite fixo.
+- `Organization`/tenant no runtime é baseline legado, não fronteira final do domínio.
+- Spike RLS, documentação arquivada e recomendações antigas são evidência/referência, não política aprovada de isolamento.
+- D-01, D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 não devem mais aparecer como decisões de produto em aberto. D-08 mantém somente os parâmetros operacionais pendentes.
 
-## 5. Relação com outras fontes
+## 6. Relação com outras fontes
 
-- Fonte normativa do produto: [`../DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md).
-- Modelo de domínio: [`../architecture/modelo-dominio-alvo-v1.2.md`](../architecture/modelo-dominio-alvo-v1.2.md).
+- Fonte normativa: [`../DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md).
+- Domínio: [`../architecture/modelo-dominio-alvo-v1.2.md`](../architecture/modelo-dominio-alvo-v1.2.md).
 - Permissões: [`../architecture/matriz-permissoes-v1.2.md`](../architecture/matriz-permissoes-v1.2.md).
-- Fluxos: [`../architecture/fluxos-governanca-v1.2.md`](../architecture/fluxos-governanca-v1.2.md).
+- Governança: [`../architecture/fluxos-governanca-v1.2.md`](../architecture/fluxos-governanca-v1.2.md).
 - Integrações: [`../architecture/integracoes-e-fronteiras-v1.2.md`](../architecture/integracoes-e-fronteiras-v1.2.md).
-- Arquitetura técnica atual: [`../architecture/to-be.md`](../architecture/to-be.md).
+- Especificação técnica: [`../architecture/especificacao-tecnica-fase-1-v1.2.md`](../architecture/especificacao-tecnica-fase-1-v1.2.md).
+- Threat model: [`../architecture/threat-model-fase-1-v1.2.md`](../architecture/threat-model-fase-1-v1.2.md).
+- Milestones: [`../roadmap/milestones-fase-1-v1.2.md`](../roadmap/milestones-fase-1-v1.2.md).

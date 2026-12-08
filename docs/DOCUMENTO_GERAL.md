@@ -125,7 +125,7 @@ O sistema também terá funcionalidades próprias, que não dependem de uma cóp
 9. Uma mesma pessoa nunca acumula Master e PO. A relação Projeto–Comunidade permanece 1:1 em todos os estados, inclusive durante a configuração incompleta.
 10. Limites de projetos por conta podem ser associados a planos futuros, mas não fazem parte da regra funcional inicial.
 
-A criação com PO obrigatório e criador sozinho está decidida (DEC-039). A política geral de expiração, revogação, reenvio, uso único e rate limit de convites continua pendente em D-16; não presumir esses detalhes.
+A política de convites está aprovada (D-16): validade de sete dias, token de uso único, revogação, reenvio com geração de novo token, rate limiting e membership somente após aceite válido. A ativação de membership também depende da verificação de e-mail prevista no fluxo de identidade.
 
 ### 2.4 Comunidade 1:1 e ciclo de vida
 
@@ -133,9 +133,10 @@ A criação com PO obrigatório e criador sozinho está decidida (DEC-039). A po
 - A Comunidade é criada automaticamente com o projeto e acompanha seu ciclo de vida.
 - A semântica 1:1 é obrigatória; a implementação pode optar por entidade física separada ou área/módulo associado, desde que não duplique conceitos.
 - A Comunidade não representa uma empresa e não agrupa vários projetos.
-- O projeto pode ser arquivado, excluído e restaurado; somente o titular atual pode executar essas operações.
-- O arquivamento retira o projeto da lista de projetos ativos, mantendo consulta conforme autorização e política de retenção.
-- Prazo de retenção, exclusão definitiva, janela e condições de restauração, exportação e tratamento de dados externos permanecem pendentes. Não presumir prazos.
+- O projeto pode ser arquivado, excluído logicamente e restaurado; somente o titular atual pode executar essas operações.
+- O arquivamento retira o projeto da lista de projetos ativos, mantendo consulta conforme autorização.
+- A Fase 1 não fará purga automática. Exclusão definitiva, política completa de retenção e exportação serão definidas em política própria posterior.
+- Dados externos em Jira/GitHub não são apagados automaticamente pelo ciclo de vida do projeto sem política e autorização específicas.
 
 ### 2.5 Times e composição
 
@@ -171,7 +172,7 @@ Existem quatro categorias de papel de projeto: **Master**, **PO**, **Dev** e **G
 - O papel não é global; a autorização é avaliada no contexto do projeto e do recurso.
 - O Master é o único responsável por administrar membros, convites, papéis e composição dos times. O criador pode configurar permissões iniciais durante a criação; mudanças operacionais posteriores seguem a autoridade do Master.
 
-A cardinalidade máxima de PO quando `require_po = false` ainda precisa ser confirmada caso a operação permita mais de um PO opcional. Não converter a ausência de decisão em uma regra presumida.
+Quando `require_po = false`, o projeto pode ter zero ou um PO ativo; múltiplos POs simultâneos são proibidos (D-15). Quando `require_po = true` e a governança estiver válida, deve existir exatamente um PO ativo.
 
 ### 3.2 Criador, titularidade e Master são conceitos distintos
 
@@ -183,7 +184,7 @@ A cardinalidade máxima de PO quando `require_po = false` ainda precisa ser conf
 
 A titularidade inicial é atribuída ao criador. Transferir titularidade não transfere Master. O novo titular não se torna Master automaticamente. O titular anterior perde os poderes especiais de titularidade após a transferência. A transferência deve ocorrer antes de o titular atual deixar o projeto; enquanto mantiver a titularidade, ele não pode sair.
 
-O titular não recebe permissões gerais de Master nem acesso irrestrito a conteúdo, mensagens ou documentos. Se não for membro do projeto, mantém somente os poderes específicos de titularidade. O aceite explícito do destinatário e a exigência de membership ativa prévia são decisões pendentes; a recomendação técnica é exigir ambos.
+O titular não recebe permissões gerais de Master nem acesso irrestrito a conteúdo, mensagens ou documentos. Se não for membro do projeto, mantém somente os poderes específicos de titularidade. A transferência exige que o destinatário já seja membro ativo do projeto e aceite formalmente a oferta (D-01/D-02); não existe transferência unilateral silenciosa.
 
 ### 3.3 Matriz inicial de permissões
 
@@ -206,7 +207,7 @@ O titular não recebe permissões gerais de Master nem acesso irrestrito a conte
 | Arquivar/excluir/restaurar projeto | Não pelo papel isolado; somente se também for titular | Não | Não | Não |
 | Acessar mensagens privadas de terceiros | Não automaticamente | Não automaticamente | Não automaticamente | Não automaticamente |
 
-A matriz de Guest é configurável por permissões selecionáveis no projeto, sob autoridade do Master. Durante a criação, o criador pode configurar a matriz inicial. A lista fina de permissões, granularidade por recurso e perfis reutilizáveis ainda precisam ser especificados.
+Guest recebe permissões individuais, explicitamente concedidas e negadas por padrão (D-06). Informações gerais, documentação e tickets são acessíveis somente conforme autorização; anexos e comentários exigem concessão específica; mensagens ficam limitadas aos canais autorizados. Execução de tarefas é negada por padrão. Administração, times/memberships e auditoria completa são sempre negados ao papel Guest. Não existe herança implícita de permissões de Master, PO ou Dev.
 
 ### 3.4 Master
 
@@ -242,7 +243,7 @@ A matriz de Guest é configurável por permissões selecionáveis no projeto, so
 
 ### 3.7 Guest
 
-Guest é uma categoria de papel com permissões específicas e limitadas, não uma versão implícita de Dev ou PO. A autorização deve ser selecionada por projeto e validada no backend. O Master administra a configuração e o criador pode definir permissões iniciais. Até a matriz fina ser aprovada, o padrão é negar acesso não explicitamente concedido.
+Guest é uma categoria de papel com permissões individuais e limitadas, não uma versão implícita de Dev ou PO. A autorização é configurada por projeto e validada no backend. Aplicam-se as regras aprovadas em D-06: informações gerais, documentação e tickets somente em leitura e conforme concessão; anexos e comentários somente com autorização específica; mensagens somente em canais autorizados; execução de tarefas negada por padrão; administração, gestão de times/memberships e auditoria completa negadas. Ausência de grant significa negação.
 
 ### 3.8 Ausência de Master e governança
 
@@ -250,9 +251,9 @@ Guest é uma categoria de papel com permissões específicas e limitadas, não u
 - `require_master = false` e nenhum Master ativo: ausência permitida; não é erro de governança.
 - Master ativo: governança normal, observadas as regras de PO e demais configurações.
 
-Em `governance_limited`, o projeto permanece acessível aos usuários conforme direitos individuais; ações exclusivas de Master são bloqueadas; o sistema gera alerta; o titular atual pode designar um novo Master; e a mudança deve ser validada e auditada. A designação não concede ao titular acesso automático ao conteúdo se ele não for membro.
+Em `governance_limited`, o projeto permanece acessível aos usuários conforme direitos individuais; ações exclusivas de Master são bloqueadas; o sistema gera alerta; o titular atual pode designar um novo Master; e a mudança deve ser validada e auditada. A designação não concede ao titular acesso automático ao conteúdo se ele não for membro. A recuperação excepcional de Master é distinta da transferência normal, requer verificação reforçada e auditoria; o titular atual conduz o processo conforme governança. Parâmetros de inatividade e espera devem ser propostos e aprovados antes da implementação (D-08).
 
-A política para ausência/inatividade de PO quando `require_po = true` ainda precisa ser definida; não presumir que seja igual a `governance_limited`.
+Se `require_po = true` e o projeto ficar sem PO após a ativação, o sistema registra um estado específico de ausência de PO. O trabalho já autorizado pode continuar, mas operações que dependem de decisão do PO ficam bloqueadas (D-03). Esse estado é distinto de `governance_limited`, que representa ausência de Master obrigatório. A especificação técnica deve identificar quais operações dependem do PO e quais continuam autorizadas.
 
 ### 3.9 Modo Solo
 
@@ -260,7 +261,7 @@ Modo Solo é uma política operacional específica para projetos com uma única 
 
 Quando `require_master = false`, não há Master ativo e o criador assume PO como único papel e único membro, ele permanece PO também quando a política Modo Solo se aplicar; não é convertido automaticamente em Dev. Modo Solo não concede a matriz completa de permissões de Dev ou Master, nem permissões administrativas irrestritas. A exceção de revisão é uma dispensa explícita e auditada, não uma revisão independente fictícia.
 
-Ao entrar um segundo membro ativo, Modo Solo deixa de se aplicar e as regras normais retornam. A lista exata das ações/grants mínimos que Modo Solo permite continua pendente em D-05. Essa pendência não reabre a decisão aprovada sobre o papel PO único quando `require_master = false` e não há Master ativo.
+Ao entrar um segundo membro ativo, Modo Solo deixa de se aplicar e as regras normais retornam. Modo Solo não concede permissões adicionais: a pessoa mantém somente as permissões do papel formal (D-05). A dispensa de revisão independente é uma exceção operacional explícita e auditada, não uma elevação de privilégios.
 
 ### 3.10 Administração global da plataforma
 
@@ -1357,31 +1358,23 @@ Esta seção consolida decisões explicitamente aprovadas pelo mantenedor e atua
 
 ---
 
-## 22. Decisões ainda em aberto
+## 22. Decisões e parâmetros ainda em aberto
 
-As decisões abaixo não anulam o que já foi aprovado. Para cada item, a recomendação é técnica, não decisão do mantenedor.
+As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já foram aprovadas e não são gates de produto pendentes. A tabela abaixo mantém somente questões ainda abertas e os parâmetros técnicos/de produto não fechados. Consulte o [registro V1.2](decisions/registro-decisoes-produto-v1.2.md) como fonte única de status.
 
-| ID | Questão pendente | Impacto | Quando fechar | Recomendação técnica (proposta) |
+| ID | Questão pendente | Impacto | Quando fechar | Orientação atual |
 |---|---|---|---|---|
-| D-01 | Transferência de titularidade exige aceite explícito do destinatário? | Evita troca unilateral de autoridade e disputa de titularidade | Antes de implementar titularidade na Fase 1 | Exigir aceite explícito e registrar oferta, aceite, expiração e cancelamento |
-| D-02 | Destinatário da titularidade precisa ser membro ativo? | Segurança e continuidade de acesso | Antes da transferência na Fase 1 | Exigir membership ativa; convidar/ativar primeiro se necessário |
-| D-03 | O que ocorre se `require_po = true` e o PO ficar inativo, for removido excepcionalmente ou perder acesso? | Estado de governança e bloqueio/continuidade operacional | Antes de implementar estado PO na Fase 1 | Definir estado específico de PO ausente e remediação; não copiar automaticamente `governance_limited` |
-| D-05 | Quais ações/grants mínimos exatos o Modo Solo permite além da dispensa de revisão? | Evita escalada de privilégio sob justificativa de solo | Antes de implementar Modo Solo na Fase 1 | Definir somente ações mínimas necessárias; preservar o papel formal (inclusive PO solo) e não herdar a matriz completa de Dev/Master |
-| D-06 | Matriz fina de Guest: permissões individuais e perfis por recurso | Isolamento e experiência externa | Antes de ativar Guest na Fase 1 | Definir permissões explícitas por recurso/ação; negar por padrão; testar por projeto |
-| D-07 | Retenção, exclusão definitiva, restauração e exportação de dados | Ciclo de vida, compliance, backups e custos | Antes de habilitar exclusão/restauração na Fase 1 | Separar arquivamento, exclusão lógica e purga; estabelecer prazos e exportação após análise de requisitos |
-| D-08 | Fluxo detalhado para indisponibilidade/inatividade prolongada do Master e confirmação de conta | Recuperação de governança sem takeover indevido | Antes de concluir recuperação de Master na Fase 1 | Usar verificação forte, período de espera e auditoria; manter intervenção excepcional separada |
+| D-08 | Parâmetros operacionais da recuperação excepcional de Master: inatividade mínima, período de espera, evidência e nível de verificação reforçada | Recuperação de governança sem takeover indevido | Antes de implementar/expor o fluxo excepcional na Fase 1 | Propor valores e cenários; manter separados da transferência normal; auditar cada etapa; não dar acesso privado automático ao administrador global |
 | D-09 | Critério objetivo para invalidar aprovação técnica após mudança de código | Validade da revisão e evidência aprovada | Antes do fluxo Jira/revisão da Fase 2 | Vincular aprovação a commit/árvore/PR e invalidar quando a referência aprovada mudar materialmente |
 | D-10 | Provedor SMTP, limites de anexos e quotas | Operação de e-mail e arquivos | Antes de e-mail/uploads de produção (Fases 1/4 conforme uso) | Abstrair provedor e configurar limites por ambiente/plano; quotas explícitas |
 | D-11 | Suporte futuro ao Jira Data Center | Arquitetura de integração e compatibilidade | Antes de priorizar Data Center, após Jira Cloud | Manter portas/adaptadores isolados; não adicionar compatibilidade antecipada à primeira entrega |
 | D-12 | GitHub App: autorização detalhada, eventos e escopos mínimos | Segurança de repositórios | Antes da Fase 5 | Pedir somente permissões mínimas por instalação e separar leitura/escrita |
 | D-13 | Mensagens privadas globais 1:1: política de edição, remoção, retenção e exportação | Privacidade e ciclo de vida de dados | Antes da Fase 4 | Participantes como únicos leitores por padrão; acesso excepcional separado, justificado e auditado |
 | D-14 | Biblioteca de componentes/widgets e contratos para dashboards compartilháveis | Portabilidade de modelos e evolução de UI | Antes da Fase 7 | Definir contratos versionados e validar permissões/fonte dos dados ao importar template |
-| D-15 | Cardinalidade máxima de PO quando `require_po = false` | Regras de atribuição e UI de papéis | Antes de implementar atribuição de PO na Fase 1 | Manter sem suposição; escolher explicitamente um ou múltiplos PO opcionais |
-| D-16 | Expiração, revogação, reenvio e limites de convites; fluxos de verificação e recuperação | Segurança de onboarding | Antes de liberar cadastro/convites na Fase 1 | Convites de uso único, escopados ao projeto, expiráveis, revogáveis e com rate limit |
-| D-17 | Em que momento o vínculo 1:1 com o Jira deve ser exigido: na criação, na ativação do projeto ou antes do workflow Jira? | Impacta criação/ativação na Fase 1 e integração Jira na Fase 2 | Fechar na especificação do ciclo de vida do projeto, antes de definir o gate de ativação | Recomenda-se aceitar estado inicial de configuração sem vínculo e exigir exatamente um projeto Jira antes de habilitar o workflow Jira; proposta sujeita à aprovação |
 
-A preparação V1.2 documenta todos os itens aprovados sem aguardar essas decisões. A implementação da Fase 1 pode ser especificada por blocos, mas não deve implementar comportamento dependente de uma decisão pendente sem aprovação explícita.
+Outras escolhas de implementação — por exemplo, nomes físicos de tabelas, tipos SQL, parâmetros de sessão, quotas técnicas, índices, constraints e política RLS — devem ser fechadas no documento técnico/ADR correspondente. Elas não alteram as regras de produto aprovadas e não devem ser inventadas silenciosamente durante a implementação.
 
+A preparação V1.2 especifica o que já está aprovado. A aprovação da especificação técnica da Fase 1 permanece sob responsabilidade do mantenedor; esta documentação não autoriza iniciar M1.
 ---
 
 ## 23. Critérios gerais de qualidade

@@ -18,8 +18,9 @@
 
 ## 2. Jira: cardinalidade e sincronização
 
-- Um projeto Vulpeswork associa-se a exatamente um projeto Jira.
+- Um projeto Vulpeswork pode ter zero ou um binding Jira; quando conectado, associa-se a exatamente um projeto Jira.
 - Um projeto Jira pode estar associado a, no máximo, um projeto Vulpeswork.
+- Jira não é obrigatório para criar nem ativar um projeto. O gerenciamento de tickets só é habilitado após associação válida com Jira (D-17).
 - Uma mesma instância/site Jira Cloud pode fornecer vários projetos Jira a diferentes projetos Vulpeswork.
 - A autorização/conexão do site pode ser reutilizada tecnicamente; vínculo de projeto continua exclusivo.
 - Jira Cloud é o primeiro alvo; Jira Data Center fica para uma fase futura.
@@ -69,7 +70,7 @@ A autorização detalhada, eventos e escopos mínimos estão pendentes (D-12). N
 
 O fluxo funcional completo pertence à Fase 2. A fundação conceitual para a implementação é:
 
-- Master cria ticket; projeto Jira associado recebe o ticket.
+- Master cria ticket no Vulpeswork somente quando o projeto possui binding Jira válido; o projeto Jira associado recebe o ticket.
 - Tarefa pode ser atribuída a time, Dev individual ou ambos.
 - Se time + Dev, Dev pertence ao time.
 - Dev executa e envia para revisão.
@@ -137,4 +138,4 @@ Chamadas de voz/vídeo, reuniões e compartilhamento de tela não fazem parte do
 
 A arquitetura técnica atual é um Modular Monolith com FastAPI/Python e módulos por feature, e não deve ser confundida com os conceitos de domínio ainda a implementar. Recomenda-se preservar portas/adaptadores para Jira e GitHub, separar fontes de verdade, manter transações e idempotência no backend e não introduzir microsserviços ou módulos vazios sem necessidade demonstrada.
 
-RLS permanece uma alternativa/spike isolada. A política final de isolamento deve ser escolhida por critérios de segurança, auditabilidade, complexidade operacional e capacidade de provar ausência de acesso cruzado; não por tendência tecnológica.
+RLS permanece uma alternativa/spike isolada. A regra D-17 aprovada estabelece que a associação Jira é opcional para criação e ativação, mas obrigatória para habilitar gerenciamento de tickets. A política final de isolamento deve ser escolhida por critérios de segurança, auditabilidade, complexidade operacional e capacidade de provar ausência de acesso cruzado; não por tendência tecnológica.

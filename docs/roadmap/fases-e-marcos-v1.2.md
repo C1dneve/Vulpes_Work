@@ -17,7 +17,7 @@
 | Fase | Escopo principal | Resultado esperado | Dependências centrais |
 |---|---|---|---|
 | 0 — Preparação | Reorganização estrutural, arquitetura, tokens, documentação | Baseline técnica pós-Fase 0 | concluída conforme confirmação do mantenedor; evidência histórica preservada |
-| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | Decisões D-01 a D-08, D-15, D-16 e D-17 nos blocos aplicáveis |
+| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | Decisões aprovadas D-01/D-02, D-03, D-05 a D-07, D-15 a D-17; parâmetros operacionais D-08 antes do fluxo excepcional |
 | 2 — Jira e tarefas | Jira Cloud, tickets, atribuição, execução, revisão e aprovação | Fluxo de trabalho integrado e rastreável | Fase 1, D-09, contrato Jira, sincronização |
 | 3 — Homepage e planejamento | Homepage customizável, Meu Trabalho, calendário, documentação | Navegação e contexto de projeto | Fase 1; dados Jira da Fase 2 onde necessários |
 | 4 — Comunicação | Comunidade, canais, mensagens, notificações, e-mail | Comunicação escrita centralizada | Fase 1, D-10 e D-13 |
@@ -53,21 +53,25 @@ As dependências indicam ordem lógica; não exigem que toda fase anterior estej
 
 ## 4. Milestones da Fase 1
 
-1. **M1 — Contratos de identidade:** conta global, cadastro, login, sessão, verificação, recuperação e associação Google.
-2. **M2 — Modelo de projeto:** projeto privado, criador, titular, flags de governança, criação em rascunho quando houver Master ativo sem PO obrigatório distinto, PO único quando não houver Master ativo e Comunidade 1:1 também no rascunho.
-3. **M3 — Membership e papéis:** Master, PO, Dev, Guest, convite, aceite, papel único por projeto, regras de obrigatoriedade.
-4. **M4 — Transferências e exceções:** transferência Master, titularidade separada, `governance_limited`, Modo Solo.
-5. **M5 — Times e acesso:** times, membership múltipla, Guest grants e autorização por recurso/projeto.
-6. **M6 — Ciclo de vida:** arquivamento, exclusão, restauração e retenção conforme decisões aprovadas.
-7. **M7 — Segurança e auditoria:** isolamento, administração global separada, eventos auditáveis, bootstrap seguro e testes negativos.
-8. **M8 — Experiência de fundação:** seleção/troca de projeto, contexto ativo e estados de acesso.
+A Fase 1 permanece dividida em oito milestones, que devem ser executados e aprovados gradualmente:
+
+1. **M1 — Identidade e autenticação.** Conta global, cadastro, login e-mail/senha, Google OIDC, verificação, recuperação, sessões e revogação.
+2. **M2 — Projetos, titularidade e comunidade.** Project privado, criador, titular, flags, estados draft/active e Community 1:1; Jira é opcional para criação/ativação.
+3. **M3 — Membership, papéis e convites.** Master/PO/Dev/Guest, papel único por projeto, convites sete dias/uso único/revogação/reenvio e grants Guest individuais.
+4. **M4 — Transferências e governança.** Transferência de titularidade para membro ativo com aceite, transferência Master, `governance_limited`, PO missing, Solo e recuperação excepcional conforme D-08.
+5. **M5 — Times e permissões.** Team diretamente no Project, memberships múltiplas, política Guest e autorização por recurso.
+6. **M6 — Ciclo de vida do projeto.** Arquivamento, exclusão lógica e restauração, sem purga automática.
+7. **M7 — Segurança, isolamento e auditoria.** Prova de isolamento por Project, controles de segurança, auditoria, bootstrap e testes negativos.
+8. **M8 — Seleção e troca de projetos no frontend.** Contexto ativo, lista autorizada, troca segura e estados de acesso.
+
+A especificação completa de objetivo, dependências, escopo funcional/técnico, entidades, endpoints, interfaces, testes, aceite, bloqueios e evidências está em [`milestones-fase-1-v1.2.md`](milestones-fase-1-v1.2.md).
 
 ## 5. Gate de saída da Fase 1
 
 - Todas as contas e memberships têm invariantes demonstradas por testes.
 - Não existe acesso cruzado entre projetos por ID, cache, anexos ou endpoints.
 - Transferências são atômicas, auditadas e respeitam aceite/elegibilidade definidos.
-- As flags independentes respeitam as cardinalidades aprovadas: ausência de Master obrigatório após ativação aplica `governance_limited`; ausência de Master opcional é permitida; criação com PO obrigatório segue DEC-039. A perda/inatividade de PO depois da ativação depende do fechamento de D-03.
+- As flags independentes respeitam as cardinalidades aprovadas: ausência de Master obrigatório aplica `governance_limited`; ausência de Master opcional é permitida; PO opcional admite zero ou um; criação com PO obrigatório segue DEC-039; ausência de PO após ativação gera estado próprio (D-03).
 - Modo Solo não amplia privilégios silenciosamente e registra dispensa de revisão independente.
 - Guest só acessa ações concedidas explicitamente.
 - Comunidade é criada exatamente uma vez por projeto.
@@ -77,4 +81,4 @@ As dependências indicam ordem lógica; não exigem que toda fase anterior estej
 
 ## 6. Próximas decisões a fechar
 
-Use o registro [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md) como fonte única para pendências. Para a Fase 1, os gates principais são D-01, D-02, D-03, D-05 a D-08, D-15, D-16 e D-17, conforme os recursos que serão habilitados. D-04 foi resolvido por DEC-039. Não usar decisões posteriores como desculpa para adiar a especificação do que já está aprovado.
+O registro [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md) é a fonte única de pendências. As decisões de produto D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 estão aprovadas e devem ser tratadas como requisitos, não gates em aberto. Antes de implementar a recuperação excepcional de Master, propor e aprovar os parâmetros D-08 (inatividade, espera e verificação reforçada). Outras decisões D-09 a D-14 pertencem aos recursos/fases indicados no registro, sem reabrir o que já foi aprovado.

@@ -10,22 +10,16 @@ Implementar a fundação global de identidade, projetos privados, membership, go
 
 **Fora da Fase 1:** Jira funcional e workflow completo de tickets (Fase 2), homepage detalhada/cards (Fase 3), calendário/dashboards detalhados (Fases 3/7), chat completo e mensagens privadas (Fase 4/futuro), integração GitHub funcional (Fase 5), alertas avançados/automações (Fase 6), assistente (Fase 8). Contratos e fronteiras podem ser documentados, mas não implementar recursos vazios ou antecipados.
 
-## 2. Gatilhos de decisão antes de implementar
+## 2. Decisões aprovadas e pendência operacional
 
-| Gate | Questão | Afeta diretamente |
+As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 foram aprovadas e são requisitos deste backlog. Não devem reaparecer como gates de produto em aberto.
+
+| Gate remanescente | Questão | Afeta diretamente |
 |---|---|---|
-| G-01 / D-01 | Aceite explícito na transferência de titularidade | F1-OWN-02 |
-| G-02 / D-02 | Membership ativa prévia do novo titular | F1-OWN-02 |
-| G-03 / D-03 | Política de ausência/inatividade de PO obrigatório após ativação | F1-GOV-03 |
-| G-04 / D-05 | Ações/grants mínimos permitidos pelo Modo Solo | F1-GOV-02 |
-| G-05 / D-06 | Matriz fina de Guest | F1-MEM-03, F1-AUTHZ-01 |
-| G-06 / D-07 | Retenção, exclusão definitiva e janela de restauração | F1-LIFE-01 |
-| G-07 / D-08 | Inatividade prolongada/recuperação de Master | F1-GOV-01/03 |
-| G-08 / D-15 | Máximo de POs quando `require_po=false` | F1-MEM-02 |
-| G-09 / D-16 | Expiração, revogação, reenvio e rate limit de convites; recuperação/verificação | F1-AUTH-01/03, F1-MEM-03 |
-| G-10 / D-17 | Momento em que o vínculo 1:1 com Jira se torna obrigatório | F1-PROJ-01/02 e gate de ativação; integração funcional permanece na Fase 2 |
+| G-01 / D-08 | Parâmetros de inatividade, período de espera e verificação reforçada para recuperação excepcional de Master | F1-OWN-01 / F1-GOV-01; bloquear somente a exposição desse fluxo excepcional até aprovação |
+| G-02 | Detalhamento técnico dos eventos/ações que dependem de decisão do PO e dos grants por recurso de Guest | F1-GOV-03 / F1-MEM-03; deve respeitar as políticas já aprovadas, sem reabrir D-03/D-06 |
 
-Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto quando houver impacto de fundação a antecipar por decisão explícita. D-17 precisa ser resolvida na definição da criação/ativação do projeto, embora o workflow Jira funcional permaneça na Fase 2.
+Outros itens D-09 a D-14 permanecem associados aos recursos/fases descritos no registro de decisões. O vínculo Jira não é obrigatório para criar/ativar o projeto: ticket management depende de binding válido, conforme D-17; integração funcional completa permanece na Fase 2.
 
 ## 3. Itens do backlog
 
@@ -33,7 +27,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** permitir cadastro aberto de conta global com endereço de e-mail e senha.
 
-**Dependências:** política de verificação, recuperação e antiabuso (D-16); decisão de política de senha/sessão na especificação técnica.
+**Dependências:** política D-16 aprovada (verificação de e-mail, recuperação e antiabuso); parâmetros técnicos de senha/sessão na especificação de identidade.
 
 **Critérios de aceite:**
 - Uma conta global pode existir sem pertencer a qualquer projeto.
@@ -64,7 +58,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** definir ciclo de vida de sessão e recuperação de acesso.
 
-**Dependências:** F1-AUTH-01/02; D-16; provedor de e-mail.
+**Dependências:** F1-AUTH-01/02; requisitos D-16 aprovados; provedor de e-mail e parâmetros operacionais definidos na especificação técnica.
 
 **Critérios de aceite:**
 - Login por senha/Google cria sessão com expiração definida.
@@ -87,7 +81,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 - Não há associação implícita por domínio de e-mail, organização de trabalho ou outro projeto.
 - Modelo alvo não exige entidade Organização empresarial.
 - O modelo preserva referências `created_by` e titular atual como conceitos diferentes.
-- A regra aprovada estabelece vínculo final 1:1 com um projeto Jira. O momento em que esse vínculo se torna obrigatório não está fechado (D-17); não implementar por suposição a ausência de Jira em projeto ativo nem antecipar a integração funcional da Fase 2.
+- Jira é opcional para criação e ativação. O gerenciamento de tickets só é habilitado após binding válido 1:1 com um projeto Jira; a integração funcional completa permanece na Fase 2 (D-17).
 
 **Testes:** projeto isolado, conta com múltiplos projetos, conta sem projetos, acesso com ID de outro projeto, tentativas de consulta cruzada.
 
@@ -145,7 +139,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** aplicar papéis e invariantes aprovados.
 
-**Dependências:** F1-PROJ-02; decisão D-15.
+**Dependências:** F1-PROJ-02; cardinalidade aprovada em D-15.
 
 **Critérios de aceite:**
 - Apenas Master, PO, Dev e Guest são papéis de projeto.
@@ -164,14 +158,14 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** permitir que Master convide pessoas para projeto privado e atribua Guest com grants limitados.
 
-**Dependências:** F1-MEM-01/02; D-06/D-16.
+**Dependências:** F1-MEM-01/02; políticas Guest D-06 e convite/autenticação D-16 aprovadas.
 
 **Critérios de aceite:**
 - Convite tem escopo de projeto, destinatário/conta, papel proposto, status e validade conforme política aprovada.
 - Somente Master administra convites após criação; criador pode configurar grants iniciais.
 - Convite é vinculado à conta correta e não pode ser aceito por terceiro.
 - Quando um convite de papel PO é usado para completar um projeto em rascunho, a ativação só ocorre depois do aceite e da atribuição efetiva do papel PO; aceite sem atribuição não satisfaz `require_po`.
-- Essa condição implementa DEC-039 e não define expiração, revogação, reenvio, uso único ou rate limit, que permanecem em D-16.
+- Convite dura sete dias, usa token de uso único, admite revogação; reenvio invalida token anterior e gera novo; há rate limiting. Membership só ativa após aceite válido e verificação de e-mail (D-16).
 - Guest recebe somente permissões explícitas; não herda privilégio de Master/PO/Dev.
 - Alterar/revogar grants é auditado.
 - A matriz cobre no mínimo tarefas/tickets, canais, arquivos/anexos, documentação e auditoria.
@@ -198,7 +192,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** transferir `ownership_holder_id` por processo formal separado do Master.
 
-**Dependências:** F1-PROJ-02; D-01/D-02.
+**Dependências:** F1-PROJ-02; regras D-01/D-02 aprovadas.
 
 **Critérios de aceite:**
 - O titular atual inicia a transferência e não pode sair enquanto continuar titular.
@@ -206,7 +200,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 - Operação registra oferta/aceite e é auditada.
 - Titular anterior perde poderes especiais após efetivação.
 - Novo titular não vira Master automaticamente.
-- Se novo titular não é membro (somente se a regra permitir), não recebe conteúdo automaticamente.
+- O destinatário já deve ser membro ativo antes da transferência e deve aceitar formalmente a oferta; destinatário não membro é recusado.
 - Transferência não altera criador original nem papel Master.
 
 **Testes:** aceitação, rejeição, oferta expirada, titular tentando sair antes da transferência, concorrência, separação de titularidade/Master.
@@ -231,7 +225,7 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** operar um projeto com uma única pessoa sem fingir revisão independente.
 
-**Dependências:** membership, papéis, workflow interno mínimo e D-05.
+**Dependências:** membership, papéis e workflow interno mínimo; regra D-05 aprovada.
 
 **Critérios de aceite:**
 - Modo Solo é metadado/política, não papel.
@@ -242,24 +236,23 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 - Quando a única pessoa é o criador como PO sem Master ativo, o papel formal permanece PO; não há conversão automática para Dev.
 - Modo Solo não concede a matriz completa de permissões Dev/Master nem grants administrativos gerais.
 - A dispensa de revisão é registrada como exceção auditada, nunca como revisão independente.
-- A lista exata de ações/grants mínimos permanece pendente em D-05; permissões normais de PO, Dev e Master não são alteradas.
+- Modo Solo não concede grants nem permissões adicionais; a pessoa mantém exatamente as permissões do papel formal.
 
 **Testes:** projeto com uma pessoa e papel PO; dispensa; segundo membro; Master/PO obrigatórios incompatíveis; papel PO preservado; ausência de elevação de permissões; logs/auditoria.
 
 ### F1-GOV-03 — Política para ausência de PO obrigatório
 
-**Objetivo:** implementar a política que será decidida em D-03 para PO obrigatório que fique inativo, seja removido ou perca acesso depois da ativação.
+**Objetivo:** aplicar a política aprovada D-03 quando projeto com PO obrigatório ficar sem PO após a ativação.
 
-**Dependências:** F1-PROJ-02 e D-03. D-04 está resolvido por DEC-039 e não é dependência aberta deste item.
+**Dependências:** F1-PROJ-02; política D-03 aprovada. A regra de criação inicial está consolidada em DEC-039.
 
 **Critérios de aceite:**
 - Estado e operações afetadas são explicitamente definidos.
-- Não copiar `governance_limited` por analogia sem decisão.
 - Esta tarefa trata somente de PO que fique inativo, seja removido ou perca acesso depois de o projeto estar ativo.
-- A condição pós-ativação e a respectiva remediação continuam pendentes em D-03.
-- Não copiar `governance_limited` por analogia sem decisão.
+- Registrar estado específico de PO ausente; trabalho já autorizado pode continuar; operações que dependem de decisão do PO ficam bloqueadas.
+- Não reutilizar `governance_limited`, que representa ausência de Master obrigatório.
 - A criação inicial não permite Master=PO e já segue os cenários aprovados em DEC-039.
-- Remediação (substituir PO, suspender ações, alterar estado etc.) segue decisão explícita que será fechada em D-03.
+- O contrato técnico deve listar operações dependentes de PO e o mecanismo de regularização; não reutilizar `governance_limited`.
 
 **Testes:** PO inativo/removido após ativação, conta bloqueada, substituição, disputa concorrente e auditoria. Os cenários de criação sem PO distinto são cobertos por F1-PROJ-02/03, não por este gate D-03.
 
@@ -328,12 +321,12 @@ Outros itens pendentes (D-09 a D-14) são gates para fases posteriores, exceto q
 
 **Objetivo:** suportar ciclo de vida sob controle do titular atual.
 
-**Dependências:** titularidade; D-07; backup/retention.
+**Dependências:** titularidade e política D-07 aprovada; política de retenção definitiva/exportação permanece futura.
 
 **Critérios de aceite:**
 - Somente titular atual executa arquivar/excluir/restaurar.
 - Arquivado deixa de aparecer na lista ativa e permanece consultável conforme política.
-- Exclusão e restauração obedecem prazos, estados e condições aprovados.
+- Exclusão é lógica e restaurável; não há purga automática na Fase 1; exclusão definitiva/retenção completa/exportação serão políticas posteriores.
 - Dados externos no Jira/GitHub não são apagados automaticamente sem política e autorização específicas.
 - Todas as operações geram auditoria.
 
@@ -411,9 +404,9 @@ A baseline atual usa `Organization` como tenant e modelos de `Project`/`Communit
 ## 6. Gate de aprovação antes do desenvolvimento
 
 1. O mantenedor aprova a documentação V1.2 e o backlog.
-2. Decisões D-01 a D-08, D-15, D-16 e D-17 são fechadas para os itens que serão implementados.
+2. As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já estão aprovadas e devem ser respeitadas; parâmetros D-08 devem ser fechados antes do fluxo excepcional de recuperação.
 3. O desenho técnico detalha modelos, integridade, migrations, autorização e plano de migração a partir da baseline `Organization`/tenant atual.
-4. O threat model e a estratégia de isolamento por projeto são aprovados.
+4. O mantenedor revisa e aprova o threat model e a estratégia final de isolamento por projeto; recomendações técnicas como RLS permanecem propostas até decisão explícita.
 5. Critérios de aceite e plano de teste por item são revisados.
 
 Até esses gates e a autorização explícita de início, a Fase 1 permanece não iniciada.
