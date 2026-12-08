@@ -1,187 +1,213 @@
 # Relatório de execução — Pré-Fase 1 Vulpeswork V1.2
 
 - **Data:** 08/12/2026.
-- **Entrada:** `Vulpes_Work.zip` e `Prompt_Pre_Fase_1_Consolidacao_Vulpeswork(1).md`.
-- **Natureza:** consolidação documental e conceitual; não inicia a Fase 1.
-- **Resultado:** documentação V1.2 preparada para revisão e aprovação do mantenedor, com decisões pendentes identificadas.
+- **Entrada:** `Vulpes_Work(1).zip` e texto de execução Pré-Fase 1 fornecido pelo mantenedor.
+- **Branch de trabalho:** `chore/pre-phase-1-cleanup`.
+- **Base local usada:** referência `origin/main` armazenada no ZIP (`35db070`); refs remotas não puderam ser atualizadas por falha de DNS.
+- **Escopo:** saneamento de arquivos, configuração local, documentação V1.2, especificação futura e validações preparatórias.
+- **Resultado:** pacote local organizado e documentado para revisão humana; **não apto ainda para iniciar M1/Fase 1**, pelas pendências de validação e aprovação indicadas neste relatório.
 
 ## 1. Resumo executivo
 
-O repositório recebido foi inspecionado antes das alterações. A fonte normativa do produto foi atualizada para V1.2, preservando os requisitos anteriores que não foram substituídos pelas decisões mais recentes. Foram criados o modelo de domínio-alvo, a matriz de permissões, os fluxos de governança, as fronteiras de integração, o registro único de decisões, o roadmap e o backlog detalhado da Fase 1.
+A Pré-Fase 1 foi executada dentro dos limites autorizados. O repositório foi inspecionado antes de alterações; o histórico Git foi preservado; foi criada uma branch específica; a configuração real do Analytics foi retirada do índice sem apagar a cópia local; `AGENTS.md` foi criado e excluído somente por `.git/info/exclude`; os diretórios históricos `docs/fase-0/` e `docs/archive/` permaneceram na máquina e foram ignorados; os oito serviços Compose foram mantidos.
 
-O README e os índices foram atualizados. A arquitetura técnica atual pós-Fase 0 foi descrita separadamente do domínio-alvo, e as divergências entre o código existente e o produto aprovado foram registradas sem alterar o runtime. Os registros locais ignorados de `docs/fase-0/` foram preservados e receberam notas de proveniência/supersessão quando necessário. `docs/archive/` foi preservado.
+A documentação ativa V1.2 foi consolidada com as decisões já aprovadas. Foi criada a especificação técnica de Fase 1, o threat model e a descrição dos oito milestones, sem implementar os recursos descritos. O inventário contém 257 caminhos classificados: 249 a versionar, 2 artefatos locais e 6 arquivos históricos a arquivar localmente. Nenhum arquivo foi classificado para remoção nesta rodada.
 
-## 2. Estado Git inicial e final
+As validações sem dependências externas passaram: `uv lock --check` para API e Analytics, compilação sintática Python, JSON, parsing YAML e `git diff --check`. Não foi possível instalar dependências ou executar testes/builds completos por indisponibilidade DNS/cache; Docker e Gitleaks não estão instalados neste ambiente. Portanto, a documentação e o saneamento avançaram, mas a prontidão de execução ainda precisa ser confirmada no ambiente do mantenedor/CI.
 
-| Item | Estado inicial | Estado final |
-|---|---|---|
-| Branch | `chore/phase-0-restructure` | `chore/phase-0-restructure` |
-| HEAD | `708d09e47b983f70176e1d86a935897f10f0c95a` | Inalterado |
-| Upstream local | `origin/chore/phase-0-restructure` | Inalterado |
-| Diferença local HEAD/upstream | 0 à frente / 0 atrás | 0 à frente / 0 atrás, conforme refs armazenadas no ZIP |
-| Working tree | Limpa; sem staged, unstaged ou untracked não ignorados | Alterações documentais rastreadas e novos documentos não staged; nenhum arquivo funcional alterado |
-| `.git/` | Presente | Preservado |
-| Commits locais | Nenhum novo | Nenhum criado |
-| Push/publicação | Não executado | Não executado |
+## 2. Estado Git, preservação e publicação
 
-Remoto configurado no ZIP: `https://github.com/C1dneve/Vulpes_Work`. A consulta `git ls-remote` falhou por indisponibilidade de resolução DNS no ambiente. Portanto, o alinhamento 0/0 é somente com a referência upstream local armazenada no ZIP, não é uma verificação independente do estado atual do GitHub.
+### 2.1 Estado inicial encontrado no ZIP
 
-O mantenedor informou que as alterações anteriores já estavam enviadas ao GitHub e que a estabilização/GitHub Actions foi aprovada. Esta confirmação foi preservada como informação do mantenedor, sem inventar SHA, número de workflow ou log remoto.
+| Item | Valor observado |
+|---|---|
+| Branch | `chore/phase-0-restructure` |
+| HEAD inicial | `2510283e0acd4bfe606614cb6083f42460e20638` (`docs(pre-phase-1): consolidate corrective governance decisions`) |
+| `origin/chore/phase-0-restructure` empacotada | `708d09e...` |
+| `origin/main` empacotada | `35db070...` |
+| `main` local empacotada | `9ee3963...` |
+| Arquivos rastreados no snapshot inicial | 246 |
+| Working tree inicial | limpa |
 
-## 3. Documentos criados
+Os hashes descritos no texto de execução fornecido eram apenas referências esperadas e foram substituídos pelos valores efetivamente observados no ZIP.
 
-- `docs/README.md` — índice documental.
-- `docs/architecture/modelo-dominio-alvo-v1.2.md` — entidades conceituais, cardinalidades, fronteiras e estados do domínio.
-- `docs/architecture/matriz-permissoes-v1.2.md` — permissões por papel, recurso, titularidade, Guest e exceções de governança.
-- `docs/architecture/fluxos-governanca-v1.2.md` — criação, transferência Master, transferência de titularidade, ausência de Master, Modo Solo e ciclo de vida.
-- `docs/architecture/integracoes-e-fronteiras-v1.2.md` — fontes de verdade, Jira, GitHub, autenticação, comunicação, arquivos e recomendações técnicas.
-- `docs/decisions/registro-decisoes-produto-v1.2.md` — registro único de decisões aprovadas, propostas, pendentes e substituídas.
-- `docs/roadmap/fases-e-marcos-v1.2.md` — fases 0 a 8, dependências e milestones.
-- `docs/roadmap/backlog-fase-1-v1.2.md` — backlog detalhado, dependências, critérios de aceite, testes esperados e gates da Fase 1.
-- `docs/EXECUCAO_PRE_FASE_1_V1.2.md` — este relatório.
+### 2.2 Reconciliação não destrutiva
 
-## 4. Documentos rastreados atualizados
+1. Criada a referência local de segurança `backup/pre-phase-1-before-cleanup-20261208`, apontando para o HEAD inicial da branch anterior.
+2. Criada a branch `chore/pre-phase-1-cleanup` a partir da referência empacotada `origin/main` (`35db070`).
+3. Integrada a branch `chore/phase-0-restructure` com merge local `--no-ff`, sem conflitos.
+4. Commit de integração: `55cbb73` — `Merge branch 'chore/phase-0-restructure' into chore/pre-phase-1-cleanup`.
+5. A branch `chore/phase-0-restructure`, a `main` local e os commits existentes foram preservados.
 
-- `README.md` — status, arquitetura, links normativos e alertas sobre divergência as-is/alvo.
-- `docs/DOCUMENTO_GERAL.md` — promovido de V1.1 para V1.2; sumário, produto, isolamento, titularidade, papéis, permissões, governança, roadmap, decisões aprovadas/abertas e glossário revisados.
-- `docs/architecture/to-be.md` — atualizado para descrever somente a baseline técnica efetivamente observada no ZIP; inclui divergências para o domínio-alvo.
-- `docs/development/analytics-migration-reference.md` — referência à fonte normativa atualizada para V1.2.
-- `docs/development/local-setup.md` — comandos e limites de validação descritos sem alegar testes executados nesta tarefa.
-- `docs/operations/docker-compose.md` — nota de proveniência sobre a confirmação posterior de estabilização pelo mantenedor.
+Foi tentado `git fetch origin`; a operação falhou porque o ambiente não conseguiu resolver `github.com`. Assim, `origin/*` são referências empacotadas e potencialmente desatualizadas. A branch estava `ahead 4` de `origin/main` imediatamente após a integração local, conforme essas referências armazenadas. Isso não confirma a situação atual do GitHub.
 
-## 5. Registros locais históricos preservados
+**Publicação:** não houve push, Pull Request, merge na `main` nem reescrita de histórico. O histórico do arquivo `apps/analytics-legacy/config.json` permanece em commits anteriores; esta preparação não realizou expurgo nem reescrita desses commits. Antes de qualquer publicação, o mantenedor deve decidir se os mapeamentos históricos de usuários/organização exigem tratamento adicional no histórico remoto.
 
-Os caminhos abaixo continuam ignorados por `.gitignore`, de acordo com a política preexistente, mas permanecem incluídos no ZIP de entrega:
+## 3. Saneamento de arquivos e configurações locais
 
-- `docs/fase-0/13-backlog-fase-1.md` — identificado como backlog histórico preliminar, substituído pelo backlog normativo V1.2.
-- `docs/fase-0/21-estabilizacao-pre-fase-1.md` — preservado como relatório do snapshot histórico; adicionada nota posterior com a confirmação do mantenedor de que a estabilização e o GitHub Actions passaram.
-- `docs/fase-0/22-atualizacao-documentacao-e-decisoes-permissoes.md` — identificado como registro histórico supersedido pela V1.2.
-- `docs/archive/` — preservado, sem remoção.
+### 3.1 Classificação e inventário
 
-Nenhum arquivo foi movido ou removido. `.gitignore` não precisou ser alterado: os novos documentos normativos estão em caminhos versionáveis e as exclusões locais, segredos, logs, ambientes, builds e dependências foram mantidos.
+O documento [`operations/inventario-arquivos-pre-fase-1-v1.2.md`](operations/inventario-arquivos-pre-fase-1-v1.2.md) registra caminho, finalidade, situação observada, classificação, justificativa e impacto para 257 arquivos/caminhos:
 
-## 6. Divergências relevantes identificadas
+| Classificação | Quantidade |
+|---|---:|
+| VERSIONAR | 249 |
+| LOCAL | 2 |
+| ARQUIVAR LOCALMENTE | 6 |
+| REMOVER | 0 |
 
-A implementação atual ainda reflete uma baseline anterior ao domínio V1.2. Em particular:
+Nenhum fonte funcional, teste, migration, lockfile, Dockerfile, workflow ou documento normativo ativo foi removido. Não foi feita limpeza indiscriminada por extensão ou nome.
 
-1. O runtime atual usa `Organization`/`tenant_id` como raiz de tenancy; o domínio-alvo torna o Projeto a fronteira de isolamento e não exige Organização empresarial.
-2. A baseline atual usa `OrganizationMembership`, `CommunityMembership` e `RoleBinding` com papéis/escopos diferentes; o alvo requer membership e papéis Master, PO, Dev e Guest por projeto.
-3. O modelo atual de Projeto não representa explicitamente `created_by`, titularidade atual, `require_master` e `require_po` conforme a V1.2.
-4. A relação física atual entre Projeto e Comunidade não demonstra a cardinalidade 1:1 exigida conceitualmente.
-5. A spike `spikes/rls/` permanece isolada; não há evidência suficiente para declarar RLS integrado ao runtime.
+### 3.2 Documentos históricos e AGENTS.md
 
-Essas divergências foram registradas em `docs/architecture/to-be.md` e refletidas no backlog Fase 1 como trabalho futuro. Não foi tentada uma adaptação por renomeação superficial de entidades; a migração de dados e invariantes deve ser especificada antes da implementação.
+- `docs/fase-0/`: preservado localmente; 5 arquivos; ignorado pelo `.gitignore`.
+- `docs/archive/`: preservado localmente; 1 arquivo; ignorado pelo `.gitignore`.
+- `AGENTS.md`: criado na raiz (9.531 bytes na verificação); contém identidade do produto, arquitetura, estrutura, módulos, comandos, documentação normativa, decisões aprovadas, regras de segurança e limites de escopo.
+- `AGENTS.md` foi adicionado a `.git/info/exclude`, não ao `.gitignore` compartilhado. `git check-ignore -v AGENTS.md` confirmou a regra local.
 
-## 7. Diagramas e validações documentais
+### 3.3 Analytics: configuração real e template
 
-Foram incluídos 12 blocos Mermaid distribuídos nos documentos de modelo, fluxos, integração, backlog e roadmap, cobrindo os temas obrigatórios do prompt: conta e isolamento, Projeto/Comunidade/Times, criador/titular/Master, criação, transferências, ausência de Master, Solo, atribuição/revisão, Jira e dependências de fases.
+- `apps/analytics-legacy/config.json` continua fisicamente presente na cópia local e foi removido do índice Git com `git rm --cached`.
+- `.gitignore` agora ignora `apps/analytics-legacy/config.json`.
+- Criado `apps/analytics-legacy/config.example.json` com a mesma estrutura superior e tipos/configurações neutras; o `dev_mapping` real foi substituído por objeto vazio e valores particulares não foram copiados.
+- `compose.yaml` monta a configuração local como somente leitura e com `create_host_path: false`; foi removido o bind mount redundante de `.env`, que já é disponibilizado pelo `env_file` do Compose.
+- `settings.py` já trata `FileNotFoundError` com defaults e aviso claro de ausência de configuração; não foi necessário alterar código funcional.
+- JSON real e template passaram na validação sintática. A comparação confirmou as mesmas chaves de topo; o mapeamento real de oito usuários não foi transportado ao exemplo.
 
-Validações executadas nesta tarefa:
+Atenção: o conteúdo antigo de `config.json` continua no histórico preservado. A retirada do arquivo do índice evita nova publicação na árvore da branch, mas não remove o blob dos commits anteriores.
 
-- Inspeção do conteúdo e da estrutura do ZIP, incluindo `.git/`.
-- Inspeção de branch, HEAD, upstream, status inicial/final e diff.
-- Conferência de que novos documentos normativos não são ignorados pelo Git.
-- Verificação de links Markdown relativos e âncoras locais nos 22 arquivos Markdown presentes na cópia, incluindo os registros locais ignorados: nenhum destino/âncora quebrado encontrado.
-- Verificação de cercas de código Markdown: sem cercas desbalanceadas.
-- `git diff --check`: aprovado após correção de whitespace nos arquivos rastreados alterados.
-- Verificação de whitespace nos novos documentos normativos: sem espaços finais.
-- Inspeção manual dos diagramas Mermaid e das distinções entre decisão aprovada, proposta e pendência.
+### 3.4 Ignore de build e Compose
 
-Validações não executadas nesta tarefa:
+- `.dockerignore`: agora exclui `AGENTS.md`, configuração real do Analytics e `docs/archive/`, mantendo também as exclusões anteriores de `.env`, ambientes virtuais, caches, `node_modules`, builds, logs e `docs/fase-0/`.
+- `.gitignore`: adicionada regra da configuração real do Analytics; regras históricas existentes preservadas.
+- `compose.yaml`: oito serviços mantidos (`app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup`, `web`); healthchecks, redes, dependências, portas e volumes declarados não foram removidos.
+- Não foi executado `docker system prune` nem removido qualquer volume.
 
-- Testes unitários/integração das aplicações, builds do frontend, lint/typecheck, Docker/Compose, migrations, Gitleaks ou chamadas de integração externa.
-- Consulta verificável ao GitHub remoto, devido à falha de DNS.
+Os quatro nomes de volumes referenciados no Compose são `vulpes_work_db`, `vulpes_work_uploads`, `clamav_db` e `vulpes_work_backups`. Como Docker CLI/daemon não estavam disponíveis, não foi possível inspecionar ownership/runtime nem confirmar a existência dos volumes. Nenhum foi apagado.
 
-Como não houve alteração em código funcional, executar novamente testes de aplicação não foi considerado necessário nesta preparação documental. A informação de CI aprovado é confirmação posterior do mantenedor, não execução independente nesta sessão.
+## 4. Documentação normativa consolidada
 
-## 8. Decisões ainda abertas e gates ao final da primeira execução
+Foram revisados/atualizados:
 
-A lista abaixo registra o estado ao final da primeira execução da Pré-Fase 1, antes da rodada corretiva pós-revisão. As decisões pendentes então estavam centralizadas em D-01 a D-17 no registro V1.2. O status atualizado após a rodada corretiva está registrado na seção 11; D-04 foi resolvido por decisão posterior do mantenedor.
+- `docs/DOCUMENTO_GERAL.md`;
+- `docs/decisions/registro-decisoes-produto-v1.2.md`;
+- `docs/architecture/modelo-dominio-alvo-v1.2.md`;
+- `docs/architecture/matriz-permissoes-v1.2.md`;
+- `docs/architecture/fluxos-governanca-v1.2.md`;
+- `docs/architecture/integracoes-e-fronteiras-v1.2.md`;
+- `docs/roadmap/backlog-fase-1-v1.2.md`;
+- `docs/roadmap/fases-e-marcos-v1.2.md`;
+- `docs/README.md` e `README.md`.
 
-- D-01/D-02: aceite explícito e membership ativa prévia na transferência de titularidade.
-- D-03/D-04: no snapshot da primeira execução, comportamento de PO obrigatório ausente/inativo e criação com `require_po=true` quando o criador está sozinho; D-04 foi posteriormente resolvido nesta rodada corretiva, permanecendo D-03 para eventos posteriores à ativação.
-- D-05: lista exata das ações/grants mínimos do Modo Solo; o papel formal PO solo já foi decidido e não será convertido em Dev.
-- D-06: permissões finas de Guest.
-- D-07: retenção, exclusão definitiva, janela de restauração e exportação.
-- D-08: inatividade prolongada/indisponibilidade e recuperação de Master.
-- D-15: cardinalidade máxima de PO quando `require_po=false`.
-- D-16: política detalhada de convites, verificação/recuperação, expiração, revogação, reenvio, uso único e rate limits.
-- D-17 (pendência complementar identificada nesta revisão): momento em que o vínculo final 1:1 com Jira se torna obrigatório, pois o vínculo é aprovado, mas a criação/ativação do projeto antecede a fase de workflow Jira. Esta questão não estava enumerada na lista original do prompt, mas decorre da dependência entre a criação de projeto da Fase 1 e o workflow Jira da Fase 2.
+A consolidação registra como aprovadas, sem reabrir decisões:
 
-D-09 a D-14 permanecem vinculadas às fases posteriores ou à disponibilização dos recursos correspondentes, conforme o registro de decisões. D-10 deve ser fechado antes de e-mail e uploads entrarem em produção.
+- D-01/D-02: destinatário da titularidade já é membro ativo e precisa aceitar formalmente;
+- D-03: ausência de PO obrigatório depois da ativação tem estado próprio; trabalho já autorizado continua; ações dependentes de PO são bloqueadas, sem confundir com `governance_limited`;
+- D-05: Modo Solo não concede permissões adicionais nem altera o papel formal;
+- D-06: Guest com permissões individuais e deny-by-default, conforme matriz aprovada;
+- D-07: arquivamento, exclusão lógica e restauração na Fase 1; sem purga automática;
+- D-08: política de recuperação excepcional de Master aprovada, com parâmetros de inatividade/espera/verificação ainda pendentes;
+- D-15: PO zero ou um quando opcional; exatamente um quando obrigatório e governança válida;
+- D-16: convite válido por sete dias, token de uso único, revogação, reenvio com novo token, rate limiting, aceite e verificação de e-mail; recuperação de conta e login por e-mail/senha e Google;
+- D-17: projeto pode ser criado/ativado sem Jira; gestão de tickets exige associação válida.
 
-Recomendações técnicas, como exigir aceite explícito e membership ativa para nova titularidade, foram marcadas como propostas; não foram apresentadas como decisões já aprovadas.
+O domínio-alvo documenta `Project` como fronteira primária, `Community` 1:1 com `Project` e `Team` pertencente diretamente ao projeto. A baseline ORM atual ainda usa `Organization`/tenant; essa migração está documentada, não implementada.
 
-## 9. Declaração explícita de escopo
+## 5. Especificação técnica, threat model e milestones
 
-**Não houve alteração de código funcional, modelos ORM, migrations de negócio, tabelas/colunas/constraints/índices, APIs, regras executáveis de autorização, telas React, dependências ou comportamento de runtime.** Não foram criados módulos ou endpoints vazios. Não houve movimentação estrutural de código.
+Foram criados:
 
-As alterações desta execução são documentais e conceituais, dentro das categorias A e B autorizadas no prompt.
+- [`architecture/especificacao-tecnica-fase-1-v1.2.md`](architecture/especificacao-tecnica-fase-1-v1.2.md) — arquitetura Modular Monolith/MVC adaptado/feature-oriented, módulos e contratos, entidades, cardinalidades, constraints, identidade/autenticação, autorização, isolamento, armazenamento/cache/jobs, APIs conceituais, migrações e estratégia de transição da baseline `Organization` para `Project`, critérios de aceite e testes.
+- [`architecture/threat-model-fase-1-v1.2.md`](architecture/threat-model-fase-1-v1.2.md) — 22 ameaças com cenário, impacto, probabilidade, mitigação e teste de validação.
+- [`roadmap/milestones-fase-1-v1.2.md`](roadmap/milestones-fase-1-v1.2.md) — oito milestones detalhados: M1 identidade/autenticação; M2 projetos/titularidade/comunidade; M3 memberships/papéis/convites; M4 transferências/governança; M5 times/permissões; M6 ciclo de vida; M7 segurança/isolamento/auditoria; M8 seleção/troca no frontend.
 
-## 10. Gate para a Fase 1
+A especificação alerta para o risco técnico da migration atual `0001_phase1_initial.py`, que importa dinamicamente o registry ORM e chama `Base.metadata.create_all()`. Antes de trocar os models na Fase 1, será necessário congelar a definição do schema legado e provar equivalência, mantendo IDs/relações Alembic. Não foi modificada nenhuma migration.
 
-**Estado: Fase 1 não iniciada.**
+A alternativa híbrida de autorização de aplicação + RLS + FKs compostas é uma **recomendação técnica para ADR**, não uma decisão de produto aprovada nem prova de proteção ativa. A spike `spikes/rls/` continua isolada; a estratégia final exige aprovação do mantenedor e teste de integração no runtime.
 
-A documentação V1.2 está preparada para revisão e aprovação do mantenedor. Isso **não significa que a Fase 1 foi iniciada ou que todos os gates de implementação estão resolvidos**.
+## 6. Dependências, CI e infraestrutura
 
-Próximo gate: aprovar o pacote normativo V1.2 e fechar as decisões D-01 a D-08 e D-15 a D-17 nos módulos que serão implementados, além de D-10 antes de disponibilizar e-mail/uploads em produção. Depois disso, a Fase 1 poderá ser especificada tecnicamente com base no backlog, incluindo plano seguro de migração da tenancy atual para isolamento por projeto.
+- Analytics: `pyproject.toml` + `uv.lock` próprios.
+- API/worker: `pyproject.toml` + `uv.lock` próprios.
+- Web: `package.json` + `package-lock.json`.
+- Não foi recriado `requirements.txt` nem criado lockfile artificial centralizado.
+- O workflow `.github/workflows/ci.yml` foi inspecionado; contempla Analytics (Ruff, mypy, pytest/cobertura, pip-audit), API/worker (pytest, compileall, imports e Alembic heads), Web (npm ci/build) e Gitleaks no histórico completo. O arquivo não foi alterado.
+- Dockerfiles, oito serviços Compose, configurações de healthcheck, redes e volumes declarados foram mantidos.
 
-## 11. Rodada corretiva pós-revisão
+O parsing YAML de `compose.yaml` e `.github/workflows/ci.yml` passou com PyYAML. Isso valida sintaxe YAML, não substitui `docker compose config`, builds nem teste operacional.
 
-- **Data:** 08/12/2026.
-- **Entrada:** `Vulpes_Work(3).zip` e `Prompt_Rodada_Corretiva_Pre_Fase_1_Vulpeswork(1).md`.
-- **Branch de trabalho:** `chore/phase-0-restructure` (mantida durante toda a rodada).
-- **HEAD no início:** `708d09e47b983f70176e1d86a935897f10f0c95a` (`708d09e`).
-- **Upstream local no início:** `origin/chore/phase-0-restructure`.
-- **Working tree no início:** alterações documentais rastreadas em `README.md`, `docs/DOCUMENTO_GERAL.md`, `docs/architecture/to-be.md`, `docs/development/analytics-migration-reference.md`, `docs/development/local-setup.md` e `docs/operations/docker-compose.md`; documentos V1.2 novos não rastreados em `docs/EXECUCAO_PRE_FASE_1_V1.2.md`, `docs/README.md`, `docs/architecture/`, `docs/decisions/` e `docs/roadmap/`. Nenhuma dessas alterações foi descartada.
-- **`.git/`:** presente e preservado; histórico recebido mantido.
+## 7. Resultado das validações
 
-### 11.1 Estado das referências Git
+| Comando/checagem | Componente | Resultado | Evidência/limitação |
+|---|---|---|---|
+| `git diff --check` | Git/whitespace | **PASSOU** | Sem erros de whitespace no diff final observado antes dos commits de checkpoint. |
+| `uv lock --check` | Analytics | **PASSOU** | Lockfile consistente; 76 pacotes resolvidos. |
+| `uv lock --check` | API | **PASSOU** | Lockfile consistente; 53 pacotes resolvidos. |
+| `python -m json.tool ...config.example.json` | Analytics | **PASSOU** | Template JSON válido. |
+| `python -m json.tool ...config.json` | Analytics local | **PASSOU** | Arquivo real preservado e JSON válido; não rastreado. |
+| Comparação de estrutura real/template | Analytics | **PASSOU COM EXCEÇÃO INTENCIONAL** | Mesmas chaves de topo; `dev_mapping` vazio no exemplo para não expor mapeamentos reais. |
+| `python -m compileall ...` | API e testes API | **PASSOU** | Compilação sintática sem imports/dependências de runtime. |
+| `python -m compileall ...` | Analytics e testes Analytics | **PASSOU** | Compilação sintática sem executar testes. |
+| Parsing YAML via PyYAML | Compose e CI | **PASSOU** | Os dois arquivos foram parseados; não é validação do Docker Compose. |
+| `git check-ignore -v` | AGENTS/config/histórico | **PASSOU** | AGENTS via `.git/info/exclude`; config e históricos via `.gitignore`. |
+| `git ls-files --error-unmatch apps/analytics-legacy/config.json` | Git | **PASSOU** | Código de saída 1: arquivo não está no índice após `git rm --cached`. |
+| `uv sync --frozen --all-groups` | Analytics/API | **NÃO CONCLUÍDO** | Download de dependência bloqueado por falha DNS para `files.pythonhosted.org`; API também excedeu o tempo de tentativas. |
+| `pytest`, Ruff, mypy, pip-audit e Alembic runtime | Python | **NÃO EXECUTADOS** | Dependências não puderam ser instaladas no ambiente devido à indisponibilidade de rede; `uv lock --check` e `compileall` não substituem esses testes. |
+| `npm ci --offline` | Web | **FALHOU POR CACHE AUSENTE** | Dependência `yallist@3.1.1` não está no cache local; instalação com rede não foi possível. |
+| `npm run build` | Web | **NÃO EXECUTADO** | `node_modules` não pôde ser instalado sem rede. |
+| `docker compose config/build` e testes dos serviços | Infraestrutura | **NÃO EXECUTADOS** | Docker CLI/daemon indisponíveis. |
+| Inspeção e remoção dos volumes autorizados | Docker volumes | **NÃO EXECUTADAS** | Sem Docker, não foi possível validar existência/ownership. Nenhum volume foi removido. |
+| `gitleaks detect --log-opts="--all"` | Segredos/histórico | **NÃO EXECUTADO** | Executável Gitleaks ausente no ambiente. O workflow permanece configurado; não equivale a resultado executado. |
+| `git fetch origin` | Sincronização | **FALHOU** | DNS não resolveu `github.com`; refs empacotadas podem estar desatualizadas. |
 
-A branch no início estava 0 commits à frente/atrás de seu upstream empacotado (`chore/phase-0-restructure...origin/chore/phase-0-restructure`). A comparação usando apenas as referências locais empacotadas retornou 2 commits exclusivos da branch atual e 1 exclusivo de `origin/main`; a branch local `main` estava 3 commits atrás de `origin/main`.
+As validações que não puderam ser executadas devem ser repetidas em ambiente com rede e Docker antes de considerar a prontidão operacional concluída. Não foram removidos testes, dependências ou funcionalidades para obter resultados artificiais.
 
-Foi tentado `git fetch origin`; o comando falhou com `Could not resolve host: github.com` (código de saída 128). Portanto, as referências `origin/*` usadas nesta rodada são as que vieram dentro do ZIP e podem estar desatualizadas. Não representam verificação do estado remoto atual. O upstream local foi mantido e nenhuma configuração de remote ou referência foi removida.
+## 8. Arquivos e alterações funcionais
 
-### 11.2 Correções realizadas
+Alterações de configuração/preparação:
 
-- `README.md`: corrigida a proveniência Git para distinguir working tree do ZIP, alinhamento com upstream próprio e divergência com `origin/main`; removida a afirmação de working tree limpa; regras de criação/PO atualizadas e D-04 removido da lista de gates pendentes.
-- `docs/development/analytics-migration-reference.md`: removidas afirmações contraditórias sobre a direção Streamlit → React; a manutenção temporária de Streamlit e migração gradual para React estão descritas como decisão aprovada. Permanecem em planejamento técnico apenas sequência, priorização e decomposição.
-- `docs/DOCUMENTO_GERAL.md`: documentados os dois cenários aprovados de criação com `require_po=true`; atualizados a cardinalidade de PO, o resumo de decisões e Modo Solo; D-04 removido das decisões em aberto.
-- `docs/decisions/registro-decisoes-produto-v1.2.md`: DEC-008 detalhada; DEC-039 criada; D-04 removido das pendências; PROP-002 marcada como absorvida por DEC-039; D-03 e D-05 preservados com escopos separados.
-- `docs/architecture/fluxos-governanca-v1.2.md`: diagrama de criação refeito para mostrar Master obrigatório/opcional, PO solo, criação em rascunho com Comunidade 1:1, convite/aceite/atribuição, alternativa de desativar `require_po` e ativação condicionada; Modo Solo e pós-ativação esclarecidos.
-- `docs/architecture/modelo-dominio-alvo-v1.2.md`: cardinalidades, semântica de papéis e estados de rascunho/ativo atualizados; Comunidade 1:1 também no rascunho; criação inicial removida das pendências.
-- `docs/architecture/matriz-permissoes-v1.2.md`: PO único sem Master reconhecido como válido; Modo Solo não converte PO em Dev nem concede matriz completa de Dev/Master; permissões mínimas continuam em D-05.
-- `docs/roadmap/backlog-fase-1-v1.2.md`: D-04 removido dos gates; os critérios de implementação dos cenários aprovados foram preservados/adicionados em F1-PROJ-02/03 e no uso de convites; F1-GOV-03 limitado à ausência/inatividade de PO após a ativação (D-03).
-- `docs/roadmap/fases-e-marcos-v1.2.md`: marco da Fase 1 e critérios de saída alinhados à DEC-039; D-04 retirado dos gates, mantendo D-03 e D-05 como decisões abertas distintas.
+- `.gitignore`, `.dockerignore`, `compose.yaml`;
+- desindexação de `apps/analytics-legacy/config.json`, preservando a cópia local;
+- criação de `apps/analytics-legacy/config.example.json`;
+- criação de `AGENTS.md` local e regra local de exclusão.
 
-### 11.3 Resultado das validações
+Alterações documentais:
 
-- Busca textual por afirmações que deixavam em aberto a direção Streamlit → React: nenhuma afirmação normativa contraditória remanescente nos documentos ativos.
-- Busca por D-04: não permanece em tabelas de pendências, gates ou dependências abertas; aparece apenas em contexto de histórico/resolução quando necessário.
-- DEC-008 e DEC-039 coerentes com os dois cenários de criação; PO solo não é tratado como conflito de papéis.
-- Cenário de criador como Master com `require_po=true` não ativa sem PO distinto aceito/atribuído ou desativação prévia da flag.
-- Comunidade 1:1 documentada como criada com o Projeto também no rascunho.
-- D-03 continua restrito à perda/inatividade/remoção de PO depois da ativação; D-05 continua restrito à lista exata de ações/grants mínimos do Modo Solo.
-- Links relativos, âncoras locais, cercas Markdown, diagramas Mermaid e `git diff --check` revisados; resultado registrado na entrega desta rodada.
-- Não foram executados testes de aplicação, CI remoto, Docker, migrations ou integrações externas, pois nenhuma funcionalidade/runtime foi alterada.
+- documentos normativos V1.2 listados na seção 4;
+- especificação técnica, threat model, milestones, inventário, setup local, guia Docker e README.
 
-### 11.4 Estado final, PR e escopo
+**Não houve implementação funcional da Fase 1.** Não foram alterados models ORM, migrations de negócio, tabelas, constraints, endpoints funcionais, regras executáveis de autorização, telas React, fluxos de tarefa, autenticação, memberships, convites ou seleção de projetos. A alteração operacional no Compose limita-se ao bind da configuração Analytics local e remoção do mount duplicado de `.env`.
 
-A branch permaneceu `chore/phase-0-restructure`; não houve troca para `main`, criação de branch da Fase 1, push, abertura/merge de Pull Request, merge, rebase, reset ou reescrita de histórico. Após a revisão do diff, as alterações documentais pretendidas foram registradas em commit local, sem publicação. O HEAD final, a relação final com as referências locais empacotadas e o status de saída são informados no resumo de entrega desta rodada; as referências remotas empacotadas não foram atualizadas por `fetch`.
+## 9. Situação final Git e publicação
 
-**Declaração de escopo:** esta rodada alterou somente documentação Markdown e diagramas Mermaid. Não houve alteração em código Python, TypeScript, JavaScript, CSS, HTML, testes, ORM, migrations, APIs, workflows de CI, Docker/Compose, infraestrutura, dependências, lockfiles ou comportamento de runtime. A Fase 1 não começou.
+- Branch: `chore/pre-phase-1-cleanup`.
+- Commit de integração da preparação anterior: `55cbb73`.
+- Commits temáticos desta execução:
+  - `cb4a7f1` — `chore: isolate local analytics configuration`.
+  - `4ba8489` — `docs: consolidate approved v1.2 product decisions`.
+  - `9fdc1dd` — `docs: specify phase one architecture and security milestones`.
+  - O commit de registro deste relatório é o último commit da branch; confira seu hash com `git log -1 --format=%H` após abrir o pacote, pois um commit não pode armazenar o próprio hash em seu conteúdo.
+- As branches `chore/phase-0-restructure` e `main` locais e a referência `backup/pre-phase-1-before-cleanup-20261208` foram preservadas.
+- Antes do commit deste relatório, o HEAD era `9fdc1dd`; `origin/main` é somente a referência local empacotada. Não foi possível atualizar refs por DNS.
+- Nenhum push, PR, merge na `main`, reset destrutivo ou force push foi executado.
+- Após os commits locais, a working tree fica limpa; `AGENTS.md`, `config.json` real e docs históricos permanecem apenas na cópia local ignorada.
 
-### 11.5 Decisões ainda abertas após a rodada corretiva
+Para publicação futura, primeiro atualizar refs com `git fetch origin` em ambiente conectado, comparar novamente a branch com a `main` atual, revisar os commits e confirmar se o histórico do `config.json` contém dados que demandam ação específica. Só então abrir PR pela branch preparada; nenhum comando de push foi executado nesta preparação.
 
-- D-01/D-02: aceite explícito e membership ativa prévia para transferência de titularidade.
-- D-03: o que ocorre se o PO obrigatório ficar inativo, for removido excepcionalmente ou perder acesso **depois da ativação**.
-- D-05: ações/grants mínimos exatos permitidos pelo Modo Solo; sem conversão de PO em Dev e sem matriz completa de Dev/Master.
-- D-06: permissões e perfis configuráveis de Guest.
-- D-07: retenção, exclusão definitiva, restauração e exportação.
-- D-08: inatividade prolongada/indisponibilidade e recuperação de Master.
-- D-09 a D-14: decisões para revisão pós-código, SMTP/anexos, Jira Data Center, GitHub App, mensagens privadas 1:1 e widgets/dashboards, nos marcos indicados no registro.
-- D-15: cardinalidade máxima de PO quando `require_po=false`.
-- D-16: política geral de convites, verificação/recuperação, expiração, revogação, reenvio, uso único e rate limits.
-- D-17: momento em que o vínculo 1:1 com Jira se torna obrigatório.
+## 10. Pendências e gates antes da Fase 1
 
-D-04 está resolvido por DEC-039 e não é mais gate pendente.
+1. Executar instalação/reprodução completa (`uv sync`, `npm ci`) num ambiente com acesso aos registries; rodar suites, lint, typecheck, imports, builds e migrations.
+2. Executar `docker compose config`, builds e testes dos oito serviços em ambiente com Docker; inspecionar os quatro volumes nomeados e decidir sobre descarte somente após confirmar propriedade.
+3. Executar Gitleaks sobre o histórico completo e avaliar separadamente a presença de mapeamentos particulares no blob histórico de `config.json`.
+4. Atualizar referências Git a partir do GitHub e reconciliar a branch com a `main` real; a cópia empacotada não garante sincronização atual.
+5. O mantenedor deve revisar/aprovar o pacote documental e a especificação técnica da Fase 1. Em particular, isolamento/RLS, modelo de sessão, migração do schema legado e estratégia Alembic são recomendações/decisões técnicas que exigem aprovação explícita.
+6. Fechar os parâmetros D-08 (inatividade, janela de espera e verificação reforçada) antes de implementar/expor a recuperação excepcional de Master.
+7. Nenhum marco M1–M8 pode começar sem autorização explícita do mantenedor.
+
+## 11. Parecer de prontidão
+
+**Parecer: NÃO APTO PARA INICIAR FASE 1.**
+
+A branch está preparada para revisão documental e saneamento, mas a Fase 1 não deve começar ainda. O parecer é motivado por validações incompletas (dependências, testes, frontend, Docker e Gitleaks), referências remotas não atualizadas e aprovação humana da especificação ainda pendente. Isso não significa que a execução documental tenha falhado: as alterações autorizadas foram realizadas e as limitações estão registradas com evidência.
+
+**Confirmação de escopo:** a Pré-Fase 1 encerra nesta preparação para revisão; não iniciou M1 nem qualquer implementação funcional da Fase 1.
