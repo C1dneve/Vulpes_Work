@@ -1,6 +1,6 @@
 # Desenvolvimento local
 
-> Este documento descreve os comandos canônicos. Os resultados da última estabilização pré-Fase 1 estão registrados em um relatório local, não versionado, em `docs/fase-0/21-estabilizacao-pre-fase-1.md`; resultados de checkpoints anteriores não comprovam automaticamente a cópia mais recente.
+> Este documento descreve os comandos canônicos e o estado conhecido do ambiente. A confirmação de GitHub Actions aprovado foi fornecida pelo mantenedor após a estabilização; não foi possível consultar independentemente a execução remota nesta tarefa por indisponibilidade de DNS. Nenhum teste de aplicação foi executado durante a preparação documental V1.2.
 
 ## Analytics legado (Streamlit)
 
@@ -15,7 +15,7 @@ uv run --frozen mypy domain application contracts
 uv run --frozen pip-audit
 ```
 
-O Analytics é um projeto uv independente, com `pyproject.toml` e `uv.lock` próprios. Na baseline anterior, o mantenedor confirmou **440 testes aprovados**, sem exclusões; também foram reportados 1.605 avisos de depreciação NumPy/Pandas, sem falhas. Na última execução pré-Fase 1, a instalação/sincronização ficou bloqueada por rede e a suíte não foi coletada por falta de Streamlit no ambiente. Portanto, repita os comandos acima no ambiente completo antes de considerar a cópia mais recente validada. Os resultados anteriores de Ruff, mypy e pip-audit também pertencem à baseline anterior.
+O Analytics é um projeto `uv` independente, com `pyproject.toml` e `uv.lock` próprios. A decisão de produto é mantê-lo em Streamlit durante a migração gradual de funcionalidades e gráficos para React, reaproveitando lógica útil. Relatórios históricos de Fase 0 registram 440 testes aprovados em uma baseline anterior; a confirmação posterior do mantenedor de que a estabilização foi validada e o GitHub Actions passou é mais recente. Não atribuir esses resultados a um novo teste executado nesta preparação documental.
 
 ## API e worker
 
@@ -26,9 +26,10 @@ uv sync --frozen --all-groups
 uv run --frozen pytest ../../tests/api -q
 uv run --frozen alembic -c alembic.ini heads
 uv run --frozen alembic -c alembic.ini history
+uv run --frozen python -m compileall -q vulpes_work migrations ../../tests/api
 ```
 
-A API é um projeto uv independente. Na baseline anterior, o mantenedor confirmou **32/32 testes aprovados**. Na última rodada pré-Fase 1, **36 testes passaram** usando o Python/pytest global, mas `uv sync --frozen` ficou bloqueado por rede; essa execução não comprova o resultado no ambiente uv travado. Alembic reconheceu `0002_evidence_retention` como head. A verificação estrita dos bits POSIX `0600`/`0700` é aplicada em POSIX/Linux; no Windows, o teste valida criação e isolamento do caminho sem interpretar `st_mode` sintético do NTFS como ACL.
+A API é um projeto `uv` independente. Os arquivos de migration observados no ZIP são `0001_phase1_initial.py` e `0002_evidence_scanning_retention.py` (revision `0002_evidence_retention`). A inspeção documental não executou Alembic nem abriu banco real. Nenhuma migration foi criada, alterada ou executada nesta tarefa.
 
 ## Frontend React/Vite
 
@@ -38,18 +39,20 @@ npm ci
 npm run build
 ```
 
-`package-lock.json` está versionado. Na baseline anterior, `npm ci` e `npm run build` foram confirmados. Na última rodada pré-Fase 1, `npm ci` ficou bloqueado por indisponibilidade de rede e o build não foi aprovado após as alterações de interface; repita ambos os comandos nesta cópia antes de considerar o frontend validado. O relatório local, não versionado, da Pré-Fase 1 contém o estado detalhado.
+`package-lock.json` está versionado. A confirmação mais recente do mantenedor informa que a estabilização e o GitHub Actions passaram; não há evidência independente de execução acessível nesta sessão. Reproduza os comandos no ambiente local antes de qualquer alteração funcional subsequente.
 
 ## Docker Compose
 
-Valide interpolação, caminhos e builds a partir da raiz do repositório:
+Valide interpolação, caminhos e builds a partir da raiz:
 
 ```powershell
 docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-O mantenedor confirmou `config --quiet` e os seis alvos de imagem (`app`, `api`, `migrate`, `worker`, `backup`, `web`). `.env.example` contém somente placeholders e serve para validação/build; não execute `docker compose up` com esses valores. Para executar serviços, crie `.env` local e substitua todos os valores obrigatórios por segredos fortes e exclusivos. Mantenha `.env` fora do Git.
+`.env.example` contém somente placeholders e serve para interpolação/build; não execute `up` com esses valores. Para executar serviços, crie `.env` local e substitua todos os valores obrigatórios por segredos fortes e exclusivos. Mantenha `.env` fora do Git.
+
+O Compose atual declara oito serviços: `app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup` e `web`. A confirmação do mantenedor sobre estabilização/CI não deve ser confundida com prova de operação ponta a ponta dos oito serviços simultaneamente.
 
 ## Spike RLS isolada
 
@@ -67,17 +70,17 @@ uv run --project apps/api --frozen pytest -c apps/api/pyproject.toml spikes/rls/
 docker compose -f spikes/rls/compose.yaml down -v
 ```
 
-Resultado confirmado pelo mantenedor: **6/6 testes aprovados**. O healthcheck aguarda `pg_isready`; as fixtures repetem `SELECT 1` por até 60 segundos. As credenciais são exclusivas do banco descartável e nunca devem ser reutilizadas. A spike não integra RLS ao runtime da aplicação nem aprova a política multi-tenant da Fase 1.
+A documentação histórica registra 6/6 testes aprovados na spike. Isso não integra RLS ao runtime nem aprova a política de isolamento multi-projeto da Fase 1. A estratégia final deve ser escolhida em ADR com evidência no runtime; não afirmar proteção por RLS somente pela existência da spike.
 
 ## Segurança e Gitleaks
 
-Para examinar a working tree e o histórico Git completo disponível localmente:
+Para examinar a working tree e todo o histórico Git disponível localmente:
 
 ```powershell
 gitleaks detect --source . --log-opts="--all" --redact --no-color --exit-code 1
 ```
 
-O mantenedor executou Gitleaks 8.30.1; foram examinados 8 commits e aproximadamente 4,69 MB, com resultado `no leaks found`. O CI remoto também foi confirmado verde. O `.gitleaksignore` contém somente exceções específicas por fingerprint/arquivo/regra/linha; não desativa regras globalmente nem ignora diretórios inteiros. Dez exceções históricas `sourcegraph-access-token` correspondem a hashes de objetos Git em linhas `index ...` de um patch antigo, não a tokens. Dois achados `generic-api-key` foram identificados como placeholder de exemplo e fixture de teste.
+O workflow `.github/workflows/ci.yml` contém jobs de Analytics (Python 3.12 e 3.13), API/worker, Web e Gitleaks. A aprovação atual do GitHub Actions foi confirmada pelo mantenedor; não foram fornecidos SHA específico, URL ou logs consultáveis nesta sessão. O `.gitleaksignore` contém exceções históricas específicas e não desativa globalmente regras.
 
 ## Dependências e manifests
 
@@ -85,8 +88,17 @@ O mantenedor executou Gitleaks 8.30.1; foram examinados 8 commits e aproximadame
 - API/worker: `apps/api/pyproject.toml` + `uv.lock`.
 - Web: `apps/web/package.json` + `package-lock.json`.
 
-Os quatro arquivos `requirements*.txt` da raiz foram removidos depois que a busca final confirmou ausência de consumidores e o mantenedor validou uv, Docker e CI. `spikes/rls/requirements-spike.txt` também foi removido porque suas dependências já são fornecidas pelo grupo dev da API.
+Os antigos `requirements*.txt` da raiz foram removidos em etapa anterior após busca de consumidores. Não reintroduzir manifests redundantes sem justificativa e consumidor comprovado.
 
-## Git e checkpoint
+## Contexto Git do ZIP recebido
 
-A branch de reestruturação é `chore/phase-0-restructure`. O checkpoint de código recebido (`1c0f943`) estava sincronizado com `origin/chore/phase-0-restructure`. A limpeza de documentação e remoção dos quatro manifests requirements foi registrada em um checkpoint local subsequente; a branch ficou um commit à frente de `origin`. Não houve push. O CI verde informado pelo mantenedor corresponde ao checkpoint de código anterior; publicar o checkpoint de limpeza dispara a validação remota sobre o HEAD atualizado. Após validar byte a byte que 60 alertas de status eram apenas metadados de stat/finais de linha, o índice Git foi atualizado sem mudar blobs; a working tree está limpa.
+- Branch: `chore/phase-0-restructure`.
+- HEAD: `708d09e47b983f70176e1d86a935897f10f0c95a`.
+- Upstream local: `origin/chore/phase-0-restructure`.
+- Relação local: 0 commits à frente e 0 atrás.
+- Working tree inicial: limpa.
+- A consulta ao remoto falhou por DNS nesta sessão; o estado do GitHub foi confirmado pelo mantenedor, não consultado independentemente aqui.
+
+## Limites da Pré-Fase 1 V1.2
+
+A preparação atual alterou documentação apenas. Não foram executados testes de aplicação, build Web, Docker, migrations, Gitleaks ou chamadas externas. Nenhuma funcionalidade, modelo ORM, migration, endpoint ou tela foi implementada/alterada.

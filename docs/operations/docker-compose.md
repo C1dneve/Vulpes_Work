@@ -65,3 +65,7 @@ No ambiente do mantenedor:
 - Gitleaks 8.30.1: varredura local do histórico disponível terminou com `no leaks found`; o mantenedor também confirmou o CI remoto verde, incluindo o job Gitleaks.
 
 O build de seis imagens é uma validação de build, não um teste de operação ponta a ponta dos oito serviços simultaneamente. Não executar migrations em banco real/compartilhado durante esta fase.
+
+## Nota de proveniência da validação — 08/12/2026
+
+Os resultados listados acima são evidências históricas dos snapshots/ambientes descritos no próprio documento; não foram reexecutados nesta preparação documental. O mantenedor confirmou posteriormente que a estabilização foi validada e que o GitHub Actions passou. Essa confirmação não foi associada a um SHA específico nesta documentação, pois a consulta independente ao GitHub remoto falhou por indisponibilidade de DNS no ambiente atual. Esta tarefa não executou build, `docker compose`, migrations nem testes de aplicação.
