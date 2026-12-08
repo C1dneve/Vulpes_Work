@@ -3,6 +3,7 @@ venv/
 .venv/
 .env
 apps/analytics-legacy/.streamlit/secrets.toml
+apps/analytics-legacy/config.json
 snapshots/
 *.zip
 

@@ -12,9 +12,9 @@ services:
       - type: bind
         source: ./apps/analytics-legacy/config.json
         target: /app/config.json
-      - type: bind
-        source: ./.env
-        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
 
 

@@ -1,7 +1,9 @@
 # Segredos e arquivos locais
+AGENTS.md
 .env
 .env.*
 !.env.example
+apps/analytics-legacy/config.json
 .git
 
 # Ambientes, caches e ferramentas locais
@@ -45,3 +47,4 @@ docs/prompts/
 
 # Relatórios locais de execução, não necessários para construir imagens
 /docs/fase-0/
+/docs/archive/
