@@ -11,16 +11,15 @@ from sqlalchemy.orm import Session
 
 from vulpes_work.core.config import get_settings
 from vulpes_work.core.model_mixins import utcnow
-from vulpes_work.modules.integrations.adapters.fakes import FakeJiraGateway
+from vulpes_work.modules.governance.retention_service import ensure_default_retention_policies, run_tenant_retention
 from vulpes_work.modules.integrations.models import SyncRun
+from vulpes_work.modules.integrations.ports import JiraGateway
 from vulpes_work.modules.integrations.repository import IntegrationRepository
 from vulpes_work.modules.integrations.service import IntegrationService
 from vulpes_work.modules.system.models import WorkerHeartbeat
 from vulpes_work.modules.system.repository import SystemRepository
 from vulpes_work.modules.work.repository import WorkRepository
 from vulpes_work.modules.work.service import WorkService
-from vulpes_work.modules.integrations.ports import JiraGateway
-from vulpes_work.modules.governance.retention_service import ensure_default_retention_policies, run_tenant_retention
 
 logger = logging.getLogger("vulpes_work.worker")
 SYNC_INTERVAL = timedelta(minutes=5)
@@ -34,16 +33,16 @@ class WorkerService:
         self.system_repository = SystemRepository(session)
         self.integration_repository = IntegrationRepository(session)
         self.work_repository = WorkRepository(session)
-        self.integration_service = IntegrationService(session)
+        self.integration_service = IntegrationService(session, jira_gateway=jira_gateway)
         self.work_service = WorkService(session)
-        self.injected_jira_gateway = jira_gateway
+        self.jira_gateway = jira_gateway
 
     def _set_tenant(self, tenant_id: uuid.UUID) -> None:
         self.system_repository.set_tenant_context(tenant_id)
 
     def schedule_due_syncs(self, now: datetime | None = None) -> int:
         instant = now or utcnow()
-        if not get_settings().fake_integrations:
+        if self.jira_gateway is None:
             return 0
         scheduled = 0
         for tenant_id in self.system_repository.active_organization_ids():
@@ -69,13 +68,6 @@ class WorkerService:
         self.session.commit()
         return scheduled
 
-    def _gateway(self) -> JiraGateway | None:
-        if self.injected_jira_gateway is not None:
-            return self.injected_jira_gateway
-        if get_settings().fake_integrations:
-            return FakeJiraGateway()
-        return None
-
     def run_once(self, schedule: bool = True) -> bool:
         worker_id = os.getenv("WORKER_ID", f"{socket.gethostname()}:{os.getpid()}")
         now = utcnow()
@@ -98,7 +90,7 @@ class WorkerService:
         tenant_id = job.tenant_id
         self._set_tenant(tenant_id)
         heartbeat.current_job_id = str(job.id)
-        gateway = self._gateway()
+        gateway = self.jira_gateway
         sync_run = None
         connection = None
         try:

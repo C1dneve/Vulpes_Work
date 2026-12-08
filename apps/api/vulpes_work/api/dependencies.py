@@ -8,11 +8,14 @@ from fastapi import Depends, Header
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from vulpes_work.core.config import get_settings
 from vulpes_work.core.db import get_db
 from vulpes_work.core.errors import PlatformError
-from vulpes_work.modules.identity.models import OrganizationMembership, User
 from vulpes_work.core.security import authenticate_token
 from vulpes_work.domain.permissions import Actor
+from vulpes_work.modules.identity.models import OrganizationMembership, User
+from vulpes_work.modules.integrations.ports import GitHubGateway, JiraGateway
+from vulpes_work.modules.integrations.providers import build_github_gateway, build_jira_gateway
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,3 +62,13 @@ def current_context(
 
 ContextDep = Annotated[RequestContext, Depends(current_context)]
 DbDep = Annotated[Session, Depends(get_db)]
+
+
+def get_jira_gateway() -> JiraGateway | None:
+    """Compose the Jira adapter for the current API environment."""
+    return build_jira_gateway(get_settings())
+
+
+def get_github_gateway() -> GitHubGateway | None:
+    """Compose the GitHub adapter for the current API environment."""
+    return build_github_gateway(get_settings())

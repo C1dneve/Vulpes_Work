@@ -4,9 +4,9 @@
 
 # Baseline técnica — Development Analytics (Streamlit)
 
-> **Documento técnico de referência, não normativo para o produto completo.** Descreve a aplicação analítica Streamlit existente no snapshot e reúne regras, limitações e registros históricos. A visão e o escopo aprovados do Vulpeswork estão em [`DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md), versão 1.0.
+> **Documento técnico de referência, não normativo para o produto completo.** Descreve a aplicação analítica Streamlit existente no snapshot e reúne regras, limitações e registros históricos. A visão e o escopo aprovados do Vulpeswork estão em [`DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md), versão 1.2.
 >
-> Os checkpoints, números de testes, estados de fases, ADRs e afirmações de validação registrados adiante pertencem às datas indicadas e **não foram revalidados nesta reorganização documental**. A Fase 0 atual deverá reproduzir as verificações relevantes. Este arquivo também não decide se o Development Analytics permanecerá em Streamlit ou se sua lógica será incorporada ao frontend React; essa questão continua aberta para avaliação técnica.
+> Os checkpoints, números de testes, estados de fases, ADRs e afirmações de validação registrados adiante pertencem às datas indicadas e **não foram revalidados nesta reorganização documental**. A direção de produto está aprovada: o Development Analytics permanece temporariamente em Streamlit, como aplicação independente, enquanto funcionalidades, lógica e gráficos úteis migram gradualmente para React nas fases planejadas. Não descartar a aplicação nem executar uma migração integral de uma só vez sem decisão específica. A sequência técnica, a priorização e a decomposição dessa migração continuam sujeitas a planejamento. Este arquivo é referência técnica do legado e não substitui a decisão de produto nem o roadmap normativo.
 
 ## Reestruturação do repositório — revalidação de 05/12/2026
 
@@ -204,7 +204,7 @@ A suíte atual passou com 440 testes e 85% de cobertura em Python 3.12.16 e 3.13
 
 ## Roadmap além da baseline atual
 
-O roadmap descrito em versões anteriores deste arquivo foi superado. Consulte exclusivamente [`DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md) para as fases atuais do Vulpeswork. Este documento registra a implementação analítica herdada; não decide se ela permanecerá em Streamlit ou será incorporada gradualmente ao React.
+O roadmap descrito em versões anteriores deste arquivo foi superado. Consulte [`DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md) e `docs/roadmap/` para as fases atuais do Vulpeswork. A direção aprovada é manter temporariamente a aplicação independente em Streamlit e migrar gradualmente para React funcionalidades, lógica e gráficos úteis. Este documento registra a implementação analítica herdada e não substitui a decisão de produto nem o roadmap; a sequência e a priorização técnica da migração são planejadas nas fases correspondentes.
 
 
 ### Evidências complementares — 27/11/2026 (registro histórico)

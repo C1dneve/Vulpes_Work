@@ -1,15 +1,17 @@
 # Vulpeswork — Documento Geral de Planejamento
 
 > **Documento de referência do produto, funcionalidades, experiência e identidade visual**\
-> **Versão:** 1.0 — escopo consolidado para especificação e implementação\
-> **Data:** 04/12/2026\
-> **Status:** visão e conjunto de funcionalidades aprovados pelo usuário; detalhamento técnico e algumas regras operacionais permanecem em aberto.
+> **Versão:** 1.2 — consolidação normativa do domínio, governança, permissões e roadmap\
+> **Data:** 08/12/2026\
+> **Status:** decisões explícitas do mantenedor incorporadas; políticas finas e decisões operacionais específicas permanecem abertas e estão registradas na seção 22.
 
 ---
 
 ## Como interpretar este documento
 
-Este documento reúne a visão do Vulpeswork, as funcionalidades aprovadas durante o planejamento, a identidade visual definida e uma proposta de implementação em fases.
+Este documento reúne a visão do Vulpeswork, as decisões de produto aprovadas, a identidade visual e o roadmap. É a fonte normativa do produto. Em caso de divergência, prevalecem as decisões explícitas do prompt de consolidação V1.2; em seguida, este documento; depois, os demais documentos; por último, o código atual, que representa apenas a implementação existente.
+
+Os estados usados na documentação são: **aprovado** (decisão do mantenedor), **proposto** (recomendação técnica ainda não aprovada), **pendente** (decisão necessária), e **substituído** (registro histórico que deixou de ser normativo). A arquitetura técnica atual pós-Fase 0 está descrita separadamente em `docs/architecture/to-be.md`; ela não deve ser confundida com o domínio-alvo.
 
 Para evitar confusão entre aprovação de uma ideia e prontidão para desenvolvimento, são utilizadas três distinções:
 
@@ -22,8 +24,8 @@ A aprovação do escopo não significa que todas as funcionalidades devam ser im
 ## Sumário
 
 1. [Visão do produto](#1-visão-do-produto)
-2. [Conceitos e estrutura do sistema](#2-conceitos-e-estrutura-do-sistema)
-3. [Papéis, membros e permissões](#3-papéis-membros-e-permissões)
+2. [Conceitos, conta global e isolamento por projeto](#2-conceitos-conta-global-e-isolamento-por-projeto)
+3. [Papéis, titularidade e matriz de permissões](#3-papéis-titularidade-e-matriz-de-permissões)
 4. [Mapa de módulos e telas](#4-mapa-de-módulos-e-telas)
 5. [Tarefas, Jira e fluxo de revisão](#5-tarefas-jira-e-fluxo-de-revisão)
 6. [Homepage e informações do projeto](#6-homepage-e-informações-do-projeto)
@@ -38,7 +40,7 @@ A aprovação do escopo não significa que todas as funcionalidades devam ser im
 15. [Gestão, documentação e evolução do projeto](#15-gestão-documentação-e-evolução-do-projeto)
 16. [Assistente inteligente](#16-assistente-inteligente)
 17. [Identidade visual e design system](#17-identidade-visual-e-design-system)
-18. [Integrações, sincronização e confiabilidade](#18-integrações-sincronização-e-confiabilidade)
+18. [Integrações, sincronização e fontes de verdade](#18-integrações-sincronização-e-fontes-de-verdade)
 19. [Segurança, privacidade e governança](#19-segurança-privacidade-e-governança)
 20. [Roadmap de implementação por fases](#20-roadmap-de-implementação-por-fases)
 21. [Decisões aprovadas](#21-decisões-aprovadas)
@@ -83,148 +85,190 @@ O sistema também terá funcionalidades próprias, que não dependem de uma cóp
 
 ---
 
-## 2. Conceitos e estrutura do sistema
+## 2. Conceitos, conta global e isolamento por projeto
 
-### 2.1 Conta, projeto, comunidade, equipe e repositório
+### 2.1 Conceitos centrais
 
-- **Conta de usuário:** identidade global utilizada para entrar no Vulpeswork.
-- **Projeto:** espaço de trabalho independente, com membros, papéis, configurações, integrações, tarefas e histórico próprios.
-- **Comunidade:** espaço de comunicação associado automaticamente a cada projeto. A comunidade representa o projeto dentro do módulo de mensagens.
-- **Time:** grupo de membros dentro de um projeto, utilizado para organização, canais e atribuição de trabalho.
-- **Papel:** conjunto de permissões que uma pessoa recebe dentro de um projeto.
-- **Convidado externo:** pessoa convidada para acessar um projeto com permissões limitadas e configuradas, sem precisar receber as permissões de Master, PO ou Dev.
-- **Repositório conectado:** repositório GitHub associado a um projeto do Vulpeswork. Um projeto poderá ter vários repositórios.
-- **Integração:** conexão autenticada entre o Vulpeswork e um serviço externo, como Jira ou GitHub.
+- **Conta global:** identidade única da pessoa no Vulpeswork. Não pertence a um projeto e pode participar de vários.
+- **Projeto:** fronteira independente de dados, autorização, membros, times, integrações, comunicação, preferências e auditoria.
+- **Membership:** vínculo ativo ou em outro estado explicitamente definido entre uma conta e um projeto. O papel é sempre associado a esse vínculo/projeto.
+- **Comunidade:** área de comunicação de um projeto. A relação conceitual é exatamente 1:1; não representa empresa e não agrupa projetos.
+- **Time:** grupo pertencente a um único projeto. Um Dev pode participar de mais de um time do mesmo projeto.
+- **Papel:** Master, PO, Dev ou Guest, definido por projeto. Uma pessoa tem somente um papel por projeto.
+- **Criador original:** conta que criou o projeto; a referência histórica é imutável (`created_by`, nome conceitual).
+- **Titular atual:** pessoa que detém os poderes específicos de titularidade do projeto; é transferível (`ownership_holder_id`, nome conceitual).
+- **Master:** papel administrativo operacional do projeto. É distinto do criador e do titular.
+- **Integração Jira:** vínculo de um projeto Vulpeswork com exatamente um projeto Jira.
+- **Repositório conectado:** repositório GitHub associado ao projeto. Um projeto pode possuir vários.
 
-Uma pessoa poderá participar de vários projetos e ter papéis diferentes em cada um. Exemplo: Master no Projeto A, PO no Projeto B, Dev no Projeto C e convidado em um quarto projeto.
+### 2.2 Conta global e projetos privados
 
-**Regra fundamental:** os dados, integrações, membros e permissões de um projeto devem ficar isolados dos demais. Ser membro de um projeto não concede acesso automático a outro.
+- Cada pessoa possui uma conta global.
+- O cadastro é aberto; qualquer conta cadastrada pode criar projetos próprios.
+- Projetos são privados. Uma pessoa recebe acesso a um projeto somente por criação ou convite válido; não existe associação implícita por empresa, domínio de e-mail ou participação em outro projeto.
+- Uma conta pode participar de vários projetos, criados por ela ou por outras pessoas, e ter papéis diferentes em cada um.
+- Papéis, memberships, times, integrações, dados e preferências operacionais são escopados ao projeto.
+- Projetos de empresas diferentes não compartilham dados nem acesso por associação implícita.
+- Não existe uma entidade Organização obrigatória no domínio-alvo e não deve ser introduzido um agrupador empresarial como pré-requisito.
+- Um agrupador futuro de projetos (workspace, portfólio ou empresa) pode ser avaliado posteriormente, mas não altera o isolamento independente dos projetos.
 
-### 2.2 Entrada e seleção de projetos — universo de projetos
+### 2.3 Criação de projeto e configuração inicial
 
-Após fazer login, o usuário verá os projetos aos quais tem acesso. Cada projeto será representado por um planeta ou corpo celeste, acompanhado do nome e de informações úteis, como o papel do usuário naquele projeto.
+1. A pessoa seleciona criar projeto e informa nome, descrição e configurações iniciais.
+2. O criador torna-se o titular inicial.
+3. As exigências de Master e PO são configuradas de forma independente (`require_master` e `require_po`, nomes conceituais).
+4. Quando `require_master = true`, o criador assume Master por padrão.
+5. Quando `require_master = false`, a ausência de Master é permitida. Se não houver Master ativo e `require_po = true`, o criador pode assumir PO como seu único papel formal e ser o único membro; se todas as demais condições estiverem satisfeitas, o projeto pode ser ativado sem exigir uma segunda pessoa apenas para preencher PO. Se houver Master ativo, o PO deve ser outra pessoa.
+6. **Master obrigatório e PO obrigatório, com o criador sozinho:** como o criador assume Master e não pode acumular PO, o projeto é criado e persistido como rascunho/configuração incompleta. A Comunidade 1:1 também é criada nesse momento. O criador pode convidar outra pessoa para PO; o projeto só pode ser ativado depois que a pessoa aceitar o convite e assumir efetivamente o papel de PO.
+7. Antes da ativação, o mantenedor pode desativar `require_po`; nesse caso, as demais condições são revalidadas e o projeto pode ser ativado sem PO obrigatório.
+8. Enquanto o projeto estiver em rascunho, não opera como projeto ativo. O acesso e a operação da Comunidade respeitam o estado e as permissões do projeto; não existe acesso público implícito.
+9. Uma mesma pessoa nunca acumula Master e PO. A relação Projeto–Comunidade permanece 1:1 em todos os estados, inclusive durante a configuração incompleta.
+10. Limites de projetos por conta podem ser associados a planos futuros, mas não fazem parte da regra funcional inicial.
 
-A metáfora deve transmitir a sensação de escolher um ambiente de trabalho diferente. A lua e os planetas são elementos da experiência, mas não devem tornar a navegação confusa.
+A criação com PO obrigatório e criador sozinho está decidida (DEC-039). A política geral de expiração, revogação, reenvio, uso único e rate limit de convites continua pendente em D-16; não presumir esses detalhes.
 
-**Requisitos e melhorias aprovadas:**
+### 2.4 Comunidade 1:1 e ciclo de vida
 
-- Nome do projeto sempre visível; o significado não pode depender apenas da ilustração.
-- Identificação do papel do usuário naquele projeto.
-- Busca quando houver muitos projetos.
-- Ação clara para criar um novo projeto.
-- Seletor rápido de projeto dentro da plataforma, sem exigir retorno à tela de entrada.
-- Projetos favoritos ou fixados.
-- Projetos arquivados em área separada.
-- Transições suaves e leves ao trocar de projeto.
-- Versão visual simples e rápida, sem depender de animações 3D pesadas.
+- Cada projeto possui exatamente uma Comunidade.
+- A Comunidade é criada automaticamente com o projeto e acompanha seu ciclo de vida.
+- A semântica 1:1 é obrigatória; a implementação pode optar por entidade física separada ou área/módulo associado, desde que não duplique conceitos.
+- A Comunidade não representa uma empresa e não agrupa vários projetos.
+- O projeto pode ser arquivado, excluído e restaurado; somente o titular atual pode executar essas operações.
+- O arquivamento retira o projeto da lista de projetos ativos, mantendo consulta conforme autorização e política de retenção.
+- Prazo de retenção, exclusão definitiva, janela e condições de restauração, exportação e tratamento de dados externos permanecem pendentes. Não presumir prazos.
 
-### 2.3 Criação e convite para projetos
+### 2.5 Times e composição
 
-Um usuário poderá criar vários projetos e convidar outras pessoas. A criação de um projeto deverá criar automaticamente a comunidade correspondente.
+- Um time pertence a exatamente um projeto.
+- Uma pessoa pode participar de vários times dentro do mesmo projeto.
+- Não existe cargo de líder de time.
+- O Master administra a estrutura de times e as memberships; PO não administra membros ou times.
+- A atribuição a um time coloca a tarefa na fila do time; um Dev elegível pode assumir a responsabilidade individual.
+- A tarefa pode ser atribuída a um Dev diretamente ou simultaneamente a um time e a um Dev.
+- Quando time e Dev forem definidos juntos, o Dev deve ser membro ativo do time indicado.
+- Um Dev designado como revisor pode revisar trabalho de outro time, desde que não seja o autor da implementação.
 
-**Fluxo proposto:**
+### 2.6 Repositórios GitHub
 
-1. Usuário seleciona “Criar projeto”.
-2. Informa nome, descrição e configurações iniciais.
-3. É definido como Master inicial do projeto.
-4. Conecta ou configura Jira e, se necessário, um ou mais repositórios GitHub.
-5. Cria ou configura times.
-6. Convida participantes por e-mail ou por link controlado.
-7. Define o papel, o time e, quando for convidado externo, permissões limitadas.
-8. O convidado aceita o convite e passa a ter acesso somente ao projeto correspondente.
-
-**Pontos de segurança a definir:** expiração e revogação de convites, limite de tentativas, transferência de titularidade, garantia de pelo menos um Master ativo e limites de acesso dos convidados.
-
-### 2.4 Projetos com múltiplos repositórios GitHub
-
-**Decisão aprovada:** um projeto do Vulpeswork poderá conectar vários repositórios GitHub.
-
-Exemplos de uso:
-
-- Frontend e backend separados.
-- Aplicação web, aplicativo mobile e API.
-- Serviços ou módulos independentes.
-- Repositórios de infraestrutura, documentação ou bibliotecas compartilhadas.
-
-Cada repositório conectado deverá ter identificação própria, estado da integração e permissões conhecidas. O usuário deverá conseguir relacionar tarefas e Pull Requests ao repositório correto.
-
-**Decisões técnicas futuras:** fluxo de autorização da organização GitHub, escopos de acesso, repositório padrão, relacionamento entre ticket e repositório e suporte a repositórios privados.
+Um projeto Vulpeswork pode possuir vários repositórios GitHub. Cada vínculo deverá identificar repositório, proprietário, permissões concedidas e estado da integração. O usuário deverá conseguir relacionar branches, commits e Pull Requests ao repositório correto. A autorização por GitHub App será avaliada como mecanismo principal, sem implementação nesta preparação.
 
 ---
 
-## 3. Papéis, membros e permissões
+## 3. Papéis, titularidade e matriz de permissões
 
-Os papéis iniciais são **Master**, **PO (Product Owner)** e **Dev**. O projeto também poderá convidar pessoas externas com permissões limitadas.
+Existem quatro categorias de papel de projeto: **Master**, **PO**, **Dev** e **Guest**. Modo Solo é uma política operacional, não um quinto papel. Administração global da plataforma é separada dos papéis de projeto.
 
-### 3.1 Matriz inicial de permissões
+### 3.1 Regras de cardinalidade e atribuição
 
-| Capacidade | Master | PO | Dev | Convidado externo |
+- Uma pessoa possui somente um papel por projeto.
+- O mesmo usuário pode possuir papéis diferentes em projetos distintos.
+- Um projeto admite no máximo um Master ativo.
+- `require_master` e `require_po` são configurações independentes.
+- Quando `require_master = true`, deve haver um Master ativo; quando ausente, o projeto entra em `governance_limited`.
+- Quando `require_master = false`, a ausência de Master é permitida e não caracteriza falha de governança; ações exclusivas de Master ficam indisponíveis.
+- Quando `require_po = true`, deve existir exatamente um PO ativo. Se houver Master ativo, PO e Master devem ser pessoas diferentes. Se `require_master = false` e não houver Master ativo, o criador pode ser o único PO e único membro do projeto.
+- Master e PO nunca são acumulados pela mesma pessoa.
+- O papel não é global; a autorização é avaliada no contexto do projeto e do recurso.
+- O Master é o único responsável por administrar membros, convites, papéis e composição dos times. O criador pode configurar permissões iniciais durante a criação; mudanças operacionais posteriores seguem a autoridade do Master.
+
+A cardinalidade máxima de PO quando `require_po = false` ainda precisa ser confirmada caso a operação permita mais de um PO opcional. Não converter a ausência de decisão em uma regra presumida.
+
+### 3.2 Criador, titularidade e Master são conceitos distintos
+
+| Conceito | Semântica | Mutabilidade | Poderes |
+|---|---|---|---|
+| Criador original (`created_by`) | Pessoa que iniciou a criação do projeto | Imutável | Referência histórica; não conserva poderes apenas por ter criado |
+| Titular atual (`ownership_holder_id`) | Pessoa responsável pela titularidade do projeto | Transferível por processo formal | Arquivar, excluir e restaurar; designar novo Master quando `require_master` estiver ativo e não houver Master |
+| Master | Papel administrativo operacional | Transferível por fluxo próprio | Administrar membros, convites, papéis, times, canais e realizar aprovação final de entregas |
+
+A titularidade inicial é atribuída ao criador. Transferir titularidade não transfere Master. O novo titular não se torna Master automaticamente. O titular anterior perde os poderes especiais de titularidade após a transferência. A transferência deve ocorrer antes de o titular atual deixar o projeto; enquanto mantiver a titularidade, ele não pode sair.
+
+O titular não recebe permissões gerais de Master nem acesso irrestrito a conteúdo, mensagens ou documentos. Se não for membro do projeto, mantém somente os poderes específicos de titularidade. O aceite explícito do destinatário e a exigência de membership ativa prévia são decisões pendentes; a recomendação técnica é exigir ambos.
+
+### 3.3 Matriz inicial de permissões
+
+| Capacidade | Master | PO | Dev | Guest |
 |---|---|---|---|---|
-| Administrar configurações do projeto | Sim | A definir | Não | Não, salvo permissão específica futura |
-| Convidar e administrar membros | Sim | A definir | Não | Não |
-| Criar tickets pelo Vulpeswork | Sim | Não | Não | Não |
-| Editar tickets e anexos | Sim | Sim | Não | Não por padrão |
-| Executar tarefas atribuídas | A definir | A definir | Sim | Não por padrão |
-| Enviar dúvida ou apontar erro em tarefa | Sim | Sim | Sim | Conforme acesso concedido |
-| Revisar trabalho de outro Dev | A definir | A definir | Sim | Não por padrão |
-| Aprovar ou reprovar revisão técnica | A definir | A definir | Sim, quando designado revisor | Não por padrão |
-| Aprovar definitivamente uma entrega | Sim | Não | Não | Não |
-| Criar canais de comunicação | Sim | Não | Não | Não |
-| Supervisionar canais da comunidade | Sim | Não | Não | Não |
-| Enviar mensagem privada | Conforme associação ao projeto | Conforme associação ao projeto | Conforme associação ao projeto | Conforme permissão concedida |
-| Visualizar alertas administrativos | Sim | Sim | Não | Não |
-| Consultar histórico | Sim | A definir | A definir | Não por padrão |
-| Criar/editar cards informativos do projeto | Sim | Sim | Não | Não por padrão |
-| Consultar documentação | Sim | Sim | Sim | Conforme permissão concedida |
+| Administrar membros, convites, papéis e times | Sim | Não | Não | Não |
+| Criar tickets via Vulpeswork | Sim | Não | Não | Não por padrão |
+| Editar tickets/anexos | Sim | Sim | Não no modo normal | Conforme permissões selecionadas |
+| Executar tarefas de desenvolvimento | Não no modo normal | Não | Sim, quando atribuído | Não por padrão; somente se política explícita permitir |
+| Revisar tecnicamente trabalho de Dev | Não no modo normal | Não | Sim, quando designado e diferente do autor | Não por padrão |
+| Aprovar definitivamente entrega | Sim | Não | Não | Não |
+| Criar documentação/cards informativos | Sim | Sim | Não por padrão | Conforme permissões selecionadas |
+| Editar própria mensagem | Sim, como autor | Sim, como autor | Sim, como autor | Conforme permissão e autoria |
+| Criar canais | Sim | Não | Não | Não |
+| Supervisionar canais do projeto | Sim | Não | Não | Não |
+| Publicar em Avisos | Sim | Não | Não | Não |
+| Configurar regras de alertas | Sim | Sim | Não por padrão | Não |
+| Ver central de alertas | Sim | Sim | Não por padrão | Não |
+| Ver auditoria | Completa no projeto | Operacional e produto | Ações próprias, tarefas/revisões em que participa e contexto necessário | Eventos autorizados |
+| Arquivar/excluir/restaurar projeto | Não pelo papel isolado; somente se também for titular | Não | Não | Não |
+| Acessar mensagens privadas de terceiros | Não automaticamente | Não automaticamente | Não automaticamente | Não automaticamente |
 
-A tabela representa as regras já conhecidas e pontos que ainda precisam de decisão. Ela não substitui uma matriz de autorização detalhada no backend.
+A matriz de Guest é configurável por permissões selecionáveis no projeto, sob autoridade do Master. Durante a criação, o criador pode configurar a matriz inicial. A lista fina de permissões, granularidade por recurso e perfis reutilizáveis ainda precisam ser especificados.
 
-### 3.2 Master
+### 3.4 Master
 
-- Administra o projeto e suas configurações, conforme regras a detalhar.
-- Cria tickets pelo Vulpeswork, que devem ser criados também no Jira.
-- Edita tickets e anexos.
-- Acompanha o fluxo de trabalho.
+- Administra membros, convites, papéis e composição dos times.
+- Cria tickets no Vulpeswork (a partir da Fase 2) e pode editar tickets e anexos.
+- Pode criar/manter documentação e cards informativos.
+- Cria canais e supervisiona canais do projeto.
+- Pode publicar no canal Avisos, acessível para leitura por todos os membros.
+- Visualiza a central de alertas e tem a visão completa da auditoria do projeto.
+- Não executa tarefas de desenvolvimento nem realiza revisão técnica no fluxo normal.
 - Realiza a aprovação final das entregas.
-- É supervisor de todos os canais da comunidade.
-- É o único papel autorizado a criar canais, conforme a regra atual.
-- Pode criar e editar cards de informações e documentação do projeto.
-- Visualiza a central de alertas.
+- Pode transferir a função Master por processo próprio, com aceitação explícita do futuro Master e auditoria.
 
-### 3.3 PO — Product Owner
+### 3.5 PO — Product Owner
 
-- Pode editar tickets e anexos.
-- Não pode criar tickets pelo Vulpeswork.
-- Pode criar e editar cards de informações e documentação do projeto.
-- Visualiza a central de alertas.
-- Pode acompanhar User Stories, épicos, entregas e itens que precisam de atualização.
-- Não realiza a aprovação final das entregas, conforme a regra atual.
+- Pode editar tickets e anexos, mas não criar tickets pelo Vulpeswork.
+- Não administra membros, convites, papéis ou times.
+- Pode criar/editar documentação e cards informativos.
+- Não executa tarefas nem realiza revisão técnica de desenvolvimento no modo normal.
+- Acompanha épicos, User Stories, entregas e itens que precisam de atualização.
+- Visualiza a central de alertas e pode configurar regras de alertas.
+- Não substitui o Master na aprovação final.
 
-### 3.4 Dev
+### 3.6 Dev
 
-- Visualiza as tarefas atribuídas a ele e as tarefas para as quais foi designado revisor.
-- Não cria nem edita tickets.
-- Pode enviar dúvida ou apontamento sobre erro ao Master, associado ao ticket.
-- Executa tarefas e envia entregas para revisão.
-- Pode revisar trabalho de outro Dev, mas não o próprio trabalho.
-- Recebe devolutiva quando uma revisão é reprovada.
+- Executa tarefas atribuídas a si ou assumidas a partir da fila do time.
+- Não cria nem edita tickets no modo normal.
+- Pode registrar dúvidas e apontamentos no contexto do ticket.
+- Envia entregas para revisão técnica.
+- Pode revisar tarefas de qualquer time quando formalmente designado, desde que seja diferente do autor da implementação.
+- Não revisa o próprio trabalho.
+- Visualiza auditoria relacionada às próprias atividades, atribuições e revisões em que participa, além do contexto necessário à colaboração.
 
-### 3.5 Convidado externo
+### 3.7 Guest
 
-**Decisão aprovada:** projetos poderão convidar pessoas externas com permissões limitadas.
+Guest é uma categoria de papel com permissões específicas e limitadas, não uma versão implícita de Dev ou PO. A autorização deve ser selecionada por projeto e validada no backend. O Master administra a configuração e o criador pode definir permissões iniciais. Até a matriz fina ser aprovada, o padrão é negar acesso não explicitamente concedido.
 
-O convidado não deve receber automaticamente acesso equivalente a Master, PO ou Dev. O projeto deverá permitir conceder apenas o acesso necessário, por exemplo, visualizar determinadas informações, consultar entregas ou acompanhar um conjunto específico de atividades.
+### 3.8 Ausência de Master e governança
 
-A matriz exata de permissões, visibilidade de canais, mensagens privadas, anexos, histórico e documentação precisa ser definida antes da implementação.
+- `require_master = true` e nenhum Master ativo: `governance_limited`.
+- `require_master = false` e nenhum Master ativo: ausência permitida; não é erro de governança.
+- Master ativo: governança normal, observadas as regras de PO e demais configurações.
 
-### 3.6 Regras de autorização
+Em `governance_limited`, o projeto permanece acessível aos usuários conforme direitos individuais; ações exclusivas de Master são bloqueadas; o sistema gera alerta; o titular atual pode designar um novo Master; e a mudança deve ser validada e auditada. A designação não concede ao titular acesso automático ao conteúdo se ele não for membro.
 
-- O papel pertence ao projeto, não à conta global.
-- O backend deve validar permissões em toda operação protegida.
-- Ocultar botões na interface não é medida suficiente de segurança.
-- O acesso a arquivos, mensagens, canais, tickets e dados externos também deve respeitar as permissões.
-- Alterações de papel e acesso precisam ser registradas no histórico.
-- O projeto deve manter pelo menos um Master ativo; o procedimento de transferência precisa ser definido.
+A política para ausência/inatividade de PO quando `require_po = true` ainda precisa ser definida; não presumir que seja igual a `governance_limited`.
+
+### 3.9 Modo Solo
+
+Modo Solo é uma política operacional específica para projetos com uma única pessoa e não altera o papel formal dela. Não exige revisão independente. O ciclo poderá ser concluído pelo próprio responsável por exceção explícita, registrada em auditoria, sem fingir que houve peer review.
+
+Quando `require_master = false`, não há Master ativo e o criador assume PO como único papel e único membro, ele permanece PO também quando a política Modo Solo se aplicar; não é convertido automaticamente em Dev. Modo Solo não concede a matriz completa de permissões de Dev ou Master, nem permissões administrativas irrestritas. A exceção de revisão é uma dispensa explícita e auditada, não uma revisão independente fictícia.
+
+Ao entrar um segundo membro ativo, Modo Solo deixa de se aplicar e as regras normais retornam. A lista exata das ações/grants mínimos que Modo Solo permite continua pendente em D-05. Essa pendência não reabre a decisão aprovada sobre o papel PO único quando `require_master = false` e não há Master ativo.
+
+### 3.10 Administração global da plataforma
+
+A administração global é distinta do Master de projeto e não é um quinto papel de projeto. Pode cuidar de contas, bloqueios de segurança, saúde dos serviços, limites/planos futuros, métricas técnicas globais e suporte. Não recebe acesso automático ao conteúdo privado, arquivos ou mensagens dos projetos. Acesso excepcional futuro, se autorizado, deverá ser justificado, mínimo, temporário e auditado.
+
+### 3.11 Regras de autorização
+
+Toda operação protegida valida no backend a conta, membership ativa, papel e/ou permissões Guest no projeto e no recurso correspondente. Identificadores recebidos do frontend não constituem prova de autorização. A troca de projeto ativo não pode reutilizar dados em cache do projeto anterior. Ocultar controles na interface não substitui autorização no servidor. Acesso a arquivos, canais, mensagens, tarefas, auditoria e integrações deve respeitar a mesma fronteira de projeto.
 
 ---
 
@@ -259,18 +303,15 @@ A navegação deve deixar claro em qual projeto o usuário está, qual é o seu 
 
 ### 5.1 Tarefas como extensão do Jira
 
-A tela de tarefas será uma interface de trabalho integrada ao Jira, e não um sistema paralelo de tickets. O Vulpeswork não pretende eliminar o uso do Jira nem manter uma lista independente que precise ser sincronizada manualmente.
+A tela de tarefas será uma interface integrada ao Jira, não um sistema paralelo. Cada projeto Vulpeswork associa-se a **exatamente um projeto Jira**, e cada projeto Jira pode estar associado a, no máximo, um projeto Vulpeswork. Uma mesma instância/site Jira Cloud pode conter vários projetos Jira e, portanto, atender vários projetos Vulpeswork distintos.
 
-O Master poderá criar tickets pelo Vulpeswork, selecionar o tipo de item e informar os dados necessários. A operação deverá criar o item correspondente no Jira.
+A conexão/autorização do mesmo site Jira Cloud poderá ser reutilizada tecnicamente, mas o vínculo entre projeto Vulpeswork e projeto Jira permanece exclusivo. O início do produto suporta Jira Cloud; Jira Data Center fica para fase futura.
 
-Tipos mencionados inicialmente:
+Master poderá criar tickets pelo Vulpeswork (Fase 2); o ticket deverá ser criado também no Jira. Tickets criados diretamente no Jira serão importados/sincronizados. Os campos nativos do ticket têm Jira como fonte oficial; o Vulpeswork mantém metadados próprios de execução, revisão, aprovação, dúvidas, devolutivas e eventos internos.
 
-- Épico.
-- User Story (história de usuário).
-- Task.
-- Subtarefa.
+Tipos usuais: Épico, User Story, Task e Subtarefa. Disponibilidade, nomenclatura e campos devem respeitar a configuração real do projeto Jira. Épicos agrupam trabalho; User Stories representam necessidade/valor; Task e Subtarefa são unidades executáveis segundo a configuração Jira.
 
-A nomenclatura e os tipos efetivamente disponíveis deverão respeitar a configuração do projeto Jira conectado. O usuário deve conseguir reconhecer no Vulpeswork o tipo correspondente do Jira.
+---
 
 ### 5.2 Dados de um ticket
 
@@ -292,28 +333,27 @@ O PO poderá editar tickets e anexos. O Dev poderá visualizar as tarefas atribu
 
 ### 5.3 Fluxo de execução, revisão e aprovação
 
-Fluxo planejado:
+Fluxo normal:
 
-1. **A fazer:** ticket criado e ainda não iniciado.
-2. **Em andamento:** Dev está executando a tarefa.
-3. **Em revisão:** Dev concluiu a implementação e enviou para revisão técnica.
-4. **Ajustes solicitados:** o revisor reprovou e justificou o motivo.
-5. **Aguardando aprovação do Master:** revisão técnica foi aprovada.
-6. **Aprovada:** Master deu a aprovação final.
+1. Master cria o ticket pelo Vulpeswork; o item correspondente é criado no Jira.
+2. Master atribui a tarefa a um time, a um Dev ou aos dois.
+3. Se atribuída somente ao time, a tarefa entra na fila e um Dev do time assume a responsabilidade individual.
+4. Dev executa o trabalho e pode registrar dúvidas/erros no contexto do ticket.
+5. Master pode encaminhar dúvidas de requisitos/regras de negócio ao PO; o diálogo permanece associado ao ticket.
+6. Ao terminar, Dev envia a entrega para revisão técnica.
+7. Master pode designar um revisor; alternativamente, um Dev elegível pode se oferecer para revisar.
+8. O revisor deve ser Dev diferente do autor da implementação; pode pertencer a outro time.
+9. Reprovação técnica exige justificativa escrita e retorna ao responsável para ajustes.
+10. Aprovação técnica encaminha a entrega à aprovação final do Master.
+11. Master aprova definitivamente ou reprova com justificativa obrigatória.
+12. Reprovação do Master retorna ao Dev; uma nova entrega exige nova revisão técnica.
+13. Aprovação final é registrada no Vulpeswork; o Jira é atualizado segundo mapeamento de status configurado.
 
-O revisor não poderá ser o mesmo Dev que executou a tarefa. Uma reprovação deverá exigir justificativa escrita. A devolutiva ficará registrada no histórico da tarefa.
+Rastreabilidade obrigatória: executor, revisor, Master aprovador, timestamps, justificativas e cada rodada de revisão separadamente. A evidência/versão aprovada deve ser identificável (commit, branch, PR ou referência configurada). Mudança relevante após revisão técnica precisa invalidar ou reabrir a aprovação por regra objetiva, a ser definida antes da implementação. Modo Solo é exceção explícita e auditada, nunca uma peer review fictícia.
 
-**Regras complementares:**
+Separar estado nativo do ticket Jira e estados internos de execução/revisão/aprovação do Vulpeswork. O mapeamento entre eles deve ser configurável e conflitos de sincronização não podem sobrescrever dados silenciosamente. O fluxo funcional completo pertence à Fase 2, não à Fase 1.
 
-- Registrar quem executou, quem revisou e quem aprovou.
-- Registrar datas de início, envio para revisão, revisão, devolução e aprovação final.
-- Ao solicitar ajustes, devolver a tarefa ao Dev responsável, mantendo o histórico anterior.
-- Após uma nova entrega, exigir nova revisão técnica.
-- Invalidar ou reabrir a aprovação técnica se ocorrer uma alteração relevante após a revisão, conforme regra a definir.
-- O Master realiza a aprovação final após a revisão técnica.
-- A tarefa só deve ser considerada definitivamente concluída após a aprovação final, mesmo que o trabalho de desenvolvimento já esteja pronto.
-
-**Separação essencial:** o estado do ticket no Jira e o estado do fluxo interno de revisão do Vulpeswork são conceitos relacionados, mas distintos. O mapeamento entre eles precisa ser explícito.
+---
 
 ### 5.4 Critérios de aceitação e checklists
 
@@ -391,13 +431,12 @@ A homepage será a visão principal do projeto e terá duas regiões.
 
 ### 6.1 Região superior: lua, atalhos e indicadores
 
-- Lua central como elemento visual complementar da identidade.
-- Quatro cards flutuantes: dois à esquerda e dois à direita.
-- Cada card será um atalho personalizável pelo usuário para uma área do Vulpeswork, como um canal, uma tela ou uma seção importante.
-- Indicadores de pendências posicionados acima da região da lua e dos atalhos.
-- Os indicadores devem ser adaptados ao papel atual do usuário.
-
-**Indicadores propostos por papel:**
+- Lua central como elemento visual complementar.
+- Atalhos flutuantes ao redor da lua, em composição horizontal/diagonal (não limitados a posições norte/sul).
+- Cada usuário pode adicionar, remover e reorganizar atalhos; não há limite conceitual permanente de exatamente quatro atalhos.
+- Um atalho pode apontar para tela, canal ou área à qual a pessoa tenha autorização.
+- As preferências são salvas por usuário e por projeto.
+- Indicadores de pendências aparecem acima/ao redor da composição e variam conforme o papel atual.
 
 | Papel | Indicadores principais |
 |---|---|
@@ -405,7 +444,9 @@ A homepage será a visão principal do projeto e terá duas regiões.
 | Master | Tarefas aguardando aprovação final, tarefas atrasadas, tarefas sem responsável, revisões paradas e falhas críticas de integração. |
 | PO | Tarefas que precisam de atualização, itens aguardando definição, entregas próximas, User Stories incompletas e tarefas bloqueadas. |
 
-Os indicadores devem ser clicáveis e levar o usuário à lista já filtrada correspondente.
+Os indicadores devem ser clicáveis e levar à lista filtrada correspondente. Guest vê apenas indicadores explicitamente permitidos.
+
+---
 
 ### 6.2 Região inferior: informações e documentação do projeto
 
@@ -459,14 +500,17 @@ Cada projeto terá uma comunidade criada automaticamente. A comunicação intern
 
 ### 8.1 Estrutura de canais
 
-Estrutura inicial:
+- **Geral:** visível a todos os membros do projeto.
+- **Avisos:** leitura para todos os membros; publicação pelo Master.
+- **Canais de time:** visíveis aos membros do respectivo time, com supervisão do Master.
+- **Canais privados adicionais:** acesso concedido explicitamente.
+- Somente Master cria canais; Master supervisiona os canais do projeto.
 
-- Canal geral.
-- Canal de avisos.
-- Canais específicos dos times.
-- Outros canais criados pelo Master.
+### 8.1.1 Limite do escopo de comunicação
 
-O Master será supervisor de todos os canais e será o único papel autorizado a criar canais, conforme regra atual. A possibilidade de canais públicos e privados e a visibilidade de cada time precisam ser especificadas.
+O objetivo de centralizar comunicação escrita de trabalho não implica copiar integralmente Teams/WhatsApp/Discord. Chamadas de voz/vídeo, reuniões e compartilhamento de tela não fazem parte do escopo inicial. Conversas privadas globais 1:1 podem ser previstas para uma fase futura após a estrutura base. Conversas privadas em grupo ficam para um futuro distante e não devem ser implementadas na primeira versão do módulo.
+
+---
 
 ### 8.2 Mensagens e recursos dos canais
 
@@ -481,18 +525,18 @@ O Master será supervisor de todos os canais e será o único papel autorizado a
 
 ### 8.3 Mensagens privadas
 
-**Decisão aprovada:** haverá conversas privadas entre usuários.
+Mensagens privadas globais entre duas contas podem ser previstas para uma fase futura, após a estrutura base de comunicação. Conversas privadas em grupo ficam para um futuro distante e não devem integrar a primeira versão do módulo.
 
-As mensagens privadas serão uma função própria do Vulpeswork, além dos canais de comunidade. O acesso às conversas deverá respeitar a associação dos participantes aos projetos e as políticas de privacidade definidas.
+- Master não recebe acesso automático ao conteúdo de conversas privadas.
+- Administrador global da plataforma também não recebe acesso automático.
+- O autor pode editar a própria mensagem; a interface deve indicar que houve edição.
+- A exclusão de mensagem preserva registro de auditoria, respeitando política de retenção.
+- Master pode fixar mensagens importantes nos canais sob sua supervisão.
+- Retenção e exportação ainda precisam de política explícita.
 
-Pontos ainda a especificar:
+A aprovação de um módulo de canais não equivale a aprovar acesso administrativo irrestrito a conversas privadas.
 
-- Se conversas privadas poderão incluir pessoas de projetos diferentes.
-- Se mensagens privadas terão anexos, respostas e menções.
-- Regras de edição e exclusão de mensagens.
-- Retenção e exportação de conversas.
-- Tratamento de contas removidas de um projeto.
-- Limites de supervisão administrativa: a supervisão dos canais pelo Master não deve ser interpretada automaticamente como acesso irrestrito a mensagens privadas.
+---
 
 ### 8.4 Discussões vinculadas a tarefas
 
@@ -562,7 +606,7 @@ A central interna continuará sendo a fonte principal das notificações. O e-ma
 
 ### 10.1 Central de alertas
 
-A tela de alertas será restrita inicialmente a Master e PO. Os alertas deverão considerar eventos do GitHub, Jira e do próprio Vulpeswork.
+A tela de alertas será restrita inicialmente a Master e PO. O PO também pode configurar regras de alertas. Os alertas deverão considerar eventos do GitHub, Jira e do próprio Vulpeswork.
 
 | Categoria | Exemplos de alertas |
 |---|---|
@@ -761,7 +805,7 @@ Ações que alterem sistemas externos devem respeitar as permissões, registrar 
 
 ## 13. Indicadores e dashboards
 
-A tela de indicadores aproveitará dados do Jira, GitHub e, futuramente, dados próprios do Vulpeswork. Cada usuário poderá adicionar, remover, reorganizar e personalizar os gráficos que deseja acompanhar.
+A tela de indicadores aproveitará dados do Jira, GitHub e, futuramente, dados próprios do Vulpeswork. Cada usuário poderá adicionar, remover, reorganizar e personalizar os gráficos que deseja acompanhar. Preferências são pessoais por usuário/projeto; modelos de dashboards poderão ser compartilhados como templates sem tornar as preferências pessoais automaticamente compartilhadas. Cada widget possui fonte, filtros, período, configuração e posição próprios. Quantidade de commits não deve ser usada isoladamente como medida de produtividade individual.
 
 Indicadores possíveis:
 
@@ -1021,7 +1065,7 @@ As variações devem manter a mesma linguagem visual e não transformar a raposa
 |---|---|
 | Login | Paisagem cinematográfica com raposa e lua; formulário também em tema escuro. |
 | Seleção de projetos | Planetas ou luas com identificação clara dos projetos. |
-| Homepage | Lua central, quatro atalhos flutuantes e indicadores de pendências. |
+| Homepage | Lua complementar, atalhos flutuantes personalizáveis e indicadores de pendências por papel. |
 | Tarefas e revisões | Interface funcional, tabelas, filtros e status claros. |
 | Comunicação | Canais à esquerda, conversas no centro e contexto lateral quando útil. |
 | Calendário | Organização temporal, responsáveis e prazos facilmente distinguíveis. |
@@ -1073,354 +1117,270 @@ Ainda deverão ser escolhidos:
 
 ---
 
-## 18. Integrações, sincronização e confiabilidade
+## 18. Integrações, sincronização e fontes de verdade
 
 ### 18.1 Jira
 
-O Vulpeswork deverá conectar-se a um projeto Jira e mapear tipos, campos, estados e sprints disponíveis. A quantidade de conexões Jira permitidas por projeto do Vulpeswork ainda deverá ser definida.
-
-Questões técnicas:
-
-- Jira Cloud, Jira Data Center ou suporte a ambos.
-- Campos obrigatórios e opcionais.
-- Mapeamento entre estados externos e estados internos.
-- Tratamento de alterações feitas diretamente no Jira.
-- Tratamento de anexos e limites da API.
-- Permissões necessárias para cada operação.
+- Um projeto Vulpeswork associa-se a exatamente um projeto Jira.
+- Cada projeto Jira pode estar associado, no máximo, a um projeto Vulpeswork.
+- Uma mesma instância/site Jira Cloud pode ter vários projetos Jira associados a projetos Vulpeswork diferentes.
+- A conexão/autorização do site poderá ser reutilizada tecnicamente sem quebrar a exclusividade do vínculo por projeto Jira.
+- Jira Cloud é o primeiro alvo; Jira Data Center fica para fase futura.
+- Jira é fonte oficial dos campos nativos dos tickets.
+- Tickets criados pelo Vulpeswork também são criados no Jira; tickets criados no Jira são importados/sincronizados.
+- Alterações nativas feitas no Jira devem ser refletidas no Vulpeswork.
+- Vulpeswork mantém dados próprios de execução, revisão técnica, aprovação final, dúvidas, devolutivas e eventos internos.
+- Conflitos de sincronização devem ser identificados e tratados explicitamente; nunca sobrescrever silenciosamente.
+- A integração deve ser resiliente a falhas, duplicação, rate limit e eventos perdidos. Webhooks, idempotência, retentativas e reconciliação periódica são recomendações técnicas para a implementação, não afirmações de código já existente.
 
 ### 18.2 GitHub
 
-Um projeto do Vulpeswork poderá conectar vários repositórios GitHub. A conexão deverá indicar repositório, organização, permissões e estado da sincronização.
+- Um projeto Vulpeswork pode possuir vários repositórios GitHub.
+- O GitHub permanece fonte oficial dos dados nativos dos repositórios, branches, commits e Pull Requests.
+- Avaliar GitHub App como mecanismo principal de autorização, com escopos mínimos; não implementar nesta preparação.
+- Master pode conectar repositórios de organizações externas às quais a sua conta tenha acesso, desde que o proprietário conceda as permissões necessárias.
+- Separar sugestões/geração de texto de operações que escrevem no repositório.
+- Operações de escrita exigem autorização explícita e registro de execução.
+- Funcionalidades futuras incluem leitura de branches, commits e PRs, validações de padrões, acompanhamento e operações autorizadas.
 
-Questões técnicas:
+### 18.3 Serviço de e-mail
 
-- Fluxo de autorização e instalação.
-- Escopos mínimos de acesso.
-- Repositórios privados e organizações.
-- Relação entre repositório, ticket e Pull Request.
-- Eventos recebidos por webhook.
-- Operações de leitura e escrita disponíveis em cada fase.
+O envio utiliza uma camada de serviço desacoplada do provedor. SMTP está previsto como opção, mas provedor inicial, limites, quotas e política de retentativa permanecem abertos. Tokens, senhas e credenciais não podem aparecer em logs ou auditoria.
 
-### 18.3 Sincronização e fonte de verdade
+### 18.4 Resiliência e fronteiras
 
-Recomenda-se utilizar webhooks quando disponíveis para receber alterações com rapidez, complementados por rotinas de reconciliação quando necessário.
-
-A integração precisa considerar:
-
-- Tentativas de reenvio com espera progressiva.
-- Identificadores externos para evitar duplicação.
-- Idempotência: receber o mesmo evento mais de uma vez não deve duplicar a operação.
-- Registro de erros e possibilidade de reprocessamento.
-- Proteção de tokens e segredos.
-- Limites de requisições das APIs.
-- Conflitos quando o mesmo dado for alterado em mais de um lugar.
-- Indicador de saúde da integração.
-
-**Fonte principal sugerida:**
-
-| Informação | Fonte principal sugerida |
-|---|---|
-| Tickets, tipos e sprints | Jira |
-| Commits, branches e Pull Requests | GitHub |
-| Revisões internas e aprovação final | Vulpeswork |
-| Comunidade, mensagens e canais | Vulpeswork |
-| Documentação e cards do projeto | Vulpeswork |
-| Membros, papéis e permissões no Vulpeswork | Vulpeswork |
-| Notificações e preferências | Vulpeswork |
-| Auditoria das ações no Vulpeswork | Vulpeswork |
-| Configurações internas e automações | Vulpeswork |
-
-O mapeamento final deverá ser validado antes da implementação da sincronização.
-
-### 18.4 Serviço de e-mail
-
-O envio de e-mail deverá ocorrer por uma camada desacoplada do restante do sistema. SMTP é uma possibilidade, mas o desenho deve permitir utilizar outro provedor futuramente.
-
-### 18.5 Operações externas e feedback
-
-Operações como criar ticket, alterar dados no Jira, criar recursos no GitHub ou enviar e-mail precisam ter estados claros:
-
-- Pendente.
-- Em processamento.
-- Concluída.
-- Falhou e pode ser tentada novamente.
-- Falhou e exige intervenção.
-
-A interface não deve indicar sucesso antes de receber confirmação. Quando a operação falhar, o usuário deverá receber uma explicação compreensível e um caminho seguro para tentar novamente, quando aplicável.
+- Não inferir que um adaptador Fake representa integração real.
+- Falhas externas devem ser visíveis, recuperáveis e auditáveis sem expor segredos.
+- Processamentos assíncronos devem ser idempotentes e ter estados de execução, retentativas controladas e reconciliação apropriada.
+- A camada de integração não pode atravessar a fronteira de projeto nem reutilizar credenciais de outro projeto implicitamente.
+- O histórico interno do Vulpeswork não substitui a fonte oficial externa dos campos nativos.
 
 ---
 
 ## 19. Segurança, privacidade e governança
 
-Requisitos transversais:
+Princípios normativos:
 
-- Controle de acesso por projeto e por ação, validado no servidor.
-- Isolamento de dados entre projetos.
-- Armazenamento seguro de tokens e segredos de integração.
-- Nunca expor credenciais de API ou SMTP no frontend.
-- Registro de alterações de papéis, convites e integrações.
-- Proteção de links e anexos conforme permissões.
-- Política de retenção e exclusão de dados a definir.
-- Limites e proteção contra abuso em convites, mensagens e uploads.
-- Processo de recuperação de acesso e gestão de sessões.
-- Possibilidade de desconectar integrações sem apagar o histórico já registrado.
-- Proteção de webhooks e validação de origem dos eventos recebidos.
-- Segregação de permissões para convidados externos.
-- Auditoria de ações executadas por automações e pelo assistente inteligente.
+- Projeto é a fronteira de autorização e isolamento.
+- Toda operação protegida valida no backend conta ativa, membership ativa, papel e/ou permissões Guest, além do escopo do recurso.
+- A troca do projeto ativo não pode reutilizar cache ou dados do projeto anterior.
+- IDs enviados pelo frontend não são prova de autorização.
+- Consultas, arquivos, canais, mensagens, auditoria, integrações e tarefas respeitam o projeto correspondente.
+- Uma pessoa não acumula papéis diferentes no mesmo projeto; Master e PO obrigatórios são pessoas distintas.
+- Transferências de Master e titularidade são processos independentes, atômicos quando alteram autoridade, auditados e com validação de pré-condições.
+- Titular não obtém papel Master nem acesso irrestrito a dados automaticamente.
+- Administração global não recebe acesso irrestrito aos dados de projeto.
+- Tokens, credenciais e dados sensíveis não aparecem em logs, auditoria ou documentação.
+- RLS permanece como spike isolada/alternativa futura em avaliação. A existência de `spikes/rls/` não prova integração ao runtime nem determina a tecnologia final de isolamento.
 
 ### 19.1 Auditoria
 
-O histórico geral registrará ações importantes, incluindo:
+Separar histórico operacional do projeto e auditoria administrativa/segurança. Registrar autor, instante, projeto, recurso, ação e resultado, com filtros por usuário, período, módulo, ação, recurso e resultado.
 
-- Criação e edição de tickets pelo Vulpeswork.
-- Alterações de responsáveis, prazos e prioridades.
-- Envio, aprovação e reprovação de revisões.
-- Alterações de permissões e membros.
-- Criação e edição de cards de documentação.
-- Criação de canais e alterações de configurações.
-- Conexão, desconexão e falhas de integrações.
-- Execução e resultado de automações.
-- Ações do assistente inteligente que alterem dados ou serviços.
+- Master: visão completa da auditoria do projeto.
+- PO: histórico operacional e de produto.
+- Dev: ações próprias, tarefas atribuídas, revisões em que participa e contexto necessário à colaboração.
+- Guest: somente eventos autorizados.
+- Administração global: eventos técnicos/administrativos globais; sem acesso automático ao conteúdo privado dos projetos.
 
-Registros de auditoria deverão ser tratados como append-only na aplicação comum: o usuário não deve conseguir editar ou apagar silenciosamente o registro de uma ação importante.
+Eventos importantes incluem mudanças de papel/membership, convites, transferências, criação/arquivamento/exclusão/restauração, revisões/aprovações, alterações de configuração, integração, falhas, automações e ações autorizadas de assistente. Nunca registrar tokens/segredos ou conteúdo sensível sem necessidade. A política de retenção é pendente.
 
 ### 19.2 Privacidade da comunicação
 
-O Master será supervisor dos canais da comunidade, conforme a regra aprovada. Isso não define automaticamente acesso às mensagens privadas entre usuários. A política de privacidade, moderação, retenção e acesso administrativo às mensagens privadas precisa ser definida separadamente.
+Master supervisiona canais da Comunidade, mas não tem acesso automático ao conteúdo de conversas privadas. Administração global também não tem esse acesso. Acesso excepcional futuro, caso venha a ser autorizado, deverá ser justificado, estritamente limitado, temporário e auditado. A edição pelo autor deve ser identificada e exclusões preservam eventos de auditoria, respeitando retenção.
+
+### 19.3 Arquivos e armazenamento
+
+Projetar para armazenamento de objetos, com autorização por projeto e recurso, verificação antimalware/validação, URLs temporárias e políticas de quota, limites, retenção, portabilidade e exclusão definidas desde o início. Não usar o PostgreSQL para armazenar binários como estratégia padrão.
 
 ---
 
 ## 20. Roadmap de implementação por fases
 
-O roadmap organiza as funcionalidades aprovadas em entregas progressivas. Ele não representa um cronograma fechado; dependências, riscos e capacidade da equipe deverão ser avaliados antes de definir datas.
+O roadmap distribui o produto completo em fases incrementais. Não é um cronograma e não autoriza antecipar funcionalidades de fases posteriores. A preparação V1.2 não inicia a Fase 1.
 
 ### Fase 0 — Especificação, arquitetura e design system
 
-- Refinar requisitos e critérios de aceite dos fluxos centrais.
-- Fechar matriz de permissões.
-- Definir modelo de conta, projeto, membro, time, convite e convidado.
-- Definir estratégia de autenticação e autorização.
-- Definir estratégia de integração com Jira e GitHub.
-- Definir fonte de verdade e regras de sincronização.
-- Consolidar identidade visual e design system inicial.
-- Definir padrões de segurança, auditoria e tratamento de falhas.
+- Consolidar visão, requisitos, papéis, permissões e fluxos centrais.
+- Reorganizar a base técnica, separar responsabilidades e estabilizar CI.
+- Definir arquitetura Modular Monolith + MVC adaptado + Feature-First.
+- Preservar Analytics legado em Streamlit durante migração gradual para React.
+- Consolidar tokens e identidade visual de base.
 
-**Resultado esperado:** decisões estruturais suficientemente claras para iniciar implementação sem retrabalho evitável.
+**Estado:** trabalho estrutural da Fase 0 recebido como concluído pelo mantenedor; os documentos históricos permanecem como evidência do snapshot original. A confirmação posterior do mantenedor sobre a validação e o GitHub Actions está registrada no relatório local de estabilização sem associação artificial a um SHA.
 
 ### Fase 1 — Fundação e estrutura multi-projeto
 
-- Cadastro, login e recuperação de acesso.
-- Conta global e seleção de projetos com representação visual de planetas/luas.
-- Criação de projeto e convite de membros.
-- Papéis e permissões por projeto.
-- Estrutura de times.
-- Suporte inicial a convidados com permissões limitadas.
-- Comunidade criada automaticamente junto com o projeto.
-- Configurações básicas e auditoria inicial.
-- Seletor rápido de projeto e identificação do papel atual.
+- Conta global; cadastro aberto; login por e-mail/senha e Google; logout, sessão, verificação de e-mail e recuperação de senha.
+- Associação segura entre conta local e Google, com prevenção de vinculação indevida.
+- Bootstrap seguro e administração global separada da administração do projeto.
+- Seleção de projetos e contexto ativo; criação de projetos privados.
+- Criador original, titularidade transferível e Master como conceitos separados.
+- Membership por projeto; Master, PO, Dev e Guest; flags independentes `require_master` e `require_po`.
+- Transferência de Master com aceite explícito; transferência de titularidade por fluxo formal separado.
+- `governance_limited`, Modo Solo e regras de ativação/retorno ao modo normal.
+- Convites e permissões customizadas de Guest.
+- Times, memberships múltiplas de Dev e atribuição team + Dev.
+- Criação automática da Comunidade 1:1.
+- Auditoria inicial, autorização e isolamento por projeto.
+- Arquivar, excluir e restaurar conforme políticas aprovadas.
 
-**Resultado esperado:** usuários conseguem criar projetos, entrar neles e operar com permissões isoladas.
+**Resultado esperado:** contas globais criam e acessam projetos privados independentes, com governança, autorização e ciclo de vida coerentes. Não inclui Jira funcional, workflow completo de tarefas, GitHub, chat completo, homepage detalhada, calendário, dashboards, alertas avançados ou assistente inteligente.
 
 ### Fase 2 — Jira e fluxo de tarefas
 
-- Conexão com Jira.
-- Mapeamento de tipos, campos e estados.
-- Visualização e criação de tickets pelo Vulpeswork.
-- Tipos Épico, User Story, Task e Subtarefa, conforme configuração do Jira.
-- Atribuição de responsável/time.
-- Anexos e edição conforme papel.
-- Dúvidas do Dev vinculadas à tarefa.
-- Critérios de aceitação e checklists iniciais.
-- Fluxo de execução, revisão técnica e aprovação do Master.
-- Histórico contextual da tarefa.
-- Dependências e bloqueios básicos.
-- Sincronização e tratamento de falhas.
-
-**Resultado esperado:** a equipe consegue conduzir o fluxo de tarefas pelo Vulpeswork mantendo o Jira integrado.
+- Jira Cloud e vínculo 1:1 entre projeto Vulpeswork e projeto Jira.
+- Sincronização bidirecional de campos nativos e dados internos separados.
+- Tipos/campos/estados conforme configuração Jira.
+- Criação/edição de tickets conforme papel, atribuição e anexos.
+- Execução, dúvidas, revisão técnica, aprovação final do Master e histórico por rodada.
+- Critérios de aceitação, checklists, dependências, bloqueios e tratamento de conflitos.
 
 ### Fase 3 — Homepage, Meu Trabalho, calendário e documentação
 
-- Homepage com lua, quatro atalhos e indicadores por papel.
-- Cards informativos editáveis por Master e PO.
-- Visão de épicos e User Stories.
-- Calendário com sprints, entregas e revisões.
-- Meu Trabalho com pendências personalizadas por papel.
-- Filtros e links para itens de origem.
-- Painéis laterais contextuais.
-- Favoritos e itens recentes básicos.
-
-**Resultado esperado:** o usuário entende o projeto e suas próprias pendências sem procurar informações em várias telas.
+- Homepage com lua, atalhos personalizados e indicadores por papel.
+- Cards informativos editáveis por Master/PO, com conteúdo, anexos e histórico.
+- Visões de épicos/User Stories e calendário de sprints, prazos, entregas e revisões.
+- Meu Trabalho, painéis laterais, favoritos, recentes, filtros e busca contextual.
 
 ### Fase 4 — Comunicação e notificações
 
-- Canais gerais, avisos e times.
-- Mensagens, respostas, menções e anexos.
-- Mensagens privadas entre usuários.
-- Discussões vinculadas às tarefas.
-- Central de notificações.
-- Preferências por usuário.
-- Envio de e-mails e templates.
-- Fila de envio, tentativas e registro de falhas.
-
-**Resultado esperado:** a equipe recebe informações relevantes e se comunica dentro do projeto.
+- Comunidade, canais Geral/Avisos/time/privados e mensagens de texto.
+- Respostas, menções, anexos, fixação, edição própria, auditoria de exclusão.
+- Discussões contextuais, notificações individuais e preferências.
+- E-mail por SMTP/provedor configurado, fila, retentativas e registro de falhas.
+- Mensagens privadas globais 1:1 conforme política aprovada; grupos privados ficam para futuro distante.
 
 ### Fase 5 — GitHub e ferramentas de desenvolvimento
 
-- Conexão com vários repositórios por projeto.
-- Leitura de commits, branches e Pull Requests.
-- Vínculo entre PRs e tickets.
-- Monitoramento de revisões e eventos de repositório.
-- Gerador de branches.
-- Gerador de commits.
-- Gerador de descrições de Pull Requests.
-- Templates por projeto.
-- Validações de padrões e alertas iniciais.
-
-**Resultado esperado:** atividades de desenvolvimento ficam conectadas às tarefas e às regras do projeto.
+- Vários repositórios GitHub por projeto; leitura de commits, branches, PRs e eventos.
+- Relação entre PRs e tickets; templates e validações de padrões.
+- Geradores de branches, commits e descrições de PRs.
+- Operações de escrita somente com autorização explícita e auditada.
 
 ### Fase 6 — Alertas, automações e governança avançada
 
-- Central de alertas com categorias e severidade.
-- Deduplicação, reconhecimento e resolução de alertas.
-- Alertas de dependências e bloqueios.
-- Central de automações com regras prontas.
-- Gatilhos, condições e ações configuráveis em evolução.
-- Histórico de execuções e simulação de regras.
-- Project Health com causas e recomendações.
-- Auditoria ampliada de ações e integrações.
-
-**Resultado esperado:** o sistema identifica problemas, reduz trabalho manual e ajuda a equipe a agir antes que pequenos problemas se tornem atrasos maiores.
+- Alertas com categorias, severidade, deduplicação, reconhecimento e resolução.
+- Alertas de dependências, bloqueios, integrações, revisão e padrões.
+- Automações configuráveis, histórico, simulação e limites contra loops/duplicação.
+- Project Health e auditoria ampliada.
 
 ### Fase 7 — Indicadores avançados e gestão do projeto
 
-- Dashboards personalizáveis.
-- Indicadores próprios do Vulpeswork.
-- Planejamento de capacidade do time.
-- Mapa visual de dependências e caminho crítico.
-- Registro de decisões técnicas.
-- Marcos e releases.
-- Modelos de projeto.
-- Checklists avançados.
-- Busca global e Command Palette.
-- Personalização de painéis e filtros.
-
-**Resultado esperado:** Vulpeswork evolui de centralizador de atividades para uma plataforma de acompanhamento e melhoria do fluxo de desenvolvimento.
+- Dashboards personalizáveis e templates compartilháveis.
+- Indicadores próprios do Vulpeswork; planejamento de capacidade.
+- Mapa de dependências/caminho crítico, decisões técnicas, marcos e releases.
+- Busca global, Command Palette, filtros e modelos de projeto.
 
 ### Fase 8 — Inteligência e expansão futura
 
-- Assistente inteligente para consultas, sugestões e ações autorizadas.
-- Extensão para VS Code.
-- Aplicativo mobile ou PWA.
-- Mapa técnico do projeto.
-- Personalização avançada de cores e temas pelo usuário.
-- Novas integrações além de Jira e GitHub.
+- Assistente inteligente para consultas, sugestões e ações explicitamente autorizadas.
+- Extensão VS Code, aplicativo mobile/PWA e mapa técnico.
+- Personalização avançada e novas integrações.
 - Evolução do construtor visual de automações.
-
-**Resultado esperado:** expandir os pontos de contato e oferecer assistência contextual, mantendo permissões, segurança e identidade visual.
 
 ---
 
 ## 21. Decisões aprovadas
 
-Esta seção registra decisões confirmadas pelo usuário durante o planejamento. Elas devem ser tratadas como base do escopo, mesmo que a implementação seja distribuída entre fases.
+Esta seção consolida decisões explicitamente aprovadas pelo mantenedor e atualizadas em 08/12/2026.
 
-### 21.1 Produto e funcionalidades
+### 21.1 Produto e fronteiras
 
-- O Vulpeswork complementa Jira e GitHub; não pretende substituí-los.
-- Tarefas são tickets integrados ao Jira, não uma lista paralela independente.
-- Um projeto poderá conectar vários repositórios GitHub.
-- Uma conta poderá participar de vários projetos e ter papéis diferentes em cada um.
-- Cada projeto terá uma comunidade criada automaticamente.
-- Haverá mensagens privadas entre usuários.
-- Poderão existir convidados externos com permissões limitadas.
-- O assistente inteligente futuro poderá fazer consultas, sugestões e executar ações autorizadas.
-- Tarefas poderão ser bloqueadas por dependências e por bloqueios manuais, com alertas automáticos.
-- A central de notificações será individual e poderá usar e-mail como canal complementar.
-- O painel de pendências será personalizado conforme o papel do usuário.
-- As ideias de automação, geração de branches/commits/PRs, busca global, Command Palette, Meu Trabalho, modo foco, capacidade do time, registro de decisões, releases, Project Health, mapa de dependências, VS Code e mobile fazem parte do roadmap aprovado, distribuídas por fases.
+- Vulpeswork centraliza operação e colaboração escrita de equipes de desenvolvimento, integrando Jira e GitHub sem substituí-los.
+- Jira é fonte oficial dos campos nativos dos tickets; GitHub é fonte oficial dos dados nativos de repositório.
+- Vulpeswork mantém dados próprios de governança, comunicação, execução, revisão, aprovação, documentação, alertas, auditoria e preferências.
+- Conta global pode participar de vários projetos privados; papel é definido por projeto.
+- Projeto é a fronteira central de isolamento. Organização empresarial obrigatória não será criada.
+- Comunidade é criada automaticamente e tem relação 1:1 com projeto.
+- Um projeto pode conectar vários repositórios GitHub.
+- Um projeto Vulpeswork associa-se a exatamente um projeto Jira; cada projeto Jira, no máximo, a um projeto Vulpeswork. Jira Cloud primeiro; Data Center futuro.
+- Comunicação inicial substitui apenas a comunicação escrita de trabalho; voz/vídeo/reuniões/compartilhamento de tela não fazem parte do escopo inicial.
 
-### 21.2 Identidade visual
+### 21.2 Criação, titularidade e ciclo de vida
 
-- Tema escuro como padrão em todas as telas.
-- Raposa com estilo natural e orgânico, seguindo a segunda referência visual.
-- Iluminação e efeitos discretos e elegantes, priorizando funcionalidade.
-- Paleta-base definida pelo usuário: `#09171F`, `#CEA17A` e `#3E4E5A`.
-- A raposa é o elemento central da marca.
-- A lua é complementar e aparece seletivamente, especialmente na seleção de projetos e na homepage.
-- A segunda referência, com raposa em paisagem montanhosa ao luar, define a atmosfera visual principal.
-- A primeira referência contribui com organização de interface e linguagem tecnológica, mas efeitos neon não devem dominar.
-- Personalização de cores e temas pelo usuário fica para uma fase futura.
+- Cadastro é aberto; qualquer conta cadastrada pode criar projetos próprios.
+- Criador é titular inicial. Quando `require_master = true`, assume Master por padrão; quando `require_master = false`, pode deixar Master ausente e assumir PO como seu único papel se `require_po = true`.
+- `require_master` e `require_po` são independentes.
+- Master opcional pode estar ausente sem marcar o projeto como falho; ações exclusivas de Master ficam indisponíveis.
+- Se Master é obrigatório e está ausente, aplica-se `governance_limited`.
+- PO obrigatório exige exatamente um PO ativo; se houver Master ativo, PO deve ser outra pessoa. Sem Master ativo, o criador pode ser o PO único e o único membro.
+- Se o criador assumir Master e ainda não houver PO distinto, o projeto nasce/persiste como rascunho com Comunidade 1:1; só ativa após convite aceito e atribuição efetiva do PO, ou após desativação prévia de `require_po` e revalidação das demais condições.
+- Criador original, titular atual e Master são conceitos diferentes.
+- Titularidade pode ser transferida por processo formal, independente do fluxo Master, antes de o titular atual sair.
+- Titular controla arquivamento, exclusão e restauração; não recebe automaticamente permissões de Master nem conteúdo privado.
+- O futuro titular não se torna Master automaticamente.
+
+### 21.3 Papéis e governança
+
+- Papéis de projeto: Master, PO, Dev e Guest; uma pessoa possui apenas um papel por projeto.
+- No máximo um Master por projeto; Master/PO obrigatórios são pessoas distintas.
+- Somente Master administra memberships, convites, papéis e times.
+- PO pode editar tickets e anexos, mas não cria tickets; não administra membros/time.
+- Dev não cria nem edita tickets no modo normal; executa e pode revisar trabalho de outro Dev quando designado; nunca revisa o próprio trabalho.
+- Master e PO não executam nem revisam tarefas de desenvolvimento no modo normal; Master faz aprovação final.
+- Guest recebe permissões específicas configuráveis; criador configura a matriz inicial, Master administra alterações posteriores.
+- Não existe papel de líder de time.
+- Modo Solo é uma política operacional, não um quinto papel; exceção de revisão independente é explícita e auditada.
+- Administração global é separada e não concede acesso automático a conteúdo de projeto.
+
+### 21.4 Times, tarefas e integrações
+
+- Dev pode participar de vários times do projeto; time pertence a um projeto.
+- Tarefa pode ser atribuída a time, Dev, ou ambos; Dev individual simultâneo deve pertencer ao time.
+- Jira mantém tipos e campos nativos; conflitos não são sobrescritos silenciosamente.
+- Fluxo de execução, revisão e aprovação registra executor, revisor, Master aprovador, versões/evidências, datas e justificativas.
+- Alteração relevante após revisão deve invalidar/reabrir aprovação por critério objetivo.
+- GitHub App será avaliada como mecanismo principal de autorização, sem antecipar implementação.
+- Escritas em repositórios dependem de autorização explícita e auditoria.
+
+### 21.5 Comunicação, homepage e dados
+
+- Comunidade inclui Geral, Avisos, canais de time e canais privados adicionais.
+- Apenas Master cria canais e supervisiona canais; Avisos é leitura geral e publicação do Master.
+- Master/Admin global não acessam automaticamente conversas privadas.
+- Autor pode editar a própria mensagem com indicação visual; exclusão deixa registro de auditoria.
+- Conversas privadas globais 1:1 são futuras; grupos privados ficam para futuro distante.
+- Homepage tem lua complementar, atalhos flutuantes horizontais/diagonais customizáveis por usuário/projeto sem limite rígido de quatro, e cards informativos abaixo.
+- Dev/Master/PO recebem indicadores adequados ao seu papel; PO tem indicador de itens que precisam de atualização.
+- Dashboards pessoais podem usar templates compartilhados sem compartilhar automaticamente preferências.
+- Analytics legado permanece em Streamlit durante migração gradual a React.
+- Arquivos devem usar armazenamento de objetos, scan/validação e URLs temporárias; não armazenar binário como padrão no PostgreSQL.
+
+### 21.6 Identidade visual
+
+- Tema escuro por padrão.
+- Raposa natural/ orgânica como elemento principal; lua complementar.
+- Efeitos luminosos discretos e elegantes.
+- Paleta-base `#09171F`, `#CEA17A`, `#3E4E5A`.
+- Funcionalidade, legibilidade e acessibilidade prevalecem sobre efeitos visuais.
 
 ---
 
 ## 22. Decisões ainda em aberto
 
-A lista abaixo não invalida as decisões aprovadas. São detalhes necessários para transformar o escopo em especificação técnica e critérios de aceite.
+As decisões abaixo não anulam o que já foi aprovado. Para cada item, a recomendação é técnica, não decisão do mantenedor.
 
-### 22.1 Contas, membros e permissões
+| ID | Questão pendente | Impacto | Quando fechar | Recomendação técnica (proposta) |
+|---|---|---|---|---|
+| D-01 | Transferência de titularidade exige aceite explícito do destinatário? | Evita troca unilateral de autoridade e disputa de titularidade | Antes de implementar titularidade na Fase 1 | Exigir aceite explícito e registrar oferta, aceite, expiração e cancelamento |
+| D-02 | Destinatário da titularidade precisa ser membro ativo? | Segurança e continuidade de acesso | Antes da transferência na Fase 1 | Exigir membership ativa; convidar/ativar primeiro se necessário |
+| D-03 | O que ocorre se `require_po = true` e o PO ficar inativo, for removido excepcionalmente ou perder acesso? | Estado de governança e bloqueio/continuidade operacional | Antes de implementar estado PO na Fase 1 | Definir estado específico de PO ausente e remediação; não copiar automaticamente `governance_limited` |
+| D-05 | Quais ações/grants mínimos exatos o Modo Solo permite além da dispensa de revisão? | Evita escalada de privilégio sob justificativa de solo | Antes de implementar Modo Solo na Fase 1 | Definir somente ações mínimas necessárias; preservar o papel formal (inclusive PO solo) e não herdar a matriz completa de Dev/Master |
+| D-06 | Matriz fina de Guest: permissões individuais e perfis por recurso | Isolamento e experiência externa | Antes de ativar Guest na Fase 1 | Definir permissões explícitas por recurso/ação; negar por padrão; testar por projeto |
+| D-07 | Retenção, exclusão definitiva, restauração e exportação de dados | Ciclo de vida, compliance, backups e custos | Antes de habilitar exclusão/restauração na Fase 1 | Separar arquivamento, exclusão lógica e purga; estabelecer prazos e exportação após análise de requisitos |
+| D-08 | Fluxo detalhado para indisponibilidade/inatividade prolongada do Master e confirmação de conta | Recuperação de governança sem takeover indevido | Antes de concluir recuperação de Master na Fase 1 | Usar verificação forte, período de espera e auditoria; manter intervenção excepcional separada |
+| D-09 | Critério objetivo para invalidar aprovação técnica após mudança de código | Validade da revisão e evidência aprovada | Antes do fluxo Jira/revisão da Fase 2 | Vincular aprovação a commit/árvore/PR e invalidar quando a referência aprovada mudar materialmente |
+| D-10 | Provedor SMTP, limites de anexos e quotas | Operação de e-mail e arquivos | Antes de e-mail/uploads de produção (Fases 1/4 conforme uso) | Abstrair provedor e configurar limites por ambiente/plano; quotas explícitas |
+| D-11 | Suporte futuro ao Jira Data Center | Arquitetura de integração e compatibilidade | Antes de priorizar Data Center, após Jira Cloud | Manter portas/adaptadores isolados; não adicionar compatibilidade antecipada à primeira entrega |
+| D-12 | GitHub App: autorização detalhada, eventos e escopos mínimos | Segurança de repositórios | Antes da Fase 5 | Pedir somente permissões mínimas por instalação e separar leitura/escrita |
+| D-13 | Mensagens privadas globais 1:1: política de edição, remoção, retenção e exportação | Privacidade e ciclo de vida de dados | Antes da Fase 4 | Participantes como únicos leitores por padrão; acesso excepcional separado, justificado e auditado |
+| D-14 | Biblioteca de componentes/widgets e contratos para dashboards compartilháveis | Portabilidade de modelos e evolução de UI | Antes da Fase 7 | Definir contratos versionados e validar permissões/fonte dos dados ao importar template |
+| D-15 | Cardinalidade máxima de PO quando `require_po = false` | Regras de atribuição e UI de papéis | Antes de implementar atribuição de PO na Fase 1 | Manter sem suposição; escolher explicitamente um ou múltiplos PO opcionais |
+| D-16 | Expiração, revogação, reenvio e limites de convites; fluxos de verificação e recuperação | Segurança de onboarding | Antes de liberar cadastro/convites na Fase 1 | Convites de uso único, escopados ao projeto, expiráveis, revogáveis e com rate limit |
+| D-17 | Em que momento o vínculo 1:1 com o Jira deve ser exigido: na criação, na ativação do projeto ou antes do workflow Jira? | Impacta criação/ativação na Fase 1 e integração Jira na Fase 2 | Fechar na especificação do ciclo de vida do projeto, antes de definir o gate de ativação | Recomenda-se aceitar estado inicial de configuração sem vínculo e exigir exatamente um projeto Jira antes de habilitar o workflow Jira; proposta sujeita à aprovação |
 
-- [ ] Um projeto poderá ter vários Masters?
-- [ ] PO poderá convidar pessoas ou administrar times?
-- [ ] Master e PO poderão executar tarefas ou realizar revisão técnica?
-- [ ] Dev poderá consultar todo o histórico ou somente ações relacionadas a ele e ao seu time?
-- [ ] Dev poderá revisar tarefas de qualquer time ou somente do próprio time?
-- [ ] Como será a matriz de permissões dos convidados externos?
-- [ ] Convidados poderão acessar canais, mensagens privadas, documentos e anexos? Em quais condições?
-- [ ] Como funcionará a transferência de titularidade e a garantia de pelo menos um Master ativo?
-
-### 22.2 Jira e tarefas
-
-- [ ] Jira Cloud, Jira Data Center ou suporte a ambos?
-- [ ] Um projeto do Vulpeswork poderá conectar mais de um projeto Jira?
-- [ ] Quais campos serão obrigatórios para cada tipo de ticket?
-- [ ] Como será o mapeamento entre estados do Jira e estados internos de revisão?
-- [ ] Como tratar alterações feitas diretamente no Jira?
-- [ ] Como uma tarefa retornará para ajustes e como uma nova revisão será aberta?
-- [ ] Quais alterações invalidam uma aprovação técnica anterior?
-- [ ] Como serão gerenciadas tarefas sem estimativa, sem prazo ou sem responsável?
-
-### 22.3 GitHub e repositórios
-
-- [ ] Qual fluxo de autorização será usado para conectar contas e organizações?
-- [ ] Quais permissões serão solicitadas para leitura e escrita?
-- [ ] Como tickets serão relacionados a repositórios quando um projeto tiver vários?
-- [ ] O gerador inicialmente apenas sugerirá/copiará nomes e mensagens ou também criará branches e PRs diretamente?
-- [ ] Quais eventos e validações serão obrigatórios no primeiro ciclo de integração?
-
-### 22.4 Comunicação e privacidade
-
-- [ ] Mensagens privadas poderão incluir pessoas de projetos diferentes?
-- [ ] Quais recursos estarão disponíveis nas mensagens privadas?
-- [ ] Como funcionam edição, exclusão, retenção e exportação de mensagens?
-- [ ] Qual é a política de acesso administrativo às mensagens privadas?
-- [ ] Como serão definidos canais públicos e privados e a visibilidade dos times?
-- [ ] O Master poderá criar canais privados para times específicos?
-
-### 22.5 Notificações, alertas e automações
-
-- [ ] Quais eventos serão enviados imediatamente por e-mail?
-- [ ] Quais notificações poderão ser agrupadas em resumos?
-- [ ] Qual provedor de e-mail será utilizado inicialmente?
-- [ ] Quais categorias e níveis de severidade serão configuráveis pelo projeto?
-- [ ] Quem poderá criar, editar e ativar automações?
-- [ ] Quais ações exigirão confirmação adicional?
-- [ ] Como serão definidos limites para evitar loops e execuções duplicadas?
-
-### 22.6 Identidade visual e interface
-
-- [ ] Qual família tipográfica será adotada?
-- [ ] Quais serão os arquivos vetoriais oficiais da raposa?
-- [ ] Qual biblioteca de ícones será utilizada?
-- [ ] Quais tokens de espaçamento, borda, sombra e animação serão padronizados?
-- [ ] Quais níveis de personalização de tema serão oferecidos futuramente?
-
-### 22.7 Dados e operação
-
-- [ ] Quais limites serão definidos para anexos e armazenamento?
-- [ ] Qual política de retenção e exclusão de dados será adotada?
-- [ ] Quais informações serão exportáveis?
-- [ ] Quais ambientes e mecanismos de monitoramento serão necessários?
-- [ ] Como serão tratados indisponibilidade, rate limits e mudanças nas APIs externas?
+A preparação V1.2 documenta todos os itens aprovados sem aguardar essas decisões. A implementação da Fase 1 pode ser especificada por blocos, mas não deve implementar comportamento dependente de uma decisão pendente sem aprovação explícita.
 
 ---
 
@@ -1451,10 +1411,10 @@ Antes de considerar um módulo pronto, verificar:
 
 | Termo | Significado neste documento |
 |---|---|
-| Master | Papel com controle administrativo e aprovação final das entregas. |
-| PO | Product Owner; papel que pode editar tarefas e documentação, conforme permissões. |
-| Dev | Desenvolvedor que executa tarefas e participa das revisões. |
-| Convidado externo | Participante com permissões limitadas definidas pelo projeto. |
+| Master | Papel administrativo operacional do projeto. Pode haver no máximo um ativo; sua obrigatoriedade depende de `require_master`. |
+| PO | Product Owner; quando obrigatório deve ser distinto do Master; pode editar tickets e documentação, acompanha planejamento/alertas, mas não administra membros nem executa/revisa tarefas de desenvolvimento no modo normal. |
+| Dev | Desenvolvedor que executa tarefas e pode revisar trabalho de outro Dev quando designado, inclusive entre times; nunca revisa o próprio trabalho. |
+| Guest (convidado externo) | Papel de projeto com permissões específicas e limitadas, selecionadas por projeto. |
 | Épico | Agrupamento de trabalho de maior escopo no Jira. |
 | User Story | História de usuário que descreve uma necessidade ou valor. |
 | Task | Unidade de trabalho ou tarefa. |
@@ -1469,11 +1429,12 @@ Antes de considerar um módulo pronto, verificar:
 | Command Palette | Paleta de pesquisa e comandos acionada por atalho de teclado. |
 | Project Health | Visão consolidada de riscos, pendências e condição do projeto. |
 | Fonte de verdade | Sistema responsável pela manutenção principal de determinado dado. |
+| Titular atual | Pessoa com poderes específicos de titularidade do projeto, transferíveis por processo formal e distintos do papel Master. |
+| `governance_limited` | Estado de governança quando `require_master = true` e não há Master ativo. |
+| Modo Solo | Política operacional para projeto com uma única pessoa; não é papel e registra exceção à revisão independente. |
 
 ---
 
 ## Próximo passo recomendado
 
-O documento geral agora reúne a visão do produto, as funcionalidades aprovadas, a identidade visual e um roadmap em fases. A próxima etapa de especificação deverá começar pela **estrutura de projetos, times, membros, convidados e permissões**, pois essas regras afetam praticamente todos os módulos.
-
-Em seguida, recomenda-se detalhar o fluxo **Jira → execução → revisão por outro Dev → aprovação do Master**, com estados, exceções, regras de sincronização e critérios de aceite. Esses dois fundamentos devem ser definidos antes de iniciar a implementação dos módulos dependentes.
+A V1.2 passa a ser a fonte normativa do produto. A preparação documental está separada da arquitetura técnica atual e do backlog detalhado da Fase 1. Antes de iniciar a implementação, o mantenedor deve aprovar o pacote V1.2 e fechar os gates de governança/autenticação indicados no backlog, sem reabrir decisões já aprovadas.

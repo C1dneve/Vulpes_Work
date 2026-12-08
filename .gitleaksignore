@@ -1,3 +1,6 @@
+# Falsos positivos historicos: a regra sourcegraph-access-token interpretou hashes de blob Git
+# em linhas "index <blob>..<blob> 100644" do patch removido Vulpes_Hub-revisao.patch.
+# Os dez fingerprints abaixo apontam somente para essas linhas de metadados Git; nao sao tokens.
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:2
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:13
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:177

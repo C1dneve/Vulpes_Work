@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ChartCard, DonutChart, HorizontalBars, LineChart, StackedBars } from '../../../shared/components/DashboardCharts'
-import { StatusPill } from '../../../shared/components/StatusPill'
+import { ChartCard, DonutChart, HorizontalBars, LineChart, StackedBars } from '../components/DashboardCharts'
+import { StatusPill } from '../components/StatusPill'
 import { api, type Assignment, type Community, type Session } from '../../../shared/api/api'
 import { Icon } from '../../../shared/components/Icon'
 

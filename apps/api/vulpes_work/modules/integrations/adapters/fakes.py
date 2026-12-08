@@ -7,7 +7,7 @@ from vulpes_work.modules.integrations.ports import GitHubGateway, GitHubSuggesti
 
 
 class FakeJiraGateway:
-    """Deterministic in-process Jira fake; it never performs network requests."""
+    """Development/test Jira adapter; deterministic and never performs network requests."""
 
     def __init__(self, issues: list[JiraIssue] | None = None) -> None:
         now = datetime.now(timezone.utc)
@@ -39,7 +39,7 @@ class FakeJiraGateway:
         return issue.status if issue else None
 
 class FakeGitHubGateway:
-    """Deterministic GitHub suggestion fake; suggestions require explicit user confirmation."""
+    """Development/test GitHub adapter; suggestions require explicit user confirmation."""
 
     def suggest(self, query: str) -> list[GitHubSuggestion]:
         return [

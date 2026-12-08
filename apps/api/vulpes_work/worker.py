@@ -8,13 +8,13 @@ import socket
 import threading
 import time
 
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from vulpes_work.core.config import get_settings
 from vulpes_work.core.db import build_engine
-from vulpes_work.modules.system.worker_service import WorkerService
 from vulpes_work.modules.integrations.ports import JiraGateway
-from sqlalchemy.orm import Session
+from vulpes_work.modules.integrations.providers import build_jira_gateway
+from vulpes_work.modules.system.worker_service import WorkerService
 
 logger = logging.getLogger("vulpes_work.worker")
 _STOP_REQUESTED = threading.Event()
@@ -27,7 +27,8 @@ def _request_shutdown(_signum: int, _frame: object) -> None:
 
 def run_once(db: Session, jira_gateway: JiraGateway | None = None, schedule: bool = True) -> bool:
     """Compatibility entrypoint; job behavior lives in WorkerService."""
-    return WorkerService(db, jira_gateway).run_once(schedule=schedule)
+    gateway = jira_gateway if jira_gateway is not None else build_jira_gateway(get_settings())
+    return WorkerService(db, gateway).run_once(schedule=schedule)
 
 
 def run_worker_loop() -> None:
@@ -35,6 +36,7 @@ def run_worker_loop() -> None:
     database_url = os.getenv("WORKER_DATABASE_URL") or settings.database_url
     engine = build_engine(database_url)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    jira_gateway = build_jira_gateway(settings)
     _STOP_REQUESTED.clear()
     signal.signal(signal.SIGTERM, _request_shutdown)
     signal.signal(signal.SIGINT, _request_shutdown)
@@ -44,7 +46,7 @@ def run_worker_loop() -> None:
         while not _STOP_REQUESTED.is_set():
             with factory() as db:
                 try:
-                    WorkerService(db).run_once()
+                    WorkerService(db, jira_gateway).run_once()
                 except Exception:
                     db.rollback()
                     logger.exception("worker iteration failed")
