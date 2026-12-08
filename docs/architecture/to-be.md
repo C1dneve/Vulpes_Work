@@ -131,11 +131,12 @@ Estas divergências são intencionais de registrar. Não foram corrigidas no có
 
 ## 10. Documentação e versionamento
 
-- `docs/fase-0/` e `docs/archive/` continuam ignorados por `.gitignore` e preservados localmente no ZIP recebido.
-- Documentos normativos V1.2 foram criados em caminhos versionáveis: `docs/architecture/`, `docs/decisions/` e `docs/roadmap/`.
-- Não houve alteração necessária em `.gitignore`; os novos caminhos normativos não estão sob as regras de exclusão.
-- `docs/DOCUMENTO_GERAL.md` V1.2 é a fonte normativa do produto; este arquivo permanece descrição da baseline técnica.
+- `docs/fase-0/` e `docs/archive/` são preservados na cópia local e ignorados pelo Git.
+- Documentos normativos V1.2 ficam em caminhos versionáveis: `docs/architecture/`, `docs/decisions/` e `docs/roadmap/`.
+- A Pré-Fase 1 ajustou `.gitignore`/`.dockerignore` para manter configurações locais e histórico fora do GitHub/contexto de build sem excluir documentação normativa.
+- `AGENTS.md` é local e ignorado somente por `.git/info/exclude`; `apps/analytics-legacy/config.json` é local/ignorado, com `config.example.json` como template público.
+- `docs/DOCUMENTO_GERAL.md` V1.2 é a fonte normativa do produto; este arquivo permanece a descrição da baseline técnica legada. Para o estado Git atual e as alterações de preparação, consulte `docs/EXECUCAO_PRE_FASE_1_V1.2.md`.
 
-## 11. Limites da inspeção
+## 11. Limites da inspeção desta baseline
 
-Inspeção feita por leitura de arquivos e comandos Git locais. Não foi possível consultar o GitHub remoto devido à indisponibilidade de DNS. Nenhum teste de aplicação, build Docker, migração ou chamada a serviço externo foi executado nesta tarefa. O estado de CI verde é informação expressamente fornecida pelo mantenedor, não uma execução independente observada aqui.
+As tabelas e números acima descrevem o estado da implementação encontrado no ZIP, antes da Pré-Fase 1. Eles não afirmam que o domínio-alvo V1.2 já esteja implementado. A Pré-Fase 1 preparou documentação, configuração local, Git e Compose, sem alterar models, migrations, endpoints ou telas funcionais. A consulta do remoto falhou por DNS; testes reexecutados, builds disponíveis e limitações específicas estão registrados no relatório `docs/EXECUCAO_PRE_FASE_1_V1.2.md`.

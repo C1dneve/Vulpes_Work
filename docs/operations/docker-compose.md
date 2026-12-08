@@ -13,33 +13,45 @@
 | `backup` | Backup do PostgreSQL e uploads | `infrastructure/docker/backup.Dockerfile` |
 | `web` | Build React e Nginx | `infrastructure/docker/web.Dockerfile` |
 
-Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz para que manifests/fontes em `apps/` e `infrastructure/` possam ser copiados. `.dockerignore` exclui ambientes uv, `node_modules`, `dist`, caches Python, artefatos TypeScript e relatórios locais da Fase 0.
+Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz para que manifests/fontes em `apps/` e `infrastructure/` possam ser copiados. `.dockerignore` exclui ambientes uv, `node_modules`, `dist`, caches, segredos, `AGENTS.md`, configuração real do Analytics e documentação histórica não necessária aos builds.
+
+## Configuração local do Analytics
+
+- `apps/analytics-legacy/config.example.json` é o template público/versionado, sem nomes reais de organizações, repositórios ou usuários.
+- `apps/analytics-legacy/config.json` é a configuração efetiva local e ignorada pelo Git.
+- Criar com `Copy-Item apps/analytics-legacy/config.example.json apps/analytics-legacy/config.json` no PowerShell, ou `cp apps/analytics-legacy/config.example.json apps/analytics-legacy/config.json` em shell POSIX.
+- O volume do serviço `app` monta o arquivo no caminho `/app/config.json` em modo somente leitura e com `create_host_path: false`. Se o arquivo não existir, Compose não cria silenciosamente um diretório no host; o operador deve criar a configuração explicitamente.
+- `.env` é carregado por `env_file` do Compose; não há bind mount redundante de `.env` no container Analytics.
 
 ## Caminhos, volumes e capacidades
 
 - `infrastructure/database/init/` é montado no entrypoint do PostgreSQL.
-- `apps/analytics-legacy/config.json` é montado no container Analytics.
 - `apps/api/migrations/` é copiado para o container da API.
 - `infrastructure/backup/backup.sh` é usado pelo Dockerfile de backup.
 - Volumes persistentes do banco, uploads, assinaturas ClamAV e backups permanecem declarados.
-- Healthchecks, dependências entre serviços, portas e redes são preservados no Compose.
+- Healthchecks, dependências entre serviços, portas e redes permanecem configurados.
+- Os serviços não foram removidos apenas para reduzir o Compose.
 
 ## Integrações simuladas
 
-`VULPES_FAKE_INTEGRATIONS` é explicitamente `false` no Compose da API e do worker. No código, o valor padrão também é `false`; fakes Jira/GitHub somente são selecionados com configuração explícita em desenvolvimento/teste. Produção rejeita a tentativa de ativá-los. Nenhum adaptador real foi inventado: sem configuração real, a integração é apresentada como indisponível/não configurada.
+`VULPES_FAKE_INTEGRATIONS` é explicitamente `false` no Compose da API e do worker. No código, o valor padrão também é `false`; fakes Jira/GitHub somente são selecionados com configuração explícita em desenvolvimento/teste. Produção rejeita a tentativa de ativá-los. Sem adaptador real configurado, a integração deve aparecer como indisponível/não configurada, sem simular sucesso.
 
-## Segurança
+## Segurança e operação
 
-`clamav` não publica sua porta no host; `clamav_private` é uma rede interna. Senhas e tokens são fornecidos por ambiente/`.env`, não por imagens ou documentação. Backup, ClamAV e volumes foram preservados.
+`clamav` não publica sua porta no host; `clamav_private` é uma rede interna. Senhas e tokens são fornecidos por ambiente/`.env`, não por imagens ou documentação. Não usar `.env.example` como credencial operacional.
 
-Para validar Compose no Windows PowerShell sem criar `.env`, use o arquivo de placeholders somente para interpolação e build:
+Para validar configuração e builds a partir da raiz:
 
 ```powershell
 docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-Não execute `up` com `.env.example`: placeholders não são credenciais operacionais. Para iniciar serviços, crie `.env` local a partir do exemplo e troque todos os valores obrigatórios por segredos fortes e exclusivos.
+Para iniciar, copie `.env.example` para `.env`, substitua todos os valores operacionais e crie `apps/analytics-legacy/config.json` a partir do template. Não publicar esses arquivos reais.
+
+## Dados locais e volumes
+
+Os nomes de volumes observados no Compose são `vulpes_work_db`, `vulpes_work_uploads`, `clamav_db` e `vulpes_work_backups`. O texto de execução autorizou descartar esses volumes de desenvolvimento apenas se fossem identificados como pertencentes ao Vulpeswork. O ZIP recebido não continha volumes Docker, e o daemon Docker não foi usado nesta execução; portanto, nenhum volume foi removido nem declarado como encontrado. Não executar `docker system prune` para esta finalidade.
 
 ## Dependências por imagem
 
@@ -48,24 +60,8 @@ Não execute `up` com `.env.example`: placeholders não são credenciais operaci
 - **Web:** `infrastructure/docker/web.Dockerfile` copia `package.json` e `package-lock.json` e instala com `npm ci`.
 - **Backup:** `infrastructure/docker/backup.Dockerfile` mantém a imagem PostgreSQL e o script operacional próprios.
 
-Os dois projetos Python continuam independentes; as restrições diferentes de Pillow não foram unificadas. Os quatro manifests requirements antigos da raiz foram removidos após a confirmação de que não existiam consumidores fora deles e de que uv, Docker, Compose e CI usavam os manifests atuais. O projeto RLS isolado também reutiliza o ambiente uv da API e não mantém requirements próprio.
+Analytics e API mantêm projetos `uv` separados; Web mantém npm. Não reintroduzir requirements redundantes sem consumidor comprovado.
 
-## Validação confirmada
+## Limitações e evidência
 
-No ambiente do mantenedor:
-
-- Analytics: 440/440 testes passaram; 1.605 avisos de depreciação NumPy/Pandas foram reportados sem falhas.
-- API: 32/32 testes passaram.
-- Ruff: `All checks passed!`; mypy: zero issues em 20 arquivos; pip-audit: nenhuma vulnerabilidade conhecida.
-- Frontend: `npm ci` e `npm run build` passaram sem aviso CSS; npm audit reportou zero vulnerabilidades.
-- Compose: `docker compose --env-file .env.example config --quiet` passou a partir da raiz.
-- Docker: seis alvos `app`, `api`, `migrate`, `worker`, `backup` e `web` foram construídos com sucesso; cobrem os quatro Dockerfiles. `db` e `clamav` usam imagens upstream.
-- Alembic: `0002_evidence_retention` é o head e o histórico contém as duas revisions.
-- Spike RLS: 6/6 testes passaram em PostgreSQL descartável usando o ambiente API; o Compose espera pelo healthcheck e as fixtures têm retry limitado.
-- Gitleaks 8.30.1: varredura local do histórico disponível terminou com `no leaks found`; o mantenedor também confirmou o CI remoto verde, incluindo o job Gitleaks.
-
-O build de seis imagens é uma validação de build, não um teste de operação ponta a ponta dos oito serviços simultaneamente. Não executar migrations em banco real/compartilhado durante esta fase.
-
-## Nota de proveniência da validação — 08/12/2026
-
-Os resultados listados acima são evidências históricas dos snapshots/ambientes descritos no próprio documento; não foram reexecutados nesta preparação documental. O mantenedor confirmou posteriormente que a estabilização foi validada e que o GitHub Actions passou. Essa confirmação não foi associada a um SHA específico nesta documentação, pois a consulta independente ao GitHub remoto falhou por indisponibilidade de DNS no ambiente atual. Esta tarefa não executou build, `docker compose`, migrations nem testes de aplicação.
+Resultados históricos de testes/builds são descritos nos documentos de execução da preparação anterior e não devem ser confundidos com validação desta rodada. Consulte [`../EXECUCAO_PRE_FASE_1_V1.2.md`](../EXECUCAO_PRE_FASE_1_V1.2.md) para os comandos reexecutados, resultados e limites. A validação de `docker compose config` não é prova de operação ponta a ponta dos oito serviços.

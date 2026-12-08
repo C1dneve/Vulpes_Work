@@ -1,8 +1,18 @@
 # Desenvolvimento local
 
-> Este documento descreve os comandos canônicos e o estado conhecido do ambiente. A confirmação de GitHub Actions aprovado foi fornecida pelo mantenedor após a estabilização; não foi possível consultar independentemente a execução remota nesta tarefa por indisponibilidade de DNS. Nenhum teste de aplicação foi executado durante a preparação documental V1.2.
+Este guia descreve os manifests e comandos canônicos do monorepo. Analytics e API são projetos Python independentes gerenciados por `uv`; Web é gerenciado por `npm`. A configuração local real do Analytics não deve ser versionada.
 
 ## Analytics legado (Streamlit)
+
+Antes de executar pelo Docker Compose, crie a configuração local a partir do exemplo:
+
+```powershell
+Copy-Item apps/analytics-legacy/config.example.json apps/analytics-legacy/config.json
+```
+
+Edite `config.json` com os dados reais do ambiente. O arquivo real é ignorado pelo Git; `config.example.json` é o template versionado. Não inclua tokens, credenciais ou mapeamentos particulares no exemplo.
+
+Para executar diretamente no host, a aplicação tolera a ausência de `config.json` e apresenta aviso/valores padrão; para executar o serviço Analytics pelo Compose, o arquivo local precisa existir porque o bind mount usa `create_host_path: false` e é somente leitura no container.
 
 ```powershell
 cd apps/analytics-legacy
@@ -15,7 +25,7 @@ uv run --frozen mypy domain application contracts
 uv run --frozen pip-audit
 ```
 
-O Analytics é um projeto `uv` independente, com `pyproject.toml` e `uv.lock` próprios. A decisão de produto é mantê-lo em Streamlit durante a migração gradual de funcionalidades e gráficos para React, reaproveitando lógica útil. Relatórios históricos de Fase 0 registram 440 testes aprovados em uma baseline anterior; a confirmação posterior do mantenedor de que a estabilização foi validada e o GitHub Actions passou é mais recente. Não atribuir esses resultados a um novo teste executado nesta preparação documental.
+O Analytics é independente e permanece em Streamlit durante a migração gradual de funcionalidades e gráficos para React.
 
 ## API e worker
 
@@ -29,7 +39,7 @@ uv run --frozen alembic -c alembic.ini history
 uv run --frozen python -m compileall -q vulpes_work migrations ../../tests/api
 ```
 
-A API é um projeto `uv` independente. Os arquivos de migration observados no ZIP são `0001_phase1_initial.py` e `0002_evidence_scanning_retention.py` (revision `0002_evidence_retention`). A inspeção documental não executou Alembic nem abriu banco real. Nenhuma migration foi criada, alterada ou executada nesta tarefa.
+A API é um projeto `uv` independente. O histórico observado contém `0001_phase1_initial.py` e `0002_evidence_scanning_retention.py` (revision `0002_evidence_retention`). A migration inicial usa o registry ORM atual dinamicamente; antes de alterar os models na Fase 1, congelar e testar explicitamente o schema legado e a estratégia de upgrade. Não reescrever migrations por conveniência.
 
 ## Frontend React/Vite
 
@@ -39,20 +49,20 @@ npm ci
 npm run build
 ```
 
-`package-lock.json` está versionado. A confirmação mais recente do mantenedor informa que a estabilização e o GitHub Actions passaram; não há evidência independente de execução acessível nesta sessão. Reproduza os comandos no ambiente local antes de qualquer alteração funcional subsequente.
+`package-lock.json` é o lockfile versionado; usar `npm ci` para instalação reproduzível.
 
 ## Docker Compose
 
-Valide interpolação, caminhos e builds a partir da raiz:
+Execute a partir da raiz. `.env.example` contém placeholders e serve para interpolação/configuração, não para inicializar um ambiente operacional.
 
 ```powershell
 docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-`.env.example` contém somente placeholders e serve para interpolação/build; não execute `up` com esses valores. Para executar serviços, crie `.env` local e substitua todos os valores obrigatórios por segredos fortes e exclusivos. Mantenha `.env` fora do Git.
+Para iniciar serviços, crie `.env` a partir de `.env.example` e troque todos os valores obrigatórios por segredos fortes e exclusivos. Nunca versione `.env` real. Para Analytics pelo Compose, crie também `apps/analytics-legacy/config.json` a partir de `config.example.json`.
 
-O Compose atual declara oito serviços: `app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup` e `web`. A confirmação do mantenedor sobre estabilização/CI não deve ser confundida com prova de operação ponta a ponta dos oito serviços simultaneamente.
+O Compose declara oito serviços: `app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup` e `web`. Os volumes de dados são locais ao projeto e não devem ser removidos por limpeza genérica. Nesta preparação, nenhum volume Docker foi removido.
 
 ## Spike RLS isolada
 
@@ -70,35 +80,28 @@ uv run --project apps/api --frozen pytest -c apps/api/pyproject.toml spikes/rls/
 docker compose -f spikes/rls/compose.yaml down -v
 ```
 
-A documentação histórica registra 6/6 testes aprovados na spike. Isso não integra RLS ao runtime nem aprova a política de isolamento multi-projeto da Fase 1. A estratégia final deve ser escolhida em ADR com evidência no runtime; não afirmar proteção por RLS somente pela existência da spike.
+A spike não integra RLS ao runtime nem aprova a estratégia de isolamento da Fase 1. A estratégia deve ser decidida em ADR e testada no runtime real.
 
 ## Segurança e Gitleaks
-
-Para examinar a working tree e todo o histórico Git disponível localmente:
 
 ```powershell
 gitleaks detect --source . --log-opts="--all" --redact --no-color --exit-code 1
 ```
 
-O workflow `.github/workflows/ci.yml` contém jobs de Analytics (Python 3.12 e 3.13), API/worker, Web e Gitleaks. A aprovação atual do GitHub Actions foi confirmada pelo mantenedor; não foram fornecidos SHA específico, URL ou logs consultáveis nesta sessão. O `.gitleaksignore` contém exceções históricas específicas e não desativa globalmente regras.
+O `.gitleaksignore` possui exceções históricas específicas; não é substituto da varredura. Uma análise do histórico local não elimina a necessidade de proteger credenciais reais e revisar segredos em commits históricos.
 
-## Dependências e manifests
+## Dependências
 
 - Analytics: `apps/analytics-legacy/pyproject.toml` + `uv.lock`.
 - API/worker: `apps/api/pyproject.toml` + `uv.lock`.
 - Web: `apps/web/package.json` + `package-lock.json`.
 
-Os antigos `requirements*.txt` da raiz foram removidos em etapa anterior após busca de consumidores. Não reintroduzir manifests redundantes sem justificativa e consumidor comprovado.
+Não reintroduzir `requirements*.txt` redundantes na raiz. Não centralizar artificialmente os lockfiles entre aplicações independentes.
 
-## Contexto Git do ZIP recebido
+## Git e artefatos locais
 
-- Branch: `chore/phase-0-restructure`.
-- HEAD: `708d09e47b983f70176e1d86a935897f10f0c95a`.
-- Upstream local: `origin/chore/phase-0-restructure`.
-- Relação local: 0 commits à frente e 0 atrás.
-- Working tree inicial: limpa.
-- A consulta ao remoto falhou por DNS nesta sessão; o estado do GitHub foi confirmado pelo mantenedor, não consultado independentemente aqui.
-
-## Limites da Pré-Fase 1 V1.2
-
-A preparação atual alterou documentação apenas. Não foram executados testes de aplicação, build Web, Docker, migrations, Gitleaks ou chamadas externas. Nenhuma funcionalidade, modelo ORM, migration, endpoint ou tela foi implementada/alterada.
+- `AGENTS.md` fica somente na cópia local e é excluído via `.git/info/exclude`, não pelo `.gitignore` compartilhado.
+- `apps/analytics-legacy/config.json` é local/ignorado; `config.example.json` deve ser versionado.
+- `docs/fase-0/` e `docs/archive/` são preservados localmente e ignorados pelo Git.
+- `.env`, caches, ambientes virtuais e relatórios temporários são locais.
+- Consultar [`../EXECUCAO_PRE_FASE_1_V1.2.md`](../EXECUCAO_PRE_FASE_1_V1.2.md) para o resultado desta preparação, branch e limitações de sincronização remota.
