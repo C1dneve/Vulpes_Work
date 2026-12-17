@@ -6,6 +6,8 @@
 
 **Aprovado** significa decisão explícita do mantenedor. **Proposto** é recomendação técnica não aprovada como requisito de produto. **Pendente** é decisão/parâmetro que ainda exige fechamento. **Substituído** identifica entendimento anterior que deixou de prevalecer.
 
+**Estado em 17/12/2026:** a Fase 1 está autorizada e M1 — Identidade e autenticação — é o próximo milestone. AUTH-01 e AUTH-02 permanecem decisões técnicas a fechar em M1. D-08 continua como gate de M4, e D-10 deve estar fechado antes da operação em produção. A autorização da Fase 1 não aprova automaticamente propostas técnicas como RLS.
+
 ## 1. Decisões aprovadas do domínio e produto
 
 | ID | Decisão | Estado | Consequência principal |

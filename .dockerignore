@@ -27,10 +27,8 @@ apps/analytics-legacy/tools/validation_output
 .idea
 .vscode
 
-# Instruções internas de agentes
-docs/prompts/
-**/PROMPT_*.md
-**/prompt_*.md
+# Prompts operacionais locais, fora do contexto de build
+/docs/prompts/
 
 # Dependências e saídas geradas em qualquer aplicação
 **/.venv

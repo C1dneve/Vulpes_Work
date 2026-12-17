@@ -14,10 +14,12 @@
 
 ## 2. Fases
 
+**Estado em 17/12/2026:** Fase 0 concluída; Pré-Fase 1 concluída e aprovada; Fase 1 autorizada pelo mantenedor. M1 é o próximo milestone. A autorização da Fase 1 não autoriza as Fases 2–8 nem aprova automaticamente os milestones M2–M8; executar e aceitar um milestone por vez.
+
 | Fase | Escopo principal | Resultado esperado | Dependências centrais |
 |---|---|---|---|
 | 0 — Preparação | Reorganização estrutural, arquitetura, tokens, documentação | Baseline técnica pós-Fase 0 | concluída conforme confirmação do mantenedor; evidência histórica preservada |
-| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | Decisões aprovadas D-01/D-02, D-03, D-05 a D-07, D-15 a D-17; parâmetros operacionais D-08 antes do fluxo excepcional |
+| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | **Autorizada em 17/12/2026; M1 é o próximo milestone.** Gates próprios por milestone; D-08 somente antes do fluxo excepcional em M4 |
 | 2 — Jira e tarefas | Jira Cloud, tickets, atribuição, execução, revisão e aprovação | Fluxo de trabalho integrado e rastreável | Fase 1, D-09, contrato Jira, sincronização |
 | 3 — Homepage e planejamento | Homepage customizável, Meu Trabalho, calendário, documentação | Navegação e contexto de projeto | Fase 1; dados Jira da Fase 2 onde necessários |
 | 4 — Comunicação | Comunidade, canais, mensagens, notificações, e-mail | Comunicação escrita centralizada | Fase 1, D-10 e D-13 |
@@ -53,7 +55,7 @@ As dependências indicam ordem lógica; não exigem que toda fase anterior estej
 
 ## 4. Milestones da Fase 1
 
-A Fase 1 permanece dividida em oito milestones, que devem ser executados e aprovados gradualmente:
+A Fase 1 está autorizada e permanece dividida em oito milestones, que devem ser executados e aprovados gradualmente. M1 é o próximo; a autorização não significa que M1 já foi iniciado nem que M2–M8 estejam aprovados em bloco:
 
 1. **M1 — Identidade e autenticação.** Conta global, cadastro, login e-mail/senha, Google OIDC, verificação, recuperação, sessões e revogação.
 2. **M2 — Projetos, titularidade e comunidade.** Project privado, criador, titular, flags, estados draft/active e Community 1:1; Jira é opcional para criação/ativação.
@@ -81,4 +83,4 @@ A especificação completa de objetivo, dependências, escopo funcional/técnico
 
 ## 6. Próximas decisões a fechar
 
-O registro [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md) é a fonte única de pendências. As decisões de produto D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 estão aprovadas e devem ser tratadas como requisitos, não gates em aberto. Antes de implementar a recuperação excepcional de Master, propor e aprovar os parâmetros D-08 (inatividade, espera e verificação reforçada). Outras decisões D-09 a D-14 pertencem aos recursos/fases indicados no registro, sem reabrir o que já foi aprovado.
+O registro [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md) é a fonte única de pendências. As decisões de produto D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 estão aprovadas e devem ser tratadas como requisitos, não gates em aberto. Fechar AUTH-01 e AUTH-02 em M1; os gates de M2 e M3 antes dos respectivos milestones; D-08 somente em M4, antes de expor a recuperação excepcional de Master. D-10 (provedor SMTP, limites e quotas) deve estar fechado antes do uso correspondente em produção, sem bloquear a preparação documental de M1. Outras decisões D-09 a D-14 pertencem aos recursos/fases indicados no registro, sem reabrir o que já foi aprovado.

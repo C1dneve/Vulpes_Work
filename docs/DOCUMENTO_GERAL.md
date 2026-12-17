@@ -11,7 +11,7 @@
 
 Este documento reúne a visão do Vulpeswork, as decisões de produto aprovadas, a identidade visual e o roadmap. É a fonte normativa do produto. Em caso de divergência, prevalecem as decisões explícitas do prompt de consolidação V1.2; em seguida, este documento; depois, os demais documentos; por último, o código atual, que representa apenas a implementação existente.
 
-Os estados usados na documentação são: **aprovado** (decisão do mantenedor), **proposto** (recomendação técnica ainda não aprovada), **pendente** (decisão necessária), e **substituído** (registro histórico que deixou de ser normativo). A arquitetura técnica atual pós-Fase 0 está descrita separadamente em `docs/architecture/to-be.md`; ela não deve ser confundida com o domínio-alvo.
+Os estados usados na documentação são: **aprovado** (decisão do mantenedor), **proposto** (recomendação técnica ainda não aprovada), **pendente** (decisão necessária), e **substituído** (registro histórico que deixou de ser normativo). A baseline técnica implementada antes da Fase 1 está descrita separadamente em `docs/architecture/baseline-implementada-pre-fase-1.md`; ela não deve ser confundida com o domínio-alvo nem com a arquitetura proposta.
 
 Para evitar confusão entre aprovação de uma ideia e prontidão para desenvolvimento, são utilizadas três distinções:
 
@@ -1198,7 +1198,7 @@ Projetar para armazenamento de objetos, com autorização por projeto e recurso,
 
 ## 20. Roadmap de implementação por fases
 
-O roadmap distribui o produto completo em fases incrementais. Não é um cronograma e não autoriza antecipar funcionalidades de fases posteriores. A preparação V1.2 não inicia a Fase 1.
+O roadmap distribui o produto completo em fases incrementais. Não é um cronograma e não autoriza antecipar funcionalidades de fases posteriores. A Fase 0 e a Pré-Fase 1 estão concluídas; o mantenedor autorizou a Fase 1 em 17/12/2026. M1 — Identidade e autenticação — é o próximo milestone e ainda não foi implementado por esta atualização documental. A execução deve ocorrer um milestone por vez: a aceitação de M1 não aprova automaticamente M2–M8. Somente a Fase 1 está autorizada neste momento; as Fases 2–8 permanecem no roadmap sem autorização de execução.
 
 ### Fase 0 — Especificação, arquitetura e design system
 
@@ -1208,7 +1208,7 @@ O roadmap distribui o produto completo em fases incrementais. Não é um cronogr
 - Preservar Analytics legado em Streamlit durante migração gradual para React.
 - Consolidar tokens e identidade visual de base.
 
-**Estado:** trabalho estrutural da Fase 0 recebido como concluído pelo mantenedor; os documentos históricos permanecem como evidência do snapshot original. A confirmação posterior do mantenedor sobre a validação e o GitHub Actions está registrada no relatório local de estabilização sem associação artificial a um SHA.
+**Estado:** concluída. A Pré-Fase 1 também foi concluída e aprovada pelo mantenedor. Os relatórios internos de execução permanecem apenas na cópia local, fora da documentação versionada.
 
 ### Fase 1 — Fundação e estrutura multi-projeto
 
@@ -1364,17 +1364,21 @@ As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já foram apro
 
 | ID | Questão pendente | Impacto | Quando fechar | Orientação atual |
 |---|---|---|---|---|
-| D-08 | Parâmetros operacionais da recuperação excepcional de Master: inatividade mínima, período de espera, evidência e nível de verificação reforçada | Recuperação de governança sem takeover indevido | Antes de implementar/expor o fluxo excepcional na Fase 1 | Propor valores e cenários; manter separados da transferência normal; auditar cada etapa; não dar acesso privado automático ao administrador global |
+| D-08 | Parâmetros operacionais da recuperação excepcional de Master: inatividade mínima, período de espera, evidência e nível de verificação reforçada | Recuperação de governança sem takeover indevido | M4, antes de expor o fluxo excepcional | Propor valores e cenários; manter separados da transferência normal; auditar cada etapa; não dar acesso privado automático ao administrador global. Não bloqueia M1 |
 | D-09 | Critério objetivo para invalidar aprovação técnica após mudança de código | Validade da revisão e evidência aprovada | Antes do fluxo Jira/revisão da Fase 2 | Vincular aprovação a commit/árvore/PR e invalidar quando a referência aprovada mudar materialmente |
-| D-10 | Provedor SMTP, limites de anexos e quotas | Operação de e-mail e arquivos | Antes de e-mail/uploads de produção (Fases 1/4 conforme uso) | Abstrair provedor e configurar limites por ambiente/plano; quotas explícitas |
+| D-10 | Provedor SMTP, limites de anexos e quotas | Operação de e-mail e arquivos | Antes de e-mail/uploads em produção | Abstrair provedor e configurar limites por ambiente/plano; quotas explícitas. Não bloqueia a preparação documental nem o planejamento de M1; manter estratégia de e-mail de desenvolvimento/teste como gate próprio de M1 |
 | D-11 | Suporte futuro ao Jira Data Center | Arquitetura de integração e compatibilidade | Antes de priorizar Data Center, após Jira Cloud | Manter portas/adaptadores isolados; não adicionar compatibilidade antecipada à primeira entrega |
 | D-12 | GitHub App: autorização detalhada, eventos e escopos mínimos | Segurança de repositórios | Antes da Fase 5 | Pedir somente permissões mínimas por instalação e separar leitura/escrita |
 | D-13 | Mensagens privadas globais 1:1: política de edição, remoção, retenção e exportação | Privacidade e ciclo de vida de dados | Antes da Fase 4 | Participantes como únicos leitores por padrão; acesso excepcional separado, justificado e auditado |
 | D-14 | Biblioteca de componentes/widgets e contratos para dashboards compartilháveis | Portabilidade de modelos e evolução de UI | Antes da Fase 7 | Definir contratos versionados e validar permissões/fonte dos dados ao importar template |
+| AUTH-01 | Expiração de sessão/reset, rate limit e critérios de bloqueio | Segurança da autenticação | M1, antes de implementar os fluxos afetados | Fechar parâmetros técnicos sem alterar as regras de produto já aprovadas |
+| AUTH-02 | UX e prova de controle para associação de conta local/Google | Prevenção de takeover por linking indevido | M1, antes de implementar a associação | Formalizar contrato OIDC/linking e evidências exigidas |
+| G-M2-01 | Criador com `require_master=false` e `require_po=false` | Membership inicial e capacidade administrativa mínima | Antes de M2 | Avaliar alternativas sem atribuir papel ou privilégio por suposição |
+| G-M2-02 | Descoberta de projetos pelo titular sem membership | Ações de ciclo de vida sem leitura privada | Antes dos fluxos correspondentes em M2/M6 | Avaliar visão/endpoints restritos a metadados mínimos |
 
 Outras escolhas de implementação — por exemplo, nomes físicos de tabelas, tipos SQL, parâmetros de sessão, quotas técnicas, índices, constraints e política RLS — devem ser fechadas no documento técnico/ADR correspondente. Elas não alteram as regras de produto aprovadas e não devem ser inventadas silenciosamente durante a implementação.
 
-A preparação V1.2 especifica o que já está aprovado. A aprovação da especificação técnica da Fase 1 permanece sob responsabilidade do mantenedor; esta documentação não autoriza iniciar M1.
+A Fase 1 foi autorizada pelo mantenedor em 17/12/2026, tendo M1 como próximo milestone. A especificação técnica permanece referência de implementação, com propostas sujeitas a ADR e gates próprios. A autorização não significa que M1 esteja implementado nem aprova automaticamente M2–M8. AUTH-01 e AUTH-02 devem ser fechadas em M1; D-08 permanece gate de M4; D-10 é necessário antes da operação de e-mail/arquivos em produção.
 ---
 
 ## 23. Critérios gerais de qualidade

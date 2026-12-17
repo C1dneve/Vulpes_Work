@@ -104,4 +104,4 @@ Não reintroduzir `requirements*.txt` redundantes na raiz. Não centralizar arti
 - `apps/analytics-legacy/config.json` é local/ignorado; `config.example.json` deve ser versionado.
 - `docs/fase-0/` e `docs/archive/` são preservados localmente e ignorados pelo Git.
 - `.env`, caches, ambientes virtuais e relatórios temporários são locais.
-- Consultar [`../EXECUCAO_PRE_FASE_1_V1.2.md`](../EXECUCAO_PRE_FASE_1_V1.2.md) para o resultado desta preparação, branch e limitações de sincronização remota.
+- A Fase 1 foi autorizada em 17/12/2026; M1 é o próximo milestone. Os relatórios internos da Pré-Fase 1 permanecem apenas em `docs/archive/` na cópia local e não fazem parte da documentação publicada.

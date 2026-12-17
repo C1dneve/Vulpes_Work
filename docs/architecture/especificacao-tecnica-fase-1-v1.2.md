@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Preparada em:** 08/12/2026
-- **Estado:** especificação para revisão humana; não implementada nem aprovada para execução
+- **Estado:** Fase 1 autorizada em 17/12/2026; especificação técnica de referência para execução incremental; M1 é o próximo milestone e ainda não foi implementado por esta atualização documental
 - **Fonte normativa de produto:** [`../DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md)
 - **Decisões:** [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md)
 - **Domínio conceitual:** [`modelo-dominio-alvo-v1.2.md`](modelo-dominio-alvo-v1.2.md)
@@ -10,7 +10,7 @@
 - **Fluxos:** [`fluxos-governanca-v1.2.md`](fluxos-governanca-v1.2.md)
 - **Threat model:** [`threat-model-fase-1-v1.2.md`](threat-model-fase-1-v1.2.md)
 
-> Este documento detalha uma implementação futura. Não autoriza iniciar M1 nem alterar o runtime durante a Pré-Fase 1. Requisitos de produto aprovados são identificados como **regra aprovada**; escolhas de implementação recomendadas são identificadas como **proposta técnica**. Parâmetros ainda sem decisão permanecem gates, não defaults inventados.
+> A Fase 1 foi autorizada pelo mantenedor em 17/12/2026; M1 é o próximo milestone. Esta especificação é referência técnica, não evidência de funcionalidade já implementada. A autorização permite avançar pela sequência de milestones, mas não transforma recomendações em requisitos de produto nem aprova automaticamente M2–M8. Regras aprovadas são identificadas como **regra de produto aprovada**; recomendações de implementação como **proposta técnica**; ADRs e parâmetros pendentes permanecem gates do milestone correspondente, sem defaults inventados.
 
 ---
 
@@ -48,7 +48,7 @@ Application Service / Use Case
 Repository / Persistence Adapter
         │ SQLAlchemy e consultas escopadas
         ▼
-PostgreSQL (constraints + RLS recomendado)
+PostgreSQL (constraints + isolamento definido por ADR; RLS é proposta técnica)
 ```
 
 Direção de dependência permitida:
@@ -371,7 +371,7 @@ Side effects (e-mail, notificações, integração) devem ser executados após c
 6. Executar repositories sempre com `project_id`; usar FKs compostas para validar relações internas.
 7. Encerrar/rollback/commit e remover contexto da transação. Testar reuse da conexão pooled para outro projeto.
 
-Policy RLS sugerida para tabelas `project_id`-scoped:
+A lista abaixo descreve uma policy candidata e só se aplica se a ADR de isolamento aprovar RLS; não constitui requisito de produto nem decisão técnica já tomada. Para tabelas `project_id`-scoped:
 
 - `USING (project_id = nullif(current_setting('app.project_id', true), '')::uuid)`.
 - `WITH CHECK` com a mesma condição.
@@ -417,9 +417,9 @@ A migration `0001_phase1_initial.py` usa `Base.metadata.create_all()` e importa 
 5. **Dados locais descartáveis:** como o mantenedor autorizou reset dos volumes locais específicos, um ambiente de desenvolvimento poderá ser recriado do zero após confirmar projeto/volume e que nenhum outro sistema o utiliza. Isso não autoriza purga de produção, de dados remotos ou de histórico Git.
 6. **Dados não descartáveis/produção:** não mapear Organization→Project automaticamente. Uma Organization pode conter comunidades/projetos em cardinalidades diferentes da V1.2; requer tabela de correspondência e aprovação do dono dos dados. Preservar legado em staging/backup até reconciliação formal.
 7. **Dual-run não presumido:** não fazer leitura/escrita simultânea em tabelas antigas e novas sem regra de consistência, idempotência e reconciliação. Preferir corte controlado por milestone.
-8. **RLS:** criar/validar policies para cada tabela project-scoped na mesma revision de criação; uma tabela de projeto sem RLS/escopo equivalente é blocker de segurança.
+8. **Isolamento no banco:** definir a estratégia por ADR. Se RLS for aprovada, criar/validar policies para cada tabela project-scoped na mesma revision de criação; se não for adotada, demonstrar e testar a alternativa de isolamento no banco. Uma tabela de projeto sem mecanismo de isolamento equivalente é blocker de segurança.
 9. **Seed:** criar seed separado e somente em `VULPES_ENV=development` ou comando explicitamente de dev, usando contas/projetos/dados sintéticos. Nunca semear usuários/credenciais reais em produção.
-10. **Validação:** migration fresh install, upgrade a partir do head 0002, downgrade onde seguro, schema diff, constraints, RLS em PostgreSQL real e testes de rollback.
+10. **Validação:** migration fresh install, upgrade a partir do head 0002, downgrade onde seguro, schema diff, constraints, estratégia de isolamento aprovada (incluindo testes RLS em PostgreSQL real somente se RLS for adotada) e testes de rollback.
 
 ### 13.4 Ordem lógica de criação
 
@@ -433,7 +433,7 @@ A migration `0001_phase1_initial.py` usa `Base.metadata.create_all()` e importa 
 8. Ownership transfer e estados de governança.
 9. Integrações/bindings Jira e GitHub.
 10. Auditoria, preferências, outbox e índices operacionais.
-11. Policies RLS, grants a roles runtime/worker e testes de isolamento.
+11. Policies RLS e grants a roles runtime/worker, caso a ADR aprove RLS; em qualquer estratégia, executar testes de isolamento.
 
 ### 13.5 Constraints e índices
 
@@ -551,7 +551,7 @@ Não criar endpoint genérico de administração global para ler qualquer dado d
 
 - Fresh install desde base vazia e upgrade desde `0002`.
 - Testar downgrade somente onde reversível e documentado.
-- Verificar constraints, indexes, FKs compostas e políticas RLS no PostgreSQL real.
+- Verificar constraints, indexes, FKs compostas e a estratégia de isolamento aprovada no PostgreSQL real; validar políticas RLS somente se a ADR adotar RLS.
 - Testar duas transações concorrentes disputando último Master/PO, transferência e aceite de convite.
 - Testar que falha/rollback não deixa Project sem Community ou transferências parciais.
 - Comparar schema criado com migrations contra metadata esperada sem gerar DDL silencioso.
@@ -570,7 +570,7 @@ Não criar endpoint genérico de administração global para ler qualquer dado d
 
 ### 16.3 Testes de isolamento
 
-- Sem `app.project_id`, RLS nega consulta/mutação.
+- Sem contexto de projeto, o mecanismo de isolamento aprovado nega consulta/mutação; se RLS for adotada, provar especificamente a negação sem `app.project_id`.
 - Project A e B usando mesma conexão pooled: após commit/rollback A, request B não herda A.
 - Inserção com foreign keys entre projects falha.
 - Worker sem project context não lê tabelas de negócio; job com A não acessa B.
@@ -603,16 +603,68 @@ Não criar endpoint genérico de administração global para ler qualquer dado d
 - Oito milestones concluídos com evidência, builds e CI verdes.
 - Documentação e decisões permanecem coerentes.
 
-## 18. Gates e decisões técnicas antes do primeiro commit funcional
+## 18. Gates técnicos por milestone
 
-1. Aprovação humana desta especificação e do threat model.
-2. ADR de isolamento (recomendação atual: híbrido com RLS).
-3. ADR de migração e congelamento da migration `0001` dinâmica.
-4. Definição dos estados de Project/PO/Master e transições exatas.
-5. Parâmetros de sessão, reset, rate limiting e recuperação de conta.
-6. Parâmetros operacionais da recuperação excepcional de Master (inatividade/espera/verificação).
-7. Contrato exato para OIDC e linking de contas.
-8. Contrato de lifecycle sem purga e sem prazo de restauração inventado.
-9. Definição do processo de seed/bootstrap de desenvolvimento e produção.
+A Fase 1 está autorizada desde 17/12/2026. Os gates abaixo bloqueiam somente o milestone ou a fatia funcional correspondente; decisões de M2–M8 não devem ser antecipadas como pré-condição global de M1. AUTH-01 e AUTH-02 continuam pendentes e devem ser fechadas durante M1, antes da implementação dos fluxos que afetam.
 
-**A aprovação técnica e a autorização para começar M1 pertencem ao mantenedor. Este documento não se autoconcede essa autorização.**
+### Antes de M1 — Identidade e autenticação
+
+- ADR de sessão e contrato de armazenamento/validação/revogação.
+- Parâmetros de expiração de sessão e de reset de senha.
+- Rate limiting, critérios de bloqueio e proteção contra enumeração/abuso.
+- Contrato Google OIDC e linking seguro de identidade local/Google, incluindo prova de controle (AUTH-02).
+- Parâmetros de autenticação e expiração correspondentes (AUTH-01).
+- Estratégia de envio/inspeção de e-mail para desenvolvimento e testes, sem confundi-la com a escolha do provedor de produção de D-10.
+- Congelamento da baseline histórica Alembic (`0001`/`0002`) e teste de equivalência antes de alterar models ou migrations funcionais.
+
+### Antes de M2 — Projetos, titularidade inicial e Comunidade 1:1
+
+- Estratégia física de migração `Organization` → `Project`.
+- ADR de isolamento por projeto e estratégia de banco; RLS somente se aprovada na ADR.
+- Estados de Project e regras/transições de criação e ativação.
+- Fechamento de G-M2-01 e G-M2-02, descritos na seção 19.
+
+### Antes de M3 — Memberships, papéis e convites
+
+- Matriz implementável de grants Guest, preservando os limites de produto já aprovados.
+- Contratos de convite, aceite, expiração, revogação e reenvio.
+
+### Antes de M4 — Transferências e governança
+
+- Parâmetros D-08 de inatividade, espera e verificação reforçada para recuperação excepcional de Master.
+- Transições de governança e tratamento de PO ausente, sem confundir ausência de PO com `governance_limited`.
+
+### Antes de M6 — Ciclo de vida do projeto
+
+- Estados de ciclo de vida e transições de arquivamento/exclusão lógica/restauração.
+- Política operacional de restauração, retenção e salvaguardas contra purga indevida.
+
+### Antes de M7/M8 — Segurança, isolamento e troca de contexto
+
+- Testes completos de isolamento na estratégia aprovada (RLS incluída somente se adotada), cobrindo API, banco, cache, arquivos e workers.
+- Auditoria de operações críticas, revogação e contexto de projeto.
+- Troca segura de contexto no frontend, com limpeza/segregação de cache e tratamento de requisições concorrentes.
+
+D-08 não bloqueia M1; D-10 (provedor SMTP, limites de anexos e quotas) deve estar fechado antes do uso correspondente em produção, não como condição para preparar M1. A aprovação de um milestone não aprova automaticamente os seguintes.
+
+## 19. Ambiguidades de domínio a resolver antes de M2
+
+### G-M2-01 — Criador com `require_master=false` e `require_po=false`
+
+As duas flags são independentes e ambas podem estar desativadas. Nesse cenário, o criador continua sendo o titular inicial, mas não há Master ou PO obrigatório. As regras aprovadas ainda não definem qual vínculo inicial o criador recebe nem como poderá administrar convites e times sem uma membership/papel indevidamente concedido. O projeto pode ficar sem uma pessoa com capacidade administrativa operacional, embora exista um titular para ações de ciclo de vida.
+
+Alternativas a avaliar, sem decisão automática:
+
+1. **Titular sem membership, com capacidades de ciclo de vida explicitamente limitadas.** Preserva a separação titularidade/papel, mas não resolve por si só a administração de convites e times; exige definir como o projeto sai dessa condição.
+2. **Vínculo técnico de titularidade sem papel de projeto**, com apenas as capacidades mínimas aprovadas para bootstrap/gestão inicial, sem equivaler a Master, PO, Dev ou Guest. É a direção técnica recomendada para avaliação, pois preserva as flags independentes e evita atribuição silenciosa de um papel existente; requer decisão explícita sobre capacidades e modelo.
+3. **Exigir pelo menos uma das flags ativa na criação.** Simplifica bootstrap, mas restringe o conjunto de combinações permitido pelas flags independentes e, portanto, exigiria alteração explícita da regra de produto.
+
+**Recomendação técnica, não decisão:** aprofundar a alternativa 2, com permissões mínimas e explícitas, e levar a semântica ao mantenedor para aprovação antes de M2. Não criar novo papel, membership ou permissão sem essa aprovação.
+
+### G-M2-02 — Descoberta de projetos pelo titular sem membership
+
+A matriz permite ao titular sem membership executar ações específicas de ciclo de vida, mas não concede leitura do conteúdo privado. A especificação deve definir como esse titular localiza o projeto que pode arquivar, excluir logicamente ou restaurar.
+
+**Alternativa técnica recomendada para avaliação:** endpoint/visão de titularidade, por exemplo `GET /me/owned-projects`, limitado a metadados estritamente necessários para localizar e operar o projeto (identificador, nome e estado de ciclo de vida). A autorização de cada ação continua verificando `ownership_holder_id` no backend. A resposta não deve incluir descrição, documentos, tickets, membros, mensagens, integrações, contagens ou qualquer conteúdo privado além do mínimo que o mantenedor aprovar.
+
+Esta proposta não concede membership nem leitura de conteúdo privado. O contrato e os metadados exatos devem ser aprovados antes de M2; a dependência deve ser revalidada antes do fluxo de lifecycle correspondente em M6.

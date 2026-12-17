@@ -4,7 +4,7 @@
 - **Data:** 08/12/2026
 - **Estado:** decisões de produto aprovadas; detalhes físicos/operacionais de implementação descritos separadamente na especificação técnica da Fase 1.
 
-Este documento descreve o domínio-alvo e não o banco atual. Não autoriza criar models ou migrations nesta Pré-Fase 1. Consulte [`to-be.md`](to-be.md) para a baseline técnica existente e [`especificacao-tecnica-fase-1-v1.2.md`](especificacao-tecnica-fase-1-v1.2.md) para contratos técnicos ainda sujeitos à aprovação do mantenedor.
+Este documento descreve o domínio-alvo e não o banco atual; não comprova que as entidades estejam implementadas nem substitui os gates técnicos dos milestones. A Fase 1 foi autorizada em 17/12/2026 e M1 é o próximo milestone. Consulte [`baseline-implementada-pre-fase-1.md`](baseline-implementada-pre-fase-1.md) para a baseline técnica existente e [`especificacao-tecnica-fase-1-v1.2.md`](especificacao-tecnica-fase-1-v1.2.md) para os contratos e gates de implementação.
 
 ## 1. Princípios do domínio
 

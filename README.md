@@ -3,10 +3,10 @@
 Plataforma para centralizar a operação e colaboração de equipes de desenvolvimento, integrando Jira e GitHub sem substituí-los.
 
 **Fonte normativa do produto:** [Documento Geral V1.2](docs/DOCUMENTO_GERAL.md).
-**Arquitetura técnica observada:** [baseline atual e divergências para o domínio-alvo](docs/architecture/to-be.md).
+**Baseline técnica implementada:** [fotografia anterior à Fase 1](docs/architecture/baseline-implementada-pre-fase-1.md).
 **Domínio-alvo:** [modelo conceitual V1.2](docs/architecture/modelo-dominio-alvo-v1.2.md).
 
-A Pré-Fase 1 prepara o repositório, consolida decisões e documenta a arquitetura futura. **Não implementa as funcionalidades da Fase 1.** A Fase 1 só começa com autorização explícita do mantenedor.
+A Fase 0 e a Pré-Fase 1 estão concluídas. **O mantenedor autorizou a Fase 1 em 17/12/2026.** O próximo milestone é M1 — Identidade e autenticação. Esta atualização é documental: não implementa M1 nem antecipa os milestones seguintes.
 
 ## Arquitetura aprovada
 
@@ -37,7 +37,7 @@ O código legado ainda utiliza `Organization` como raiz de tenancy e autorizaç�
 
 - [Documento Geral V1.2](docs/DOCUMENTO_GERAL.md) — fonte normativa do produto.
 - [Registro de decisões V1.2](docs/decisions/registro-decisoes-produto-v1.2.md) — decisões aprovadas, propostas e pendências.
-- [Baseline técnica atual](docs/architecture/to-be.md) — fotografia da arquitetura implementada antes da Fase 1.
+- [Baseline implementada pré-Fase 1](docs/architecture/baseline-implementada-pre-fase-1.md) — fotografia da arquitetura implementada antes da Fase 1.
 - [Modelo de domínio-alvo](docs/architecture/modelo-dominio-alvo-v1.2.md).
 - [Matriz de permissões](docs/architecture/matriz-permissoes-v1.2.md).
 - [Fluxos de governança](docs/architecture/fluxos-governanca-v1.2.md).
@@ -47,8 +47,6 @@ O código legado ainda utiliza `Organization` como raiz de tenancy e autorizaç�
 - [Backlog Fase 1](docs/roadmap/backlog-fase-1-v1.2.md).
 - [Especificação dos oito milestones](docs/roadmap/milestones-fase-1-v1.2.md).
 - [Setup local](docs/development/local-setup.md) e [Docker Compose](docs/operations/docker-compose.md).
-- [Relatório da Pré-Fase 1](docs/EXECUCAO_PRE_FASE_1_V1.2.md).
-- [Inventário de arquivos](docs/operations/inventario-arquivos-pre-fase-1-v1.2.md).
 
 Os diretórios `docs/fase-0/` e `docs/archive/` são documentos históricos preservados apenas localmente e ignorados pelo Git. A documentação normativa ativa permanece em `docs/` fora desses diretórios.
 
@@ -105,7 +103,7 @@ docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example build
 ```
 
-Para iniciar serviços, crie `.env` local com valores reais e fortes; não use placeholders operacionais. Consulte [o guia de setup](docs/development/local-setup.md) para a spike RLS, validações e segurança.
+Para iniciar serviços, crie `.env` local com valores reais e fortes; não use placeholders operacionais. Consulte [o guia de setup](docs/development/local-setup.md) para comandos de desenvolvimento local, validações e a spike isolada de RLS (opcional, sujeita a ADR).
 
 ## Política de arquivos locais
 
@@ -115,8 +113,12 @@ Para iniciar serviços, crie `.env` local com valores reais e fortes; não use p
 - `docs/fase-0/` e `docs/archive/`: histórico local preservado e ignorado.
 - `.env`, caches, ambientes virtuais, logs e artefatos temporários: não versionar.
 
-## Estado da Pré-Fase 1
+## Estado atual e próximo milestone
 
-A branch de trabalho preparada é `chore/pre-phase-1-cleanup`; branch de origem e referências históricas foram preservadas. As alterações permanecem locais, sem push, Pull Request ou merge em `main`. A consulta ao remoto falhou por DNS durante esta execução, portanto as referências `origin/*` disponíveis no ZIP não foram atualizadas e não confirmam o estado atual do GitHub.
+- **Fase 0:** concluída.
+- **Pré-Fase 1:** concluída e aprovada pelo mantenedor.
+- **Fase 1:** autorizada em 17/12/2026.
+- **Próximo milestone:** M1 — Identidade e autenticação.
+- **Implementação:** M1 ainda não foi iniciado por esta atualização documental.
 
-O parecer final, commits locais, testes efetivamente executados, limitações e classificação de prontidão estão no [relatório de execução](docs/EXECUCAO_PRE_FASE_1_V1.2.md). A Fase 1 **não foi iniciada**.
+A execução deve avançar um milestone por vez. A aceitação de M1 não aprova automaticamente M2–M8; cada milestone posterior depende da aceitação dos anteriores e dos seus próprios gates. Somente a Fase 1 está autorizada neste momento; as Fases 2–8 permanecem no roadmap, sem autorização de execução. Consulte a [especificação técnica](docs/architecture/especificacao-tecnica-fase-1-v1.2.md), o [backlog](docs/roadmap/backlog-fase-1-v1.2.md) e o [plano de milestones](docs/roadmap/milestones-fase-1-v1.2.md) para os gates aplicáveis.

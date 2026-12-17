@@ -64,4 +64,4 @@ Analytics e API mantêm projetos `uv` separados; Web mantém npm. Não reintrodu
 
 ## Limitações e evidência
 
-Resultados históricos de testes/builds são descritos nos documentos de execução da preparação anterior e não devem ser confundidos com validação desta rodada. Consulte [`../EXECUCAO_PRE_FASE_1_V1.2.md`](../EXECUCAO_PRE_FASE_1_V1.2.md) para os comandos reexecutados, resultados e limites. A validação de `docker compose config` não é prova de operação ponta a ponta dos oito serviços.
+Resultados históricos de testes/builds pertencem às execuções em que foram obtidos e não devem ser confundidos com validação desta rodada. A validação de `docker compose config` não é prova de operação ponta a ponta dos oito serviços. Esta página descreve a configuração operacional, não um relatório de execução.

@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Data:** 08/12/2026
-- **Estado:** backlog conceitual para especificação e planejamento. Não é uma ordem para começar a implementação. A Fase 1 não foi iniciada por este documento.
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1 é o próximo milestone. Este backlog organiza a execução incremental e não é autorização para implementar M1–M8 em bloco; a aceitação de cada milestone é individual. M1 ainda não foi implementado por esta atualização documental.
 
 ## 1. Objetivo e limites
 
@@ -16,8 +16,10 @@ As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 foram aprovada
 
 | Gate remanescente | Questão | Afeta diretamente |
 |---|---|---|
-| G-01 / D-08 | Parâmetros de inatividade, período de espera e verificação reforçada para recuperação excepcional de Master | F1-OWN-01 / F1-GOV-01; bloquear somente a exposição desse fluxo excepcional até aprovação |
-| G-02 | Detalhamento técnico dos eventos/ações que dependem de decisão do PO e dos grants por recurso de Guest | F1-GOV-03 / F1-MEM-03; deve respeitar as políticas já aprovadas, sem reabrir D-03/D-06 |
+| G-01 / D-08 | Parâmetros de inatividade, período de espera e verificação reforçada para recuperação excepcional de Master | M4; bloquear somente a exposição do fluxo excepcional. Não bloqueia M1 |
+| G-02 | Detalhamento técnico dos eventos/ações que dependem de decisão do PO e dos grants por recurso de Guest | M3/M4; respeitar as políticas aprovadas, sem reabrir D-03/D-06 |
+| G-M2-01 | Vínculo/capacidade inicial do criador quando `require_master=false` e `require_po=false` | Fechar antes de M2; não bloquear M1 |
+| G-M2-02 | Descoberta de projeto pelo titular sem membership, sem leitura privada | Fechar antes de M2 e revalidar antes do fluxo de lifecycle em M6; não bloquear M1 |
 
 Outros itens D-09 a D-14 permanecem associados aos recursos/fases descritos no registro de decisões. O vínculo Jira não é obrigatório para criar/ativar o projeto: ticket management depende de binding válido, conforme D-17; integração funcional completa permanece na Fase 2.
 
@@ -401,12 +403,8 @@ Os caminhos abaixo são pontos de inspeção, não imposição de reutilização
 
 A baseline atual usa `Organization` como tenant e modelos de `Project`/`Community` que não representam todas as regras aprovadas. Essa divergência precisa ser tratada pelo desenho de domínio/migrations da Fase 1; não deve ser escondida por documentação que afirme que o domínio alvo já está implementado.
 
-## 6. Gate de aprovação antes do desenvolvimento
+## 6. Gate de execução incremental
 
-1. O mantenedor aprova a documentação V1.2 e o backlog.
-2. As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já estão aprovadas e devem ser respeitadas; parâmetros D-08 devem ser fechados antes do fluxo excepcional de recuperação.
-3. O desenho técnico detalha modelos, integridade, migrations, autorização e plano de migração a partir da baseline `Organization`/tenant atual.
-4. O mantenedor revisa e aprova o threat model e a estratégia final de isolamento por projeto; recomendações técnicas como RLS permanecem propostas até decisão explícita.
-5. Critérios de aceite e plano de teste por item são revisados.
+A Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — é o próximo milestone. Antes de iniciar/implementar M1, fechar os gates de sessão, expiração de sessão/reset, rate limiting/bloqueio, contrato Google OIDC/linking, estratégia de e-mail de desenvolvimento/teste e congelamento da baseline Alembic. AUTH-01 e AUTH-02 devem ser formalizadas durante M1, antes dos fluxos correspondentes.
 
-Até esses gates e a autorização explícita de início, a Fase 1 permanece não iniciada.
+Os gates de M2 a M8 são específicos e não devem bloquear M1: consulte a seção 18 da [especificação técnica](../architecture/especificacao-tecnica-fase-1-v1.2.md). D-08 pertence a M4; D-10 é necessário antes da operação correspondente em produção. A estratégia de isolamento híbrido/RLS permanece proposta técnica até ADR. A aceitação de M1 não aprova automaticamente os milestones posteriores.

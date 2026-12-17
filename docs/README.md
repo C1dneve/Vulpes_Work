@@ -7,7 +7,7 @@
 
 ## Arquitetura
 
-- [Arquitetura técnica atual pós-Fase 0](architecture/to-be.md) — estado efetivo do ZIP recebido.
+- [Baseline implementada pré-Fase 1](architecture/baseline-implementada-pre-fase-1.md) — estado efetivo do código antes da implementação da Fase 1.
 - [Modelo de domínio-alvo V1.2](architecture/modelo-dominio-alvo-v1.2.md) — entidades e cardinalidades conceituais.
 - [Matriz de permissões V1.2](architecture/matriz-permissoes-v1.2.md) — papel/recurso/ação.
 - [Fluxos de governança V1.2](architecture/fluxos-governanca-v1.2.md) — criação, transferências, ausência de Master, Solo e lifecycle.
@@ -27,14 +27,10 @@
 - [Referência de migração do Analytics](development/analytics-migration-reference.md)
 - [Docker Compose e operação](operations/docker-compose.md)
 
-## Relatório de execução
-
-- [Relatório Pré-Fase 1 V1.2](EXECUCAO_PRE_FASE_1_V1.2.md) — alterações, validações, limites e gate para a Fase 1.
-
 ## Identidade visual
 
 - [Referências de identidade visual](references/identidade-visual/README.md)
 
-## Histórico local
+## Estado e histórico local
 
-`fase-0/` e `archive/` preservam relatórios e decisões anteriores na cópia local; continuam ignorados pelo Git conforme política histórica. Eles não substituem a documentação normativa V1.2.
+A Fase 0 e a Pré-Fase 1 estão concluídas; a Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — é o próximo milestone. Relatórios temporários e inventários de execução permanecem em `archive/` apenas na cópia local e são ignorados pelo Git. Eles não substituem a documentação normativa ativa.

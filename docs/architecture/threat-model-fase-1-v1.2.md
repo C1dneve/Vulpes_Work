@@ -2,13 +2,15 @@
 
 - **Versão:** 1.2
 - **Preparado em:** 08/12/2026
-- **Estado:** análise prévia; controles propostos para revisão, não evidência de segurança já implementada
+- **Estado:** análise de ameaças e controles exigidos para implementação futura; não é evidência de controles já presentes no runtime
 - **Escopo:** identidade global, projetos privados, memberships, papéis, convites, times, governança, lifecycle, frontend, banco, storage e jobs
 - **Referência de arquitetura:** [`especificacao-tecnica-fase-1-v1.2.md`](especificacao-tecnica-fase-1-v1.2.md)
 
 ## 1. Objetivo e método
 
 A análise considera contas globais com memberships independentes em múltiplos projetos privados. O ativo crítico é a confidencialidade e integridade dos dados de cada Projeto, além da integridade de identidade, titularidade, papéis, integrações e sessões.
+
+> Este threat model descreve ameaças, objetivos de controle e testes para a implementação futura da Fase 1. Mitigações descritas são requisitos de desenho/validação, não prova de que estejam ativas no código, banco, infraestrutura ou runtime atuais. Referências a RLS são controles candidatos: só se tornam parte da solução após ADR explícita; a autorização da Fase 1 não aprova RLS por si só.
 
 Escala qualitativa:
 
@@ -37,7 +39,7 @@ Fronteiras de confiança:
 
 1. Browser / frontend não confiável.
 2. API autenticada e serviços de aplicação.
-3. PostgreSQL, RLS e credenciais de banco.
+3. PostgreSQL, estratégia de isolamento definida por ADR (RLS é uma alternativa candidata) e credenciais de banco.
 4. Object storage e serviços de antimalware.
 5. Worker / outbox e filas.
 6. Provedores externos (Google, Jira, GitHub e SMTP).
@@ -47,10 +49,10 @@ Fronteiras de confiança:
 
 | ID | Ameaça e cenário | Impacto | Probabilidade | Prioridade | Mitigação requerida | Teste de validação obrigatório |
 |---|---|---:|---:|---:|---|---|
-| TM-01 | **IDOR por Project ID:** usuário troca UUID na rota, header ou corpo e tenta ler projeto alheio | H | A | Crítica | Resolver conta de sessão, validar membership ativa e permissão por recurso em cada request; RLS como segunda barreira; nunca autorizar por ID recebido | Usuário de A tenta GET/PATCH/DELETE de recursos B com UUID válido e aleatório; todas as tentativas negadas sem metadados de B |
-| TM-02 | **Acesso cruzado entre projetos por consulta:** repository esquece filtro ou join liga registros de projetos diferentes | H | M | Crítica | Repositories recebem ProjectContext explícito; FKs compostas com project_id; RLS `USING` e `WITH CHECK`; code review e testes de query | Remover filtro na query de teste e provar que RLS continua bloqueando; tentar inserir FK cruzada entre Projects |
+| TM-01 | **IDOR por Project ID:** usuário troca UUID na rota, header ou corpo e tenta ler projeto alheio | H | A | Crítica | Resolver conta de sessão, validar membership ativa e permissão por recurso em cada request; isolamento adicional no banco conforme ADR (RLS somente se adotada); nunca autorizar por ID recebido | Usuário de A tenta GET/PATCH/DELETE de recursos B com UUID válido e aleatório; todas as tentativas negadas sem metadados de B |
+| TM-02 | **Acesso cruzado entre projetos por consulta:** repository esquece filtro ou join liga registros de projetos diferentes | H | M | Crítica | Repositories recebem ProjectContext explícito; FKs compostas com project_id; mecanismo de isolamento no banco definido por ADR (policies RLS `USING`/`WITH CHECK` somente se adotadas); code review e testes de query | Remover filtro na query de teste e provar que a estratégia de isolamento aprovada continua bloqueando; se RLS for adotada, provar também as policies; tentar inserir FK cruzada entre Projects |
 | TM-03 | **Escalada de privilégios:** usuário altera `role`, `scope`, grants ou `is_master` no payload/cliente | H | M | Crítica | DTOs não aceitam campos de autorização; role changes somente por use case Master autorizado; backend deriva actor/context; constraints e auditoria | Enviar campos extras/roles no cadastro, patch e convite; verificar 422/403 e estado DB inalterado |
-| TM-04 | **Abuso de Guest:** Guest usa endpoint sem grant, explora wildcard ou acessa auditoria completa | H | M | Alta | Deny-by-default; allowlist de `resource/action`; validar grant em service e RLS quando possível; nunca assumir permissão por pertencer à Comunidade | Para cada item da matriz Guest, testar permitido com grant e negado sem grant; tentar criar/alterar próprio grant e administrar time/membership |
+| TM-04 | **Abuso de Guest:** Guest usa endpoint sem grant, explora wildcard ou acessa auditoria completa | H | M | Alta | Deny-by-default; allowlist de `resource/action`; validar grant em service e, se a ADR adotar RLS, também no mecanismo de banco; nunca assumir permissão por pertencer à Comunidade | Para cada item da matriz Guest, testar permitido com grant e negado sem grant; tentar criar/alterar próprio grant e administrar time/membership |
 | TM-05 | **Convite adulterado ou forjado:** atacante altera papel, project_id ou e-mail do convite | H | M | Alta | Token aleatório de alta entropia, apenas hash no banco, conteúdo de convite server-side, assinatura/lookup por hash e validação do destinatário | Alterar token, email, role e project_id; todas falham e não criam membership |
 | TM-06 | **Reuso de convite / replay:** token aceito duas vezes ou usado depois de revogado/expirado | M/H | M | Alta | Convite 7 dias, uso único, lock transacional, `accepted_at`/`revoked_at`, reenvio invalida token anterior, rate limit | Duas aceitações concorrentes do mesmo token resultam em exatamente uma membership e um aceite bem-sucedido; replay posterior falha |
 | TM-07 | **Confusão de destinatário:** token encaminhado é aceito por conta com e-mail diferente | H | M | Alta | Exigir e-mail verificado coincidente com o convite; autenticação da conta; não permitir alterar destinatário em aceite | Aceitar convite com outra conta e com e-mail não verificado; não criar membership |
@@ -74,10 +76,10 @@ Fronteiras de confiança:
 
 ### 4.1 Banco e autorização
 
-- Runtime DB role sem `SUPERUSER`, `BYPASSRLS` ou ownership de tabelas.
+- Runtime DB role sem privilégios administrativos nem ownership indevido das tabelas; ausência de `BYPASSRLS` é requisito adicional somente se a ADR adotar RLS.
 - `FORCE ROW LEVEL SECURITY` em tabelas de dados por projeto, se ADR aprovar RLS.
 - Projeto derivado de rota/contexto, validado contra membership ativa.
-- Contexto RLS transaction-local; nunca armazenado na conexão de forma persistente.
+- Se RLS for adotada, contexto transaction-local; nunca armazenado na conexão de forma persistente. Em qualquer estratégia, o contexto de projeto deve ser validado e não pode vazar entre transações.
 - FKs compostas para garantir que Project, Community, Team, Membership, Invite e Grant pertençam ao mesmo projeto.
 - Mutação de role, titularidade, aceite e lifecycle executada em transação com concorrência controlada.
 
@@ -97,7 +99,7 @@ Fronteiras de confiança:
 
 ### 4.4 Operação
 
-- CI com testes unitários, integração PostgreSQL, migrations fresh/upgrade, isolamento RLS, lint/typecheck/build e secret scan.
+- CI com testes unitários, integração PostgreSQL, migrations fresh/upgrade e provas do mecanismo de isolamento aprovado (testes RLS somente se adotada), lint/typecheck/build e secret scan.
 - Logs com correlação e redaction.
 - Alertas para falha de login abusiva, convite repetidamente inválido, mudanças de titularidade/roles e suspeita de acesso cross-project.
 - Backup e restauração testados; backup não substitui autorização no runtime.

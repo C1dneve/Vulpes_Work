@@ -37,15 +37,9 @@ Vulpes_Hub-revisao.patch
 # documentação interna mantida localmente, fora do repositório
 /docs/fase-0/
 /docs/archive/
-/docs/architecture/as-is.md
 
-# instruções internas de agentes (não fazem parte da documentação do produto)
-docs/prompts/*
-!docs/prompts/
-!docs/prompts/PROMPT_FASE_0_REORGANIZACAO.md
-**/PROMPT_*.md
-!docs/prompts/PROMPT_FASE_0_REORGANIZACAO.md
-**/prompt_*.md
+# prompts operacionais locais; documentação normativa permanece versionável
+/docs/prompts/
 
 # logs locais
 *.log

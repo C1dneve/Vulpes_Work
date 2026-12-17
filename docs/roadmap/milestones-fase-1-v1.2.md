@@ -1,7 +1,7 @@
 # Plano de execução por milestones — Fase 1 Vulpeswork V1.2
 
 - **Versão:** 1.2
-- **Estado:** plano técnico proposto para revisão; não autoriza iniciar a Fase 1
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1 é o próximo milestone. Plano de execução incremental; M1 ainda não foi implementado por esta atualização documental.
 - **Especificação de arquitetura:** [`../architecture/especificacao-tecnica-fase-1-v1.2.md`](../architecture/especificacao-tecnica-fase-1-v1.2.md)
 - **Threat model:** [`../architecture/threat-model-fase-1-v1.2.md`](../architecture/threat-model-fase-1-v1.2.md)
 
@@ -11,9 +11,11 @@
 - Não avançar quando um milestone anterior tiver invariantes ou testes de segurança pendentes.
 - Manter a Fase 1 limitada à fundação multi-projeto. Tickets completos, workflow Jira, comunicação completa, integrações GitHub de escrita, alertas avançados e dashboards permanecem em fases futuras.
 - Toda operação protegida é autorizada no backend. Frontend não é barreira.
-- Toda migration deve funcionar em PostgreSQL; SQLite pode apoiar unit tests, mas não comprova RLS nem concorrência PostgreSQL.
+- Toda migration deve funcionar em PostgreSQL; SQLite pode apoiar unit tests, mas não comprova o isolamento escolhido nem concorrência PostgreSQL. Testes específicos de RLS são exigidos somente se a ADR adotar RLS.
 - As decisões de produto aprovadas não são reabertas por conveniência; parâmetros técnicos ainda não definidos são gates.
-- Os endpoints são contratos esperados/ilustrativos até a aprovação da especificação técnica.
+- Os endpoints são contratos esperados/ilustrativos até a aprovação dos detalhes técnicos do milestone correspondente.
+- A aceitação de um milestone não aprova automaticamente o seguinte; somente a Fase 1 está autorizada neste momento.
+- Gates de M2–M8 não bloqueiam M1; a distribuição normativa está na seção 18 da especificação técnica.
 
 ---
 
@@ -21,7 +23,7 @@
 
 **Objetivo:** entregar conta global segura, com autenticação local e Google, verificação de e-mail, recuperação e sessão revogável.
 
-**Dependências:** aprovação da especificação e threat model; ADR de sessão; configuração segura de SMTP/URL de callback; congelamento da baseline Alembic antes de alterar models.
+**Dependências/gates antes da implementação:** ADR de sessão; parâmetros de expiração de sessão e reset; rate limiting e critérios de bloqueio (AUTH-01); contrato Google OIDC e linking seguro, incluindo prova de controle (AUTH-02); estratégia de e-mail de desenvolvimento/teste; URLs de callback de teste; congelamento da baseline Alembic (`0001`/`0002`) antes de alterar models ou migrations funcionais. AUTH-01 e AUTH-02 devem ser formalizadas durante M1 e fechadas antes dos fluxos afetados. D-10 de SMTP/quotas de produção não é gate para a preparação documental de M1.
 
 **Escopo funcional:** cadastro por e-mail e senha; login/logout; verificação de e-mail; login Google; associação explícita de identidades; recuperação de conta; consulta/revogação de sessão; desativação de conta.
 
@@ -37,7 +39,7 @@
 
 **Critérios de aceite:** conta é global; e-mail normalizado único; sessão não persiste token em claro; tokens são single-use e hash-only; usuário não consegue associar identidade de terceiro; logout/reset revoga sessão; CI executa testes sem segredos reais.
 
-**Bloqueios:** falta de SMTP/redirect URLs; parâmetros de sessão/reset/rate limit não definidos; baseline de migration não congelada; falta de mecanismo aprovado para linking.
+**Bloqueios de M1:** ausência de estratégia funcional de e-mail para desenvolvimento/teste ou callback de teste; parâmetros de sessão/reset/rate limit/bloqueio ainda indefinidos; baseline Alembic não congelada; contrato OIDC/linking sem aprovação. Provedor SMTP e quotas de produção (D-10) são gate operacional antes da produção, não pré-requisito geral de M1.
 
 **Evidências:** migrations fresh/upgrade; testes de API; logs sem segredo; fluxo OIDC em ambiente de teste; CI verde.
 
@@ -63,7 +65,7 @@
 
 **Critérios de aceite:** toda criação válida gera exatamente um Project e uma Community; Project privado sem membership não aparece; criador/titular são definidos corretamente; Jira não é requisito; status de PO e Master são separados.
 
-**Bloqueios:** decisão de lifecycle status names; constraints/trigger e transações; estratégia de migração Organization→Project; inconsistência no vínculo 1:1 Community.
+**Bloqueios:** estratégia física de migração Organization→Project; ADR da estratégia de isolamento (RLS somente se aprovada); estados e transições de Project/criação/ativação; fechamento de G-M2-01 e G-M2-02. Esses itens são gates de M2, não de M1.
 
 **Evidências:** schema diff; constraints; teste concorrente de criação; API tests; consulta a `/me/projects` com múltiplas contas.
 
@@ -115,7 +117,7 @@
 
 **Critérios de aceite:** titularidade e Master separados; toda transferência auditada e atômica; não existe promoção automática; PO e Master têm estados diferentes; parâmetros de recuperação estão documentados/aprovados.
 
-**Bloqueios:** qualquer parâmetro D-08 aberto; impossibilidade de provar atomicidade; ausência de política clara de continuidade para PO ausente.
+**Bloqueios:** parâmetros D-08 abertos para o fluxo excepcional de recuperação; impossibilidade de provar atomicidade; ausência de política clara de continuidade para PO ausente. D-08 não bloqueia M1 nem os milestones anteriores que não exponham esse fluxo.
 
 **Evidências:** testes de concorrência PostgreSQL; trilhas de auditoria antes/depois; matriz de transição; aprovação humana da política de recuperação.
 
@@ -177,11 +179,11 @@
 
 **Objetivo:** provar que o Project é a fronteira real de dados em todos os caminhos de acesso.
 
-**Dependências:** M1–M6; ADR de RLS aprovado; infraestrutura de PostgreSQL/worker e estratégia de cache/storage definidas.
+**Dependências:** M1–M6; ADR de isolamento aprovada; infraestrutura de PostgreSQL/worker e estratégia de cache/storage definidas. RLS só é dependência/controle quando adotada explicitamente pela ADR.
 
 **Escopo funcional:** enforcement de permissões, isolamento de endpoints, cache, anexos e jobs; auditoria de identidade/governança; administração global separada.
 
-**Escopo técnico:** híbrido aplicação + RLS recomendado; `app.project_id` transaction-local; roles DB mínimas; `FORCE RLS`; FKs compostas; índices; worker context; logs redigidos; outbox e idempotência; testes de concorrência.
+**Escopo técnico:** autorização na aplicação e constraints/FKs compostas; isolamento no banco conforme ADR. Se RLS for adotada: `app.project_id` transaction-local, roles DB mínimas e `FORCE RLS`; em qualquer alternativa, worker context, logs redigidos, outbox, idempotência e testes de concorrência.
 
 **Entidades:** todas as project-scoped, ProjectAuditEvent, PlatformSecurityEvent, OutboxJob.
 
@@ -193,7 +195,7 @@
 
 **Critérios de aceite:** zero acesso cruzado nos casos de aceite; RLS (se adotado) ativa no runtime com role não-owner; worker não tem bypass geral; logs/erros não revelam segredos; threat model atualizado com risco residual aceito.
 
-**Bloqueios:** qualquer falha crítica aberta; policy RLS incompleta; DB role com `BYPASSRLS`; job sem project context; migration fresh/upgrade divergente.
+**Bloqueios:** qualquer falha crítica aberta; policy RLS incompleta ou DB role com `BYPASSRLS` se RLS tiver sido adotada; job sem project context; migration fresh/upgrade divergente.
 
 **Evidências:** saída dos testes de integração PostgreSQL; migration logs; relatório de threat model; diff de policies; CI verde; revisão de segurança.
 
@@ -227,4 +229,4 @@
 
 ## Gate final da Fase 1
 
-A Fase 1 só pode ser concluída quando M1–M8 tiverem sido aceitos individualmente, todas as constraints e migrations forem reproduzíveis, o threat model não tiver riscos críticos abertos e a separação Organization→Project estiver efetiva no runtime. A aprovação do mantenedor é obrigatória. A aprovação desta Pré-Fase 1, deste plano ou dos documentos não equivale à autorização para iniciar M1.
+A Fase 1 só pode ser concluída quando M1–M8 tiverem sido aceitos individualmente, todas as constraints e migrations forem reproduzíveis, o threat model não tiver riscos críticos abertos e a separação Organization→Project estiver efetiva no runtime. A aprovação do mantenedor é obrigatória. A Fase 1 foi autorizada em 17/12/2026; M1 é o próximo milestone. A aprovação de um milestone não representa aprovação automática dos posteriores.

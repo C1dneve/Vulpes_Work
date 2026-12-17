@@ -4,7 +4,7 @@
 - **Arquitetura estrutural aprovada:** Modular Monolith + MVC adaptado + Feature-First.
 - **Natureza deste documento:** descrição *as-is* da estrutura técnica recebida, não arquitetura conceitual-alvo do produto.
 
-> **Atenção:** apesar do nome histórico do arquivo (`to-be.md`), este documento descreve a baseline técnica atual. O domínio-alvo V1.2 está em [`modelo-dominio-alvo-v1.2.md`](modelo-dominio-alvo-v1.2.md), com permissões, fluxos e fronteiras em documentos separados.
+> **Atenção:** este documento descreve a baseline técnica implementada antes da Fase 1, não a arquitetura-alvo. O domínio-alvo V1.2 está em [`modelo-dominio-alvo-v1.2.md`](modelo-dominio-alvo-v1.2.md), com permissões, fluxos e fronteiras em documentos separados.
 
 ## 1. Estado do snapshot e Git
 
@@ -135,8 +135,8 @@ Estas divergências são intencionais de registrar. Não foram corrigidas no có
 - Documentos normativos V1.2 ficam em caminhos versionáveis: `docs/architecture/`, `docs/decisions/` e `docs/roadmap/`.
 - A Pré-Fase 1 ajustou `.gitignore`/`.dockerignore` para manter configurações locais e histórico fora do GitHub/contexto de build sem excluir documentação normativa.
 - `AGENTS.md` é local e ignorado somente por `.git/info/exclude`; `apps/analytics-legacy/config.json` é local/ignorado, com `config.example.json` como template público.
-- `docs/DOCUMENTO_GERAL.md` V1.2 é a fonte normativa do produto; este arquivo permanece a descrição da baseline técnica legada. Para o estado Git atual e as alterações de preparação, consulte `docs/EXECUCAO_PRE_FASE_1_V1.2.md`.
+- `docs/DOCUMENTO_GERAL.md` V1.2 é a fonte normativa do produto; este arquivo permanece a descrição da baseline técnica legada. O estado corrente de branch, sincronização remota e evidências de execução não fazem parte desta referência histórica.
 
 ## 11. Limites da inspeção desta baseline
 
-As tabelas e números acima descrevem o estado da implementação encontrado no ZIP, antes da Pré-Fase 1. Eles não afirmam que o domínio-alvo V1.2 já esteja implementado. A Pré-Fase 1 preparou documentação, configuração local, Git e Compose, sem alterar models, migrations, endpoints ou telas funcionais. A consulta do remoto falhou por DNS; testes reexecutados, builds disponíveis e limitações específicas estão registrados no relatório `docs/EXECUCAO_PRE_FASE_1_V1.2.md`.
+As tabelas e números acima descrevem o estado da implementação encontrado antes da Fase 1. Eles não afirmam que o domínio-alvo V1.2 já esteja implementado. A Pré-Fase 1 preparou documentação, configuração local, Git e Compose, sem alterar models, migrations, endpoints ou telas funcionais. O mantenedor autorizou a Fase 1 em 17/12/2026; este arquivo permanece como baseline histórica para comparar a implementação futura e não registra o estado corrente de branch, testes ou remoto.
