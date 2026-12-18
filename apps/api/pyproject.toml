@@ -14,7 +14,7 @@ dependencies = [
     "cryptography>=44,<48",
     "python-multipart>=0.0.20,<1",
     "itsdangerous>=2.2,<3",
-    "pypdf>=5,<7",
+    "pypdf>=5,<8",
     "Pillow>=11,<13",
 ]
 
