@@ -62,7 +62,7 @@ docker compose --env-file .env.example build
 
 Para iniciar serviços, crie `.env` a partir de `.env.example` e troque todos os valores obrigatórios por segredos fortes e exclusivos. Nunca versione `.env` real. Para Analytics pelo Compose, crie também `apps/analytics-legacy/config.json` a partir de `config.example.json`.
 
-O Compose declara oito serviços: `app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup` e `web`. Os volumes de dados são locais ao projeto e não devem ser removidos por limpeza genérica. Nesta preparação, nenhum volume Docker foi removido.
+O Compose declara oito serviços no profile padrão (`app`, `db`, `migrate`, `clamav`, `api`, `worker`, `backup` e `web`) e um serviço adicional opcional Mailpit no profile `dev-mail`. Consulte [Docker Compose e Mailpit](../operations/docker-compose.md). Os volumes de dados são locais ao projeto e não devem ser removidos por limpeza genérica. Nesta preparação, nenhum volume Docker foi removido.
 
 ## Spike RLS isolada
 
@@ -104,4 +104,4 @@ Não reintroduzir `requirements*.txt` redundantes na raiz. Não centralizar arti
 - `apps/analytics-legacy/config.json` é local/ignorado; `config.example.json` deve ser versionado.
 - `docs/fase-0/` e `docs/archive/` são preservados localmente e ignorados pelo Git.
 - `.env`, caches, ambientes virtuais e relatórios temporários são locais.
-- A Fase 1 foi autorizada em 17/12/2026; M1 é o próximo milestone. Os relatórios internos da Pré-Fase 1 permanecem apenas em `docs/archive/` na cópia local e não fazem parte da documentação publicada.
+- A Fase 1 foi autorizada em 17/12/2026. M1 está em execução: M1.0 foi validado localmente pelo mantenedor e M1.1 (modelo físico de identidade e backfill) está implementado na cópia de trabalho, com validação PostgreSQL específica ainda a ser executada pelo mantenedor. O CI completo é checkpoint de encerramento da Fase 1, não gate entre milestones. Os relatórios internos da Pré-Fase 1 permanecem fora da documentação publicada.

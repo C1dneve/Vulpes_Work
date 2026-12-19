@@ -12,6 +12,7 @@
 | `worker` | Processamento assíncrono | `infrastructure/docker/api.Dockerfile` |
 | `backup` | Backup do PostgreSQL e uploads | `infrastructure/docker/backup.Dockerfile` |
 | `web` | Build React e Nginx | `infrastructure/docker/web.Dockerfile` |
+| `mailpit` | Captura SMTP local opcional (`dev-mail`) | `axllent/mailpit:v1.35.1` |
 
 Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz para que manifests/fontes em `apps/` e `infrastructure/` possam ser copiados. `.dockerignore` exclui ambientes uv, `node_modules`, `dist`, caches, segredos, `AGENTS.md`, configuração real do Analytics e documentação histórica não necessária aos builds.
 
@@ -38,7 +39,13 @@ Os quatro Dockerfiles permanecem separados. O contexto de build continua na raiz
 
 ## Segurança e operação
 
-`clamav` não publica sua porta no host; `clamav_private` é uma rede interna. Senhas e tokens são fornecidos por ambiente/`.env`, não por imagens ou documentação. Não usar `.env.example` como credencial operacional.
+`clamav` não publica sua porta no host; `clamav_private` é uma rede interna. A API não publica sua porta: somente o Nginx (`web`) compartilha a rede interna `api_edge`, com IP fixo `172.31.0.2`. O Nginx substitui `X-Forwarded-For` por `$remote_addr` (não usa `$proxy_add_x_forwarded_for`) e Uvicorn confia nesse header somente do IP `172.31.0.2`; assim, cabeçalhos falsificados enviados pelo cliente não entram no cálculo de rate limit. Não conecte outros serviços à rede `api_edge` sem revisar a configuração de proxy confiável.
+
+O processo `api` recebe `IDENTITY_RATE_LIMIT_SECRET` e `PUBLIC_WEB_URL`; o processo `worker` usa `VULPES_PROCESS_ROLE=worker` e não recebe a chave HMAC de rate limiting, pois não executa endpoints de identidade. O container `api` define `VULPES_PROCESS_ROLE=api` e exige a chave independente em produção. O migrator é marcado `migrate` e não necessita dessa chave.
+
+A imagem da API desativa o access log padrão do Uvicorn, pois ele inclui a query string. O Nginx utiliza um formato que registra `$uri`, não `$request`/`$args`, para que `code` e `state` do callback OIDC não apareçam nos logs. Não habilite logs com query strings em proxies/observabilidade externos.
+
+Senhas e tokens são fornecidos por ambiente/`.env`, não por imagens ou documentação. Não usar `.env.example` como credencial operacional.
 
 Para validar configuração e builds a partir da raiz:
 
@@ -48,6 +55,25 @@ docker compose --env-file .env.example build
 ```
 
 Para iniciar, copie `.env.example` para `.env`, substitua todos os valores operacionais e crie `apps/analytics-legacy/config.json` a partir do template. Não publicar esses arquivos reais.
+
+## Mailpit para desenvolvimento (M1.5)
+
+Mailpit é opcional e só é iniciado com o profile `dev-mail`. A imagem é fixada em `axllent/mailpit:v1.35.1`; SMTP escuta na porta `1025` e a UI web na `8025`. Ambas as portas são publicadas somente em `127.0.0.1`. Não há relay configurado; mensagens são capturadas localmente e não encaminhadas a destinatários externos. A tag estável e as portas padrão são documentadas pelo projeto Mailpit e release correspondente.
+
+Para iniciar apenas o capturador local:
+
+```powershell
+docker compose --profile dev-mail up -d mailpit
+```
+
+Abra `http://127.0.0.1:8025` para inspecionar mensagens. Para API executada no host Windows, configure no ambiente da API: `SMTP_ENABLED=true`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_FROM=noreply@vulpeswork.local`, `SMTP_SECURITY=none`. Para API/worker dentro do Compose, use `SMTP_HOST=mailpit`. Como o Compose padrão mantém `VULPES_ENV=production`, uma instalação local que captura e-mail pelo Mailpit deve alterar no `.env` `VULPES_ENV=development`, `PUBLIC_WEB_URL=http://localhost:8080`, `SMTP_ENABLED=true` e `SMTP_SECURITY=none` (e manter os segredos locais). Depois de habilitar SMTP no `.env`, recrie os serviços API/worker com o profile:
+
+```powershell
+docker compose --profile dev-mail up -d mailpit
+docker compose --profile dev-mail up -d --force-recreate api worker
+```
+
+No profile padrão, SMTP continua desabilitado e Mailpit não é iniciado. Para executar a API diretamente no host com Vite, use `PUBLIC_WEB_URL=http://localhost:5173` e `SMTP_HOST=127.0.0.1`. `SMTP_SECURITY=none` é exclusivo de desenvolvimento/teste; produção com SMTP habilitado exige `starttls` ou `ssl`. Não use endereço Mailpit como servidor de produção.
 
 ## Dados locais e volumes
 
@@ -64,4 +90,4 @@ Analytics e API mantêm projetos `uv` separados; Web mantém npm. Não reintrodu
 
 ## Limitações e evidência
 
-Resultados históricos de testes/builds pertencem às execuções em que foram obtidos e não devem ser confundidos com validação desta rodada. A validação de `docker compose config` não é prova de operação ponta a ponta dos oito serviços. Esta página descreve a configuração operacional, não um relatório de execução.
+Resultados históricos de testes/builds pertencem às execuções em que foram obtidos e não devem ser confundidos com validação desta rodada. A validação de `docker compose config` não é prova de operação ponta a ponta dos serviços. O serviço Mailpit é opcional e só existe quando o profile `dev-mail` está ativo. Esta página descreve a configuração operacional, não um relatório de execução.

@@ -1,16 +1,25 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from vulpes_work.core.config import get_settings
+from vulpes_work.core.model_mixins import utcnow
+from vulpes_work.core.security import create_session, resolve_session, token_hash
+from vulpes_work.modules.identity.models import IdentitySecurityEvent, User, UserSession
+from vulpes_work.modules.identity.rate_limit import PersistentRateLimiter
+from vulpes_work.modules.identity.service import IdentityService
 
 from vulpes_work.migrations.baseline_0001 import (
     BASELINE_COLUMN_NAMES,
@@ -36,6 +45,7 @@ def test_postgresql_fresh_install_schema_and_rls(monkeypatch) -> None:
         raise RuntimeError("M1_POSTGRES_TEST_URL deve apontar para um banco dedicado com sufixo _test")
 
     engine = create_engine(POSTGRES_TEST_URL, pool_pre_ping=True)
+    config: Config | None = None
     try:
         with engine.begin() as connection:
             existing_tables = connection.execute(
@@ -53,7 +63,9 @@ def test_postgresql_fresh_install_schema_and_rls(monkeypatch) -> None:
         config.set_main_option("script_location", str(API_ROOT / "migrations"))
         monkeypatch.setenv("MIGRATION_DATABASE_URL", POSTGRES_TEST_URL)
         monkeypatch.delenv("DATABASE_URL", raising=False)
-        command.upgrade(config, "head")
+        # First prove the already-released baseline is reproducible and remains
+        # exactly at 0002 before any M1.1 schema changes are applied.
+        command.upgrade(config, "0002_evidence_retention")
 
         inspector = inspect(engine)
         actual_tables = set(inspector.get_table_names()) - {"alembic_version"}
@@ -168,7 +180,7 @@ def test_postgresql_fresh_install_schema_and_rls(monkeypatch) -> None:
             ).all()
             assert len(visible) == 1
             assert visible[0].id == preference_a
-            assert visible[0].value == '{"tenant": "a"}'
+            assert visible[0].value == {"tenant": "a"}
 
         with engine.begin() as connection:
             connection.exec_driver_sql("SET LOCAL ROLE vulpes_runtime")
@@ -203,5 +215,276 @@ def test_postgresql_fresh_install_schema_and_rls(monkeypatch) -> None:
             hidden_users = connection.execute(text("SELECT id FROM vw_users")).all()
             assert hidden_users == []
 
+        # Exercise the 0002 -> 0004 upgrade against populated legacy rows. This
+        # is intentionally in the same integration test so CI validates both
+        # fresh install and upgrade of an existing PostgreSQL database.
+        session_id = uuid4()
+        session_expiry = now + timedelta(hours=12)
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE vw_users SET oidc_issuer = 'https://accounts.google.com', "
+                    "oidc_subject = 'm1-1-postgres-google-subject', updated_at = :now "
+                    "WHERE id = :user_id"
+                ),
+                {"now": now, "user_id": user_id},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO vw_user_sessions "
+                    "(id,user_id,token_hash,expires_at,revoked_at,created_at,updated_at) "
+                    "VALUES (:id,:user_id,:token_hash,:expires_at,NULL,:now,:now)"
+                ),
+                {
+                    "id": session_id,
+                    "user_id": user_id,
+                    "token_hash": "d" * 64,
+                    "expires_at": session_expiry,
+                    "now": now,
+                },
+            )
+
+        command.upgrade(config, "head")
+        inspector = inspect(engine)
+        new_identity_tables = {
+            "vw_external_identities",
+            "vw_email_verifications",
+            "vw_password_resets",
+        }
+        assert new_identity_tables.issubset(set(inspector.get_table_names()))
+        user_columns = {column["name"] for column in inspector.get_columns("vw_users")}
+        assert {"email_normalized", "password_hash", "email_verified_at"}.issubset(user_columns)
+        session_columns = {column["name"] for column in inspector.get_columns("vw_user_sessions")}
+        assert {"absolute_expires_at", "last_activity_at", "csrf_token_hash"}.issubset(session_columns)
+
+        with engine.connect() as connection:
+            version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            assert version == "0005_sessions_csrf_audit"
+            migrated_user = connection.execute(
+                text(
+                    "SELECT email_normalized, password_hash, email_verified_at "
+                    "FROM vw_users WHERE id = :user_id"
+                ),
+                {"user_id": user_id},
+            ).one()
+            assert migrated_user.email_normalized == f"{user_id}@example.test"
+            assert migrated_user.password_hash is None
+            assert migrated_user.email_verified_at is not None
+            migrated_identity = connection.execute(
+                text(
+                    "SELECT provider, issuer, subject FROM vw_external_identities "
+                    "WHERE user_id = :user_id"
+                ),
+                {"user_id": user_id},
+            ).one()
+            assert (migrated_identity.provider, migrated_identity.issuer, migrated_identity.subject) == (
+                "google", "https://accounts.google.com", "m1-1-postgres-google-subject"
+            )
+            migrated_session = connection.execute(
+                text(
+                    "SELECT expires_at, absolute_expires_at, last_activity_at, created_at "
+                    "FROM vw_user_sessions WHERE id = :session_id"
+                ),
+                {"session_id": session_id},
+            ).one()
+            assert migrated_session.expires_at == migrated_session.absolute_expires_at
+            assert migrated_session.last_activity_at == migrated_session.created_at
+
+            identity_rls = connection.execute(
+                text(
+                    "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity "
+                    "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                    "WHERE n.nspname = 'public' AND c.relname IN "
+                    "('vw_external_identities','vw_email_verifications','vw_password_resets')"
+                )
+            ).all()
+            assert len(identity_rls) == len(new_identity_tables)
+            assert all(row.relrowsecurity and row.relforcerowsecurity for row in identity_rls)
+            policy_count_after_m1_3 = connection.execute(
+                text("SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'public'")
+            ).scalar_one()
+            assert policy_count_after_m1_3 == 76
+            audit_rls = connection.execute(
+                text(
+                    "SELECT relrowsecurity, relforcerowsecurity FROM pg_catalog.pg_class "
+                    "WHERE oid = 'vw_identity_security_events'::regclass"
+                )
+            ).one()
+            assert audit_rls.relrowsecurity and audit_rls.relforcerowsecurity
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_runtime', 'vw_identity_security_events', 'INSERT')")
+            ).scalar_one() is True
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_worker', 'vw_identity_security_events', 'SELECT')")
+            ).scalar_one() is False
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_runtime', 'vw_user_sessions', 'SELECT')")
+            ).scalar_one() is True
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_worker', 'vw_user_sessions', 'SELECT')")
+            ).scalar_one() is False
+            rate_limit_rls = connection.execute(
+                text(
+                    "SELECT relrowsecurity, relforcerowsecurity FROM pg_catalog.pg_class "
+                    "WHERE oid = 'vw_identity_rate_limits'::regclass"
+                )
+            ).one()
+            assert rate_limit_rls.relrowsecurity and rate_limit_rls.relforcerowsecurity
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_runtime', 'vw_identity_rate_limits', 'SELECT')")
+            ).scalar_one() is True
+            assert connection.execute(
+                text("SELECT has_table_privilege('vulpes_worker', 'vw_identity_rate_limits', 'SELECT')")
+            ).scalar_one() is False
+
+            for table_name in new_identity_tables:
+                assert connection.execute(
+                    text("SELECT has_table_privilege('vulpes_runtime', :table_name, 'SELECT')"),
+                    {"table_name": table_name},
+                ).scalar_one() is True
+                assert connection.execute(
+                    text("SELECT has_table_privilege('vulpes_worker', :table_name, 'SELECT')"),
+                    {"table_name": table_name},
+                ).scalar_one() is False
+
+        with engine.begin() as connection:
+            connection.exec_driver_sql("SET LOCAL ROLE vulpes_runtime")
+            visible_identities = connection.execute(
+                text("SELECT subject FROM vw_external_identities WHERE subject = :subject"),
+                {"subject": "m1-1-postgres-google-subject"},
+            ).all()
+            assert len(visible_identities) == 1
+
+        # Exercise real server-side sessions using the runtime role: token and CSRF
+        # values are hash-only, idle renewal stays below the absolute expiry, and
+        # revocation/audit writes work without granting session access to worker.
+        with Session(engine, expire_on_commit=False) as session:
+            session.execute(text("SET LOCAL ROLE vulpes_runtime"))
+            session_user = session.get(User, user_id)
+            assert session_user is not None
+            raw_session, raw_csrf, session_expires = create_session(session, session_user)
+            session.flush()
+            created_session = session.scalar(
+                select(UserSession).where(UserSession.token_hash == token_hash(raw_session))
+            )
+            assert created_session is not None
+            assert created_session.csrf_token_hash == token_hash(raw_csrf)
+            assert raw_session not in created_session.token_hash
+            assert raw_csrf not in created_session.csrf_token_hash
+            created_session_id = created_session.id
+            absolute_expiry = created_session.absolute_expires_at
+            session.commit()
+
+        with Session(engine, expire_on_commit=False) as session:
+            session.execute(text("SET LOCAL ROLE vulpes_runtime"))
+            renewed_result = resolve_session(
+                session, raw_session, now=now + timedelta(minutes=6), renew=True,
+            )
+            assert renewed_result is not None and renewed_result[2] is True
+            renewed_session = renewed_result[1]
+            assert renewed_session.expires_at <= absolute_expiry
+            assert renewed_session.last_activity_at == now + timedelta(minutes=6)
+            IdentityService(session).logout_session(renewed_session)
+
+        with Session(engine, expire_on_commit=False) as session:
+            session.execute(text("SET LOCAL ROLE vulpes_runtime"))
+            assert resolve_session(session, raw_session, renew=False) is None
+            logout_event = session.scalar(select(IdentitySecurityEvent).where(
+                IdentitySecurityEvent.user_id == user_id,
+                IdentitySecurityEvent.event_type == "session.logout",
+            ))
+            assert logout_event is not None
+            assert session.get(UserSession, created_session_id) is not None
+
+        # Exercise the actual application upsert under concurrent PostgreSQL
+        # sessions using the least-privilege runtime role. Every returned count
+        # must be unique and sequential; this proves the counter is not a
+        # per-process in-memory approximation.
+        monkeypatch.setenv("VULPES_ENV", "test")
+        monkeypatch.setenv("VULPES_SECRET_KEY", "postgres-test-secret-that-is-at-least-32-bytes")
+        monkeypatch.setenv("IDENTITY_RATE_LIMIT_SECRET", "postgres-rate-limit-secret-that-is-at-least-32-bytes")
+        get_settings.cache_clear()
+
+        def consume_concurrent_rate_limit(_index: int) -> int:
+            with Session(engine, expire_on_commit=False) as session:
+                session.execute(text("SET LOCAL ROLE vulpes_runtime"))
+                result = PersistentRateLimiter(session).consume(
+                    "postgres_concurrency_probe", "shared-subject", limit=20, window_seconds=600,
+                )
+                return result.count
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            observed_counts = list(executor.map(consume_concurrent_rate_limit, range(12)))
+        assert sorted(observed_counts) == list(range(1, 13))
+        with engine.connect() as connection:
+            persisted_count = connection.execute(
+                text(
+                    "SELECT count FROM vw_identity_rate_limits "
+                    "WHERE scope = 'postgres_concurrency_probe'"
+                )
+            ).scalar_one()
+        assert persisted_count == 12
+        get_settings.cache_clear()
+
+        # Explicitly validate rollback of the M1.1/M1.2 revisions only. The test must
+        # not downgrade the whole historical chain to base: revision 0002
+        # conditionally creates retention tables which are also present in the
+        # frozen 0001 baseline, while its legacy downgrade unconditionally drops
+        # them. That pre-existing 0002 -> 0001 teardown inconsistency is unrelated
+        # to the forward M1.1 upgrade and is documented as legacy migration debt.
+        assert config is not None
+        command.downgrade(config, "0002_evidence_retention")
+        downgraded_inspector = inspect(engine)
+        downgraded_tables = set(downgraded_inspector.get_table_names())
+        assert not new_identity_tables.intersection(downgraded_tables)
+        assert "vw_identity_rate_limits" not in downgraded_tables
+        downgraded_user_columns = {
+            column["name"] for column in downgraded_inspector.get_columns("vw_users")
+        }
+        assert not {"email_normalized", "password_hash", "email_verified_at"}.intersection(
+            downgraded_user_columns
+        )
+        downgraded_session_columns = {
+            column["name"] for column in downgraded_inspector.get_columns("vw_user_sessions")
+        }
+        assert not {"absolute_expires_at", "last_activity_at"}.intersection(
+            downgraded_session_columns
+        )
+        with engine.connect() as connection:
+            version_after_downgrade = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            assert version_after_downgrade == "0002_evidence_retention"
+            legacy_user = connection.execute(
+                text("SELECT oidc_issuer, oidc_subject FROM vw_users WHERE id = :user_id"),
+                {"user_id": user_id},
+            ).one()
+            assert legacy_user.oidc_issuer == "https://accounts.google.com"
+            assert legacy_user.oidc_subject == "m1-1-postgres-google-subject"
+
     finally:
         engine.dispose()
+        # The database is dedicated (_test) and was verified empty before this
+        # test created any objects. Clean up the test-owned tables directly rather
+        # than running the entire historical downgrade chain: 0002's legacy
+        # downgrade overlaps tables already present in frozen 0001 and can leave
+        # 0001's downgrade trying to alter a table that 0002 has just dropped.
+        # CASCADE removes dependent indexes, sequences, constraints, and policies.
+        if config is not None:
+            cleanup_engine = create_engine(POSTGRES_TEST_URL, pool_pre_ping=True)
+            try:
+                with cleanup_engine.begin() as connection:
+                    connection.exec_driver_sql(
+                        """DO $$
+                        DECLARE item record;
+                        BEGIN
+                            FOR item IN
+                                SELECT tablename FROM pg_catalog.pg_tables
+                                WHERE schemaname = 'public'
+                            LOOP
+                                EXECUTE 'DROP TABLE IF EXISTS public.' || quote_ident(item.tablename) || ' CASCADE';
+                            END LOOP;
+                        END $$;"""
+                    )
+            finally:
+                cleanup_engine.dispose()

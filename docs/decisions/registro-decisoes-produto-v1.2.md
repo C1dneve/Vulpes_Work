@@ -6,7 +6,7 @@
 
 **Aprovado** significa decisão explícita do mantenedor. **Proposto** é recomendação técnica não aprovada como requisito de produto. **Pendente** é decisão/parâmetro que ainda exige fechamento. **Substituído** identifica entendimento anterior que deixou de prevalecer.
 
-**Estado em 17/12/2026:** a Fase 1 está autorizada e M1 — Identidade e autenticação — é o próximo milestone. AUTH-01 e AUTH-02 foram fechadas pelo mantenedor em 17/12/2026; a implementação e a evidência de testes permanecem no escopo de M1. D-08 continua como gate de M4, e D-10 deve estar fechado antes da operação em produção. A autorização da Fase 1 não aprova automaticamente propostas técnicas como RLS.
+**Estado em 17/12/2026:** a Fase 1 está autorizada e M1 — Identidade e autenticação — está em execução. M1.0 foi validado localmente pelo mantenedor; M1.1 foi implementado na cópia de trabalho e aguarda validação PostgreSQL específica. AUTH-01 e AUTH-02 foram fechadas pelo mantenedor em 17/12/2026. O CI completo é checkpoint de encerramento da Fase 1, não gate entre milestones. D-08 continua como gate de M4, e D-10 deve estar fechado antes da operação correspondente em produção. A autorização da Fase 1 não aprova automaticamente propostas técnicas como RLS.
 
 ## 1. Decisões aprovadas do domínio e produto
 

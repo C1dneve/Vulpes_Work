@@ -1198,7 +1198,7 @@ Projetar para armazenamento de objetos, com autorização por projeto e recurso,
 
 ## 20. Roadmap de implementação por fases
 
-O roadmap distribui o produto completo em fases incrementais. Não é um cronograma e não autoriza antecipar funcionalidades de fases posteriores. A Fase 0 e a Pré-Fase 1 estão concluídas; o mantenedor autorizou a Fase 1 em 17/12/2026. M1 — Identidade e autenticação — é o próximo milestone e ainda não foi implementado por esta atualização documental. A execução deve ocorrer um milestone por vez: a aceitação de M1 não aprova automaticamente M2–M8. Somente a Fase 1 está autorizada neste momento; as Fases 2–8 permanecem no roadmap sem autorização de execução.
+O roadmap distribui o produto completo em fases incrementais. Não é um cronograma e não autoriza antecipar funcionalidades de fases posteriores. A Fase 0 e a Pré-Fase 1 estão concluídas; o mantenedor autorizou a Fase 1 em 17/12/2026. M1 — Identidade e autenticação — está em execução: M1.0 e M1.1 foram validados pelo mantenedor; M1.2 (autenticação local), M1.3 (sessões/CSRF), M1.4 (Google OIDC e associação explícita) e M1.5 (frontend, bootstrap e Mailpit) foram implementados na cópia de trabalho. O mantenedor definiu a validação integrada conjunta e CI completo como checkpoint de encerramento M1.6, após a implementação M1.5, não como gate entre milestones. A execução ocorre um milestone por vez; a aceitação de M1 não aprova automaticamente M2–M8. Somente a Fase 1 está autorizada neste momento; as Fases 2–8 permanecem no roadmap sem autorização de execução.
 
 ### Fase 0 — Especificação, arquitetura e design system
 
@@ -1376,7 +1376,7 @@ As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já foram apro
 
 Outras escolhas de implementação — por exemplo, nomes físicos de tabelas, tipos SQL, parâmetros de sessão, quotas técnicas, índices, constraints e política RLS — devem ser fechadas no documento técnico/ADR correspondente. Elas não alteram as regras de produto aprovadas e não devem ser inventadas silenciosamente durante a implementação.
 
-A Fase 1 foi autorizada pelo mantenedor em 17/12/2026, tendo M1 como milestone em execução. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; seus parâmetros e decisões técnicas estão registrados no [registro de decisões](decisions/registro-decisoes-produto-v1.2.md) e nas ADRs de sessão, OIDC/linking e rate limiting. A especificação técnica permanece referência de implementação, com propostas sujeitas a ADR e gates próprios. A autorização não significa que M1 esteja implementado nem aprova automaticamente M2–M8. D-08 permanece gate de M4; D-10 é necessário antes da operação de e-mail/arquivos em produção.
+A Fase 1 foi autorizada pelo mantenedor em 17/12/2026, tendo M1 em execução. M1.0 e M1.1 foram validados pelo mantenedor. M1.2 (autenticação local e rate limiting), M1.3 (sessões cookie/CSRF e auditoria global) e M1.4 (Google OIDC e associação explícita) estão implementados na cópia de trabalho e aguardam a validação integrada combinada após M1.4. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; seus parâmetros e decisões técnicas estão no [registro de decisões](decisions/registro-decisoes-produto-v1.2.md) e nas ADRs. O CI completo será checkpoint de encerramento da Fase 1. A aceitação de um milestone não aprova automaticamente M2–M8. D-08 permanece gate de M4; D-10 é necessário antes da operação correspondente em produção.
 ---
 
 ## 23. Critérios gerais de qualidade

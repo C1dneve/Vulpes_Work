@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import secrets
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,12 +13,16 @@ from vulpes_work.core.config import get_settings
 from vulpes_work.core.errors import PlatformError
 from vulpes_work.core.model_mixins import utcnow
 from vulpes_work.core.security import (
-    authenticate_token, constant_time_secret_matches, create_session, token_hash,
+    constant_time_secret_matches, create_session, token_hash,
 )
+from vulpes_work.core.passwords import verify_password
 from vulpes_work.core.authorization import can
 from vulpes_work.modules.identity.models import (
-    BootstrapState, Invitation, Organization, OrganizationMembership, RoleBinding, User,
+    BootstrapState, EmailVerification, ExternalIdentity, IdentitySecurityEvent, Invitation, Organization,
+    OrganizationMembership, RoleBinding, User, UserSession,
 )
+from vulpes_work.modules.identity.local_auth import LocalAuthService, normalize_email
+from vulpes_work.services.mail import Mailer
 from vulpes_work.modules.identity.repository import IdentityRepository
 from vulpes_work.modules.workspace.models import CommunityMembership, TeamMembership
 from vulpes_work.modules.governance.audit import audit
@@ -37,7 +42,9 @@ class IdentityService:
             completed = self.repository.has_organizations()
         return {"completed": completed}
 
-    def bootstrap_owner(self, payload: object, request_id: str | None) -> dict[str, object]:
+    def bootstrap_owner(
+        self, payload: object, request_id: str | None, mailer: Mailer | None = None,
+    ) -> dict[str, object]:
         settings = get_settings()
         if not settings.bootstrap_token:
             raise PlatformError("bootstrap_disabled", "Bootstrap indisponível: token operacional não configurado", 503)
@@ -48,10 +55,31 @@ class IdentityService:
             raise PlatformError("bootstrap_completed", "Bootstrap do primeiro Owner já foi consumido", 409)
         if self.repository.has_organizations():
             raise PlatformError("bootstrap_completed", "Já existe uma Organização; bootstrap inicial indisponível", 409)
-        email = payload.email.strip().lower()
-        if self.repository.user_by_email(email):
+
+        normalized_email = normalize_email(payload.email)
+        if self.repository.user_by_email(normalized_email):
             raise PlatformError("email_exists", "E-mail já cadastrado", 409)
-        user = User(email=email, full_name=payload.full_name.strip())
+
+        # Normal bootstrap follows the same identity creation, password policy,
+        # Argon2id hashing and verification-email path as public registration.
+        # The old token-only path survives solely for tests that explicitly enable
+        # VULPES_ALLOW_LEGACY_BEARER; it is forbidden in production by Settings.
+        local_auth = LocalAuthService(self.session, mailer) if mailer is not None else None
+        verification: EmailVerification | None = None
+        raw_verification_token: str | None = None
+        if payload.password:
+            if local_auth is None:
+                raise PlatformError("bootstrap_mailer_unavailable", "Serviço de e-mail indisponível", 503)
+            user, verification, raw_verification_token = local_auth.prepare_unverified_account(
+                normalized_email, payload.full_name, payload.password,
+            )
+        elif settings.allow_legacy_bearer:
+            user = User(email=normalized_email, full_name=payload.full_name.strip())
+        else:
+            raise PlatformError(
+                "bootstrap_password_required", "Defina uma senha para a conta inicial", 422,
+            )
+
         organization = Organization(
             id=uuid.uuid4(), slug=payload.organization_slug, name=payload.organization_name.strip(),
         )
@@ -64,6 +92,12 @@ class IdentityService:
             tenant_id=organization.id, user_id=user.id, role="owner", scope_type="organization",
             scope_id=None, granted_by=user.id,
         ))
+        if verification is not None:
+            verification.user_id = user.id
+            self.repository.add(verification)
+            self.session.add(IdentitySecurityEvent(
+                user_id=user.id, event_type="account.registered", metadata_json={"source": "bootstrap"},
+            ))
         from vulpes_work.modules.governance.retention_service import ensure_default_retention_policies
         ensure_default_retention_policies(self.session, organization.id, user.id)
         if state is None:
@@ -73,40 +107,36 @@ class IdentityService:
         state.completed_by = user.id
         audit(self.session, organization.id, user.id, "organization.bootstrap", "organization",
               str(organization.id), request_id)
-        token, expires = create_session(self.session, user)
+
+        # Only the explicit legacy test adapter issues a bootstrap Bearer. Normal
+        # browser onboarding does not authenticate the Owner before email verify.
+        legacy_session: tuple[str, str, object] | None = None
+        if settings.allow_legacy_bearer:
+            legacy_session = create_session(self.session, user)
         try:
             self.session.commit()
         except IntegrityError as exc:
             self.session.rollback()
             raise PlatformError("bootstrap_conflict", "Bootstrap concorreu com outra inicialização", 409) from exc
-        return {
-            "access_token": token, "token_type": "bearer", "expires_at": expires,
+
+        result: dict[str, object] = {
+            "status": "created",
+            "email_verification_required": verification is not None,
+            "email_delivery_configured": settings.smtp_enabled,
             "user": {"id": user.id, "email": user.email},
             "organization": {"id": organization.id, "name": organization.name, "slug": organization.slug},
         }
-
-    def complete_oidc_login(self, issuer: str, info: dict[str, object]) -> str:
-        subject = str(info.get("sub", "")).strip()
-        email = str(info.get("email", "")).strip().lower()
-        verified = bool(info.get("email_verified", False))
-        if not subject or not email or not verified:
-            raise PlatformError("oidc_identity_invalid", "Provedor não retornou sub e e-mail verificado", 403)
-        user = self.repository.user_by_oidc(issuer, subject)
-        if user is None:
-            user = self.repository.user_by_email(email)
-            if user and (user.oidc_subject or user.oidc_issuer):
-                raise PlatformError("oidc_identity_conflict", "E-mail já vinculado a outra identidade externa", 409)
-            if user is None:
-                user = User(email=email, full_name=str(info.get("name") or email.split("@", 1)[0]))
-                self.repository.add(user)
-                self.repository.flush()
-            user.oidc_issuer = issuer
-            user.oidc_subject = subject
-        if not user.is_active:
-            raise PlatformError("user_disabled", "Conta desativada", 403)
-        access_token, _expires = create_session(self.session, user)
-        self.session.commit()
-        return access_token
+        if legacy_session is not None:
+            token, csrf_token, expires = legacy_session
+            result.update({"_session_cookie_token": token, "_csrf_token": csrf_token, "expires_at": expires})
+            result["access_token"] = token
+            result["token_type"] = "bearer"
+        if verification is not None and raw_verification_token and local_auth is not None:
+            # SMTP failures are neutralized by the same mail service used by
+            # public registration. The one-time bootstrap stays consumed and
+            # the Owner can safely request a verification resend afterwards.
+            local_auth.send_verification(user, raw_verification_token)
+        return result
 
     def dev_login(self, email: str, full_name: str) -> dict[str, object]:
         settings = get_settings()
@@ -118,22 +148,25 @@ class IdentityService:
             user = User(email=normalized_email, full_name=full_name.strip())
             self.repository.add(user)
             self.repository.flush()
-        token, expires = create_session(self.session, user)
+        token, csrf_token, expires = create_session(self.session, user)
         self.session.commit()
-        return {"access_token": token, "token_type": "bearer", "expires_at": expires,
-                "user": {"id": user.id, "email": user.email}}
+        result: dict[str, object] = {
+            "_session_cookie_token": token, "_csrf_token": csrf_token, "expires_at": expires,
+            "user": {"id": user.id, "email": user.email},
+        }
+        # Explicitly test-only compatibility; never emitted in normal development
+        # or production HTTP responses.
+        if settings.allow_legacy_bearer:
+            result["access_token"] = token
+            result["token_type"] = "bearer"
+        return result
 
-    def my_organizations(self, authorization: str | None) -> dict[str, object]:
-        if not authorization or not authorization.startswith("Bearer "):
-            raise PlatformError("unauthenticated", "Autenticação necessária", 401)
-        user = authenticate_token(self.session, authorization[7:].strip())
-        if user is None:
-            raise PlatformError("invalid_session", "Sessão inválida ou expirada", 401)
+    def my_organizations_for_user(self, user: User) -> dict[str, object]:
         self.repository.set_user_context(user.id)
         memberships = self.repository.active_organization_memberships(user.id)
         organizations = []
         for membership in memberships:
-            self.repository.set_tenant_context(membership.tenant_id)
+            self.repository.set_tenant_context(membership.tenant_id, user.id)
             org = self.repository.organization(membership.tenant_id)
             if org is not None and org.is_active:
                 organizations.append({"id": str(org.id), "name": org.name, "slug": org.slug})
@@ -145,13 +178,120 @@ class IdentityService:
         return {"id": user.id, "email": user.email, "full_name": user.full_name,
                 "organization_id": tenant_id}
 
-    def logout(self, authorization: str | None) -> dict[str, str]:
-        token = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
-        record = self.repository.session_by_hash(token_hash(token))
-        if record:
-            record.revoked_at = utcnow()
+    def logout_session(self, session_record: UserSession) -> dict[str, str]:
+        if session_record.revoked_at is None:
+            session_record.revoked_at = utcnow()
+            self.session.add(IdentitySecurityEvent(
+                user_id=session_record.user_id, event_type="session.logout",
+                metadata_json={},
+            ))
             self.session.commit()
         return {"status": "logged_out"}
+
+    def logout_all(self, user_id: uuid.UUID) -> dict[str, str]:
+        now = utcnow()
+        records = self.session.scalars(select(UserSession).where(
+            UserSession.user_id == user_id, UserSession.revoked_at.is_(None),
+        ).with_for_update()).all()
+        for item in records:
+            item.revoked_at = now
+        self.session.add(IdentitySecurityEvent(
+            user_id=user_id, event_type="session.logout_all", metadata_json={"revoked_count": len(records)},
+        ))
+        self.session.commit()
+        return {"status": "logged_out_all", "revoked_sessions": str(len(records))}
+
+    def google_login(self, issuer: str, claims: dict[str, object], request_id: str | None = None) -> dict[str, object]:
+        from vulpes_work.modules.identity.local_auth import normalize_email
+
+        subject = str(claims.get("sub", "")).strip()
+        if not subject or issuer != "https://accounts.google.com" or claims.get("email_verified") is not True:
+            raise PlatformError("oidc_identity_invalid", "Identidade Google inválida ou e-mail não verificado", 401)
+        identity = self.session.scalar(select(ExternalIdentity).where(
+            ExternalIdentity.provider == "google", ExternalIdentity.issuer == issuer,
+            ExternalIdentity.subject == subject,
+        ).with_for_update())
+        try:
+            if identity is not None:
+                user = self.session.get(User, identity.user_id)
+                if user is None or not user.is_active:
+                    raise PlatformError("user_disabled", "Conta indisponível", 403)
+            else:
+                email = normalize_email(str(claims.get("email", "")))
+                user = self.repository.user_by_email(email)
+                if user is not None:
+                    # Never link or authenticate an existing local account by e-mail equality.
+                    raise PlatformError(
+                        "oidc_local_account_exists",
+                        "Esta conta já existe. Entre pelo método cadastrado e associe o Google nas configurações da conta.",
+                        409,
+                    )
+                display_name = str(claims.get("name") or email.split("@", 1)[0]).strip()[:160]
+                user = User(email=email, full_name=display_name or email.split("@", 1)[0], email_verified_at=utcnow())
+                self.session.add(user)
+                self.session.flush()
+                identity = ExternalIdentity(
+                    user_id=user.id, provider="google", issuer=issuer, subject=subject,
+                )
+                self.session.add(identity)
+                self.session.flush()
+                self.session.add(IdentitySecurityEvent(
+                    user_id=user.id, event_type="google.account_created", provider="google",
+                    external_identity_id=identity.id, request_id=request_id, metadata_json={},
+                ))
+            token, csrf_token, expires = create_session(self.session, user)
+            self.session.add(IdentitySecurityEvent(
+                user_id=user.id, event_type="google.login_succeeded", provider="google",
+                external_identity_id=identity.id if identity else None,
+                request_id=request_id, metadata_json={},
+            ))
+            self.session.commit()
+        except IntegrityError as exc:
+            self.session.rollback()
+            raise PlatformError("oidc_identity_conflict", "Identidade Google ou e-mail já cadastrado", 409) from exc
+        return {
+            "_session_cookie_token": token, "_csrf_token": csrf_token, "expires_at": expires,
+            "user": {"id": str(user.id), "email": user.email, "full_name": user.full_name},
+        }
+
+    def link_google_identity(
+        self, user: User, issuer: str, claims: dict[str, object], request_id: str | None = None,
+    ) -> dict[str, str]:
+        subject = str(claims.get("sub", "")).strip()
+        if issuer != "https://accounts.google.com" or not subject or claims.get("email_verified") is not True:
+            raise PlatformError("oidc_identity_invalid", "Identidade Google não verificada", 403)
+        existing = self.session.scalar(select(ExternalIdentity).where(
+            ExternalIdentity.provider == "google", ExternalIdentity.issuer == issuer,
+            ExternalIdentity.subject == subject,
+        ).with_for_update())
+        if existing is not None:
+            code = "oidc_identity_already_linked" if existing.user_id == user.id else "oidc_identity_in_use"
+            message = "Esta identidade Google já está vinculada a esta conta" if existing.user_id == user.id else "Esta identidade Google pertence a outra conta"
+            raise PlatformError(code, message, 409)
+        legacy_conflict = self.session.scalar(select(User.id).where(
+            User.oidc_issuer == issuer, User.oidc_subject == subject, User.id != user.id,
+        ))
+        if legacy_conflict is not None:
+            raise PlatformError("oidc_identity_in_use", "Esta identidade Google pertence a outra conta", 409)
+        if user.oidc_subject and (user.oidc_subject != subject or user.oidc_issuer != issuer):
+            raise PlatformError("oidc_legacy_identity_conflict", "A conta possui outra identidade legada vinculada", 409)
+
+        identity = ExternalIdentity(user_id=user.id, provider="google", issuer=issuer, subject=subject)
+        try:
+            self.session.add(identity)
+            self.session.flush()
+            # Keep legacy columns synchronized for the remainder of M1 compatibility.
+            user.oidc_issuer = issuer
+            user.oidc_subject = subject
+            self.session.add(IdentitySecurityEvent(
+                user_id=user.id, event_type="google.identity_linked", provider="google",
+                external_identity_id=identity.id, request_id=request_id, metadata_json={},
+            ))
+            self.session.commit()
+        except IntegrityError as exc:
+            self.session.rollback()
+            raise PlatformError("oidc_identity_in_use", "Esta identidade Google pertence a outra conta", 409) from exc
+        return {"status": "linked", "provider": "google"}
 
     def create_invitation(self, tenant_id: uuid.UUID, user_id: uuid.UUID, actor: object,
                           payload: object, request_id: str | None) -> dict[str, object]:
@@ -183,13 +323,8 @@ class IdentityService:
         return {"id": item.id, "email": item.email, "role": item.role, "expires_at": item.expires_at,
                 "organization_id": tenant_id, "acceptance_token": raw, "delivery": "not_sent"}
 
-    def accept_invitation(self, authorization: str | None, organization_id: str | None,
+    def accept_invitation(self, user: User, organization_id: str | None,
                           token: str, request_id: str | None) -> dict[str, str]:
-        if not authorization or not authorization.startswith("Bearer "):
-            raise PlatformError("unauthenticated", "Autenticação necessária", 401)
-        user = authenticate_token(self.session, authorization[7:].strip())
-        if user is None:
-            raise PlatformError("invalid_session", "Sessão inválida ou expirada", 401)
         try:
             tenant_id = uuid.UUID(organization_id or "")
         except ValueError as exc:

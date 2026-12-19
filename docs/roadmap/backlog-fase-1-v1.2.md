@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Data:** 08/12/2026
-- **Estado:** Fase 1 autorizada em 17/12/2026; M1 está em execução e M1.0 está parcialmente validado. Este backlog organiza a execução incremental e não é autorização para implementar M1–M8 em bloco; a aceitação de cada milestone é individual. Os fluxos funcionais M1 ainda não começaram, pois dependem da liberação do gate PostgreSQL/Alembic.
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1.0 e M1.1 validados pelo mantenedor. M1.2–M1.5 implementados na cópia de trabalho; validação integrada conjunta e CI completo serão executados no checkpoint M1.6, não entre milestones. Este backlog organiza a execução incremental e não é autorização para implementar M1–M8 em bloco; a aceitação de cada milestone é individual.
 
 ## 1. Objetivo e limites
 
@@ -405,6 +405,6 @@ A baseline atual usa `Organization` como tenant e modelos de `Project`/`Communit
 
 ## 6. Gate de execução incremental
 
-A Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — está em execução. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; os detalhes foram registrados no registro de decisões e nas ADRs 002–004. Antes dos fluxos funcionais M1, o freeze Alembic deve receber execução verde do teste PostgreSQL/RLS configurado no job API do CI; a estratégia de e-mail de desenvolvimento/teste deve ser fechada antes dos fluxos de envio. O upgrade de banco PostgreSQL preexistente em `0002` para a primeira revision funcional M1 também deve ser comprovado quando a revision existir. Os parâmetros aprovados devem ser implementados sem alteração unilateral.
+A Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — está em execução. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; seus parâmetros são implementados conforme especificação e ADRs. M1.0 e M1.1 foram validados pelo mantenedor. M1.2–M1.5 foram implementados na cópia de trabalho. M1.5 adiciona frontend de autenticação, bootstrap com senha/verificação e Mailpit opcional; seu build/navegador/Mailpit e a bateria integrada de PostgreSQL/Google ficam para M1.6, conforme a decisão do mantenedor. O CI completo é o checkpoint final de M1.6/Fase 1, não gate entre milestones.
 
 Os gates de M2 a M8 são específicos e não devem bloquear M1: consulte a seção 18 da [especificação técnica](../architecture/especificacao-tecnica-fase-1-v1.2.md). D-08 pertence a M4; D-10 é necessário antes da operação correspondente em produção. A estratégia de isolamento híbrido/RLS permanece proposta técnica até ADR. A aceitação de M1 não aprova automaticamente os milestones posteriores.

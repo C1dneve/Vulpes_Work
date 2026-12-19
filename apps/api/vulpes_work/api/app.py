@@ -36,14 +36,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None if settings.production else f"{settings.api_prefix}/docs",
         redoc_url=None if settings.production else f"{settings.api_prefix}/redoc",
     )
-    app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, same_site="lax", https_only=settings.production)
+    # OIDC state/nonce/PKCE context uses a distinct short-lived HttpOnly cookie.
+    # It is separate from the persistent vw_session authentication cookie.
+    app.add_middleware(
+        SessionMiddleware, secret_key=settings.secret_key,
+        session_cookie="vw_oidc_context", max_age=600,
+        path=f"{settings.api_prefix}/auth/oidc", same_site="lax",
+        https_only=settings.production,
+    )
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(settings.cors_origins),
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-            allow_headers=["Authorization", "Content-Type", "X-Organization-ID", "X-Request-ID"],
+            allow_headers=["Authorization", "Content-Type", "X-Organization-ID", "X-Request-ID", "X-CSRF-Token"],
             expose_headers=["X-Request-ID"],
         )
 
@@ -65,7 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=exc.status_code, content={
             "error": {"code": exc.code, "message": exc.message, "details": exc.details},
             "request_id": getattr(request.state, "request_id", str(uuid.uuid4())),
-        })
+        }, headers=exc.headers)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(request: Request, exc: StarletteHTTPException):

@@ -1,6 +1,6 @@
 # ADR-002 — Sessão server-side, cookie e proteção CSRF
 
-- **Estado:** Decisão técnica adotada para M1; implementação funcional depende da liberação do gate Alembic/PostgreSQL.
+- **Estado:** Implementado em M1.3. O login local emite `vw_session`; as dependências `CurrentSessionDep` e `ContextDep` resolvem e renovam a sessão no servidor, com CSRF sincronizador e auditoria de eventos. A integração frontend foi implementada em M1.5; a validação integrada M1.2–M1.5 será feita pelo mantenedor no checkpoint M1.6.
 - **Data:** 17/12/2026
 - **Escopo:** autenticação de navegador e contexto de sessão da API. Não altera a regra de identidade global nem antecipa M2.
 
@@ -10,7 +10,7 @@ O navegador atualmente recebe um token Bearer e o React o mantém em `sessionSto
 
 ## 2. Decisão
 
-A sessão da aplicação será opaca, persistida e validada no servidor:
+A sessão da aplicação é opaca, persistida e validada no servidor. O endpoint de login emite `vw_session`; `CurrentSessionDep` e `ContextDep` resolvem a sessão no servidor e não usam Bearer para o navegador:
 
 - Gerar token aleatório com pelo menos 256 bits de entropia usando biblioteca criptográfica padrão.
 - Persistir somente SHA-256 do token em `UserSession`; nunca devolver o token no JSON, URL, logs ou telemetria.
@@ -48,4 +48,4 @@ Testar atributos do cookie; sessão idle e absoluta; renovação limitada; revog
 
 ## 5. Consequências
 
-A API passa a ser a única autoridade sobre sessão. O frontend precisa recuperar o estado por consulta à API e buscar o token CSRF separadamente. A tabela de sessão precisa acomodar expiração absoluta, atividade recente e hash CSRF; isso será feito somente após o gate da baseline Alembic.
+A API passa a ser a única autoridade sobre sessão. O frontend precisa recuperar o estado por consulta à API e buscar o token CSRF separadamente. A tabela `vw_user_sessions` contém expiração absoluta, atividade recente e hash CSRF. O M1.3 também adiciona auditoria global para criação/revogação de sessões e eventos de identidade. O worker não possui privilégio de leitura ou escrita na tabela de sessões ou na trilha de auditoria.

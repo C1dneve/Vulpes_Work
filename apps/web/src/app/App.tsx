@@ -1,121 +1,188 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AuthLayout } from '../shared/components/AuthLayout'
 import { BootstrapPage } from '../features/bootstrap/pages/BootstrapPage'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
-import { acceptInvitationForToken, bootstrapStatus, loadSession, organizationsForToken, saveSession, type OrganizationSummary, type Session } from '../shared/api/api'
+import { RegisterPage } from '../features/auth/pages/RegisterPage'
+import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { AccountSecurityPage } from '../features/auth/pages/AccountSecurityPage'
+import {
+  acceptInvitation as acceptInvitationForOrg, bootstrapStatus, clearCsrfToken, getCsrfToken,
+  loadCurrentSession, logout, organizationsForCurrentSession, SESSION_EXPIRED_EVENT,
+  type AuthSession, type OrganizationSummary, type Session,
+} from '../shared/api/api'
 
-export default function App() {
-  const [session, setSession] = useState<Session | null>(() => loadSession())
-  const [bootstrapCompleted, setBootstrapCompleted] = useState<boolean | null>(null)
-  const [bootstrapStatusError, setBootstrapStatusError] = useState('')
-  const [pendingToken, setPendingToken] = useState<string | null>(null)
-  const [organizations, setOrganizations] = useState<OrganizationSummary[]>([])
-  const [identity, setIdentity] = useState<{ email: string; full_name: string } | null>(null)
-  const [selectedOrganization, setSelectedOrganization] = useState('')
-  const [invitationOrganization, setInvitationOrganization] = useState('')
-  const [invitationToken, setInvitationToken] = useState('')
-  const [loading, setLoading] = useState(false)
+type Props = { initialSensitiveToken: string | null }
+
+function appSession(auth: AuthSession, organizationId: string | null): Session {
+  return {
+    user_id: auth.user.id,
+    user_email: auth.user.email,
+    user_full_name: auth.user.full_name,
+    email_verified: auth.user.email_verified,
+    organization_id: organizationId,
+  }
+}
+
+function LoadingScreen({ message, error, onRetry }: { message: string; error?: string; onRetry?: () => void }) {
+  return <AuthLayout><div className="auth-selection-content">
+    <p className="auth-kicker">VULPES WORK</p>
+    <h1>{message}</h1>
+    {error && <div className="auth-inline-warning" role="alert">{error}</div>}
+    {onRetry && <button className="auth-primary-button" onClick={onRetry}>Tentar novamente <span>↻</span></button>}
+  </div></AuthLayout>
+}
+
+function OrganizationChooser({
+  organizations, onChoose, onLogout,
+}: { organizations: OrganizationSummary[]; onChoose: (organizationId: string) => void; onLogout: () => void }) {
+  const [selected, setSelected] = useState(organizations[0]?.id || '')
+  return <AuthLayout><div className="auth-selection-content">
+    <p className="auth-kicker">ACESSO À ORGANIZAÇÃO</p>
+    <h1>Escolha sua <span>Organização</span></h1>
+    <p className="auth-description">Sua conta tem acesso a mais de uma Organização. Escolha onde deseja trabalhar.</p>
+    <form className="auth-form" onSubmit={event => { event.preventDefault(); if (selected) onChoose(selected) }}>
+      <label>Organização<select required value={selected} onChange={event => setSelected(event.target.value)}>
+        {organizations.map(org => <option key={org.id} value={org.id}>{org.name} ({org.slug})</option>)}
+      </select></label>
+      <button className="auth-primary-button" disabled={!selected}>Continuar <span>→</span></button>
+    </form>
+    <button className="auth-text-button" onClick={onLogout}>Sair da conta</button>
+  </div></AuthLayout>
+}
+
+function NoOrganizationAccess({
+  auth, onAccept, onLogout,
+}: { auth: AuthSession; onAccept: (organizationId: string, token: string) => Promise<void>; onLogout: () => void }) {
+  const [organizationId, setOrganizationId] = useState('')
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError('')
+    try { await onAccept(organizationId.trim(), token.trim()) }
+    catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível aceitar o convite') }
+    finally { setBusy(false) }
+  }
+  return <AuthLayout><div className="auth-selection-content">
+    <p className="auth-kicker">CONTA GLOBAL</p>
+    <h1>Seu acesso está <span>pronto</span></h1>
+    <p className="auth-description">{auth.user.email} ainda não possui uma Organização ativa vinculada. Para entrar, informe os dados do convite recebido.</p>
+    <form className="auth-form" onSubmit={submit}>
+      <label>ID da Organização<input required value={organizationId} onChange={event => setOrganizationId(event.target.value)} autoComplete="off" /></label>
+      <label>Token do convite<input required type="password" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" /></label>
+      {error && <p className="auth-form-error" role="alert">{error}</p>}
+      <button className="auth-primary-button" disabled={busy}>{busy ? 'Validando convite…' : 'Aceitar convite'} <span>→</span></button>
+    </form>
+    <a className="auth-secondary-link" href="/account/security">Configurações da conta</a>
+    <button className="auth-text-button" onClick={onLogout}>Sair da conta</button>
+  </div></AuthLayout>
+}
 
-  const refreshBootstrapStatus = useCallback(async () => {
-    setBootstrapStatusError('')
+export default function App({ initialSensitiveToken }: Props) {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+  const [loading, setLoading] = useState(true)
+  const [bootstrapCompleted, setBootstrapCompleted] = useState<boolean | null>(null)
+  const [auth, setAuth] = useState<AuthSession | null>(null)
+  const [organizations, setOrganizations] = useState<OrganizationSummary[]>([])
+  const [activeSession, setActiveSession] = useState<Session | null>(null)
+  const [error, setError] = useState('')
+  const oidcMessage = useMemo(() => {
+    const code = new URLSearchParams(window.location.search).get('oidc')
+    if (code === 'success') return 'Login Google concluído.'
+    if (code === 'use_local_login') return 'Esta conta já possui acesso local. Entre com sua senha e associe o Google nas configurações da conta.'
+    if (code === 'failed') return 'Não foi possível concluir o acesso Google. Tente novamente.'
+    return undefined
+  }, [])
+
+  async function initialize() {
+    setLoading(true); setError('')
     try {
-      const result = await bootstrapStatus()
-      setBootstrapCompleted(result.completed)
+      const current = await loadCurrentSession()
+      setAuth(current)
+      if (current) {
+        await getCsrfToken()
+        const access = await organizationsForCurrentSession(appSession(current, null))
+        setOrganizations(access.organizations)
+        if (access.organizations.length === 1) setActiveSession(appSession(current, access.organizations[0].id))
+      } else {
+        setActiveSession(null)
+        setOrganizations([])
+        const state = await bootstrapStatus()
+        setBootstrapCompleted(state.completed)
+      }
     } catch (err) {
-      setBootstrapCompleted(null)
-      setBootstrapStatusError(err instanceof Error ? err.message : 'Não foi possível verificar o estado da instalação.')
+      setError(err instanceof Error ? err.message : 'Não foi possível inicializar a aplicação')
+    } finally { setLoading(false) }
+  }
+
+  useEffect(() => { void initialize() }, [])
+
+  useEffect(() => {
+    const onSessionExpired = () => {
+      clearCsrfToken()
+      setAuth(null); setActiveSession(null); setOrganizations([])
+      const publicRoutes = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password']
+      if (!publicRoutes.includes(pathname)) window.location.assign('/login?reason=session-expired')
     }
-  }, [])
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+  }, [pathname])
 
-  useEffect(() => {
-    if (!session) void refreshBootstrapStatus()
-  }, [session, refreshBootstrapStatus])
-
-  const activate = useCallback((token: string, organizationId: string, email: string) => {
-    const next = { access_token: token, organization_id: organizationId, user_email: email }
-    saveSession(next)
-    setSession(next)
-  }, [])
-
-  useEffect(() => {
-    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const token = fragment.get('access_token')
-    if (!token) return
-    window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`)
-    setPendingToken(token)
-    setLoading(true)
-    void organizationsForToken(token).then(result => {
-      setIdentity(result.user)
-      setOrganizations(result.organizations)
-      setSelectedOrganization(result.organizations[0]?.id || '')
-      if (result.organizations.length === 1) activate(token, result.organizations[0].id, result.user.email)
-    }).catch(err => setError(err instanceof Error ? err.message : 'Falha ao localizar Organizações'))
-      .finally(() => setLoading(false))
-  }, [activate])
-
-  function setReady(next: Session | null) { setSession(next); saveSession(next) }
-
-  async function acceptInvitation(event: FormEvent) {
-    event.preventDefault()
-    if (!pendingToken || !identity) return
-    setError(''); setLoading(true)
-    try {
-      await acceptInvitationForToken(pendingToken, invitationOrganization.trim(), invitationToken.trim())
-      const result = await organizationsForToken(pendingToken)
-      setOrganizations(result.organizations)
-      setSelectedOrganization(result.organizations[0]?.id || '')
-      if (result.organizations.length === 1) activate(pendingToken, result.organizations[0].id, result.user.email)
-      setInvitationToken('')
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível aceitar o convite') }
-    finally { setLoading(false) }
+  async function chooseOrganization(organizationId: string) {
+    if (!auth) return
+    setActiveSession(appSession(auth, organizationId))
+    if (window.location.pathname !== '/') window.history.replaceState({}, document.title, '/')
   }
 
-  if (session) return <DashboardPage session={session} onLogout={() => setReady(null)} />
-
-  if (pendingToken) {
-    return <AuthLayout>
-      <div className="auth-selection-content">
-        <p className="auth-kicker">ACESSO À ORGANIZAÇÃO</p>
-        <h1>Escolha sua <span>Organização</span></h1>
-        {identity && <p className="auth-description">Sessão de {identity.full_name} · {identity.email}</p>}
-        {loading && <p className="auth-provider-hint">Consultando seus acessos…</p>}
-        {error && <div className="auth-inline-warning" role="alert">{error}</div>}
-        {organizations.length > 1 && <form className="bootstrap-form" onSubmit={event => { event.preventDefault(); if (identity && selectedOrganization) activate(pendingToken, selectedOrganization, identity.email) }}>
-          <label>Organização<select required value={selectedOrganization} onChange={event => setSelectedOrganization(event.target.value)}>
-            {organizations.map(org => <option key={org.id} value={org.id}>{org.name} ({org.slug})</option>)}
-          </select></label>
-          <button className="auth-primary-button" disabled={!selectedOrganization}>Continuar <span>→</span></button>
-        </form>}
-        {organizations.length === 0 && !loading && <>
-          <p className="auth-provider-hint">Nenhuma Organização ativa está vinculada a esta conta. Use o ID da Organização e o token recebido no convite.</p>
-          <form className="bootstrap-form" onSubmit={acceptInvitation}>
-            <label>ID da Organização<input required value={invitationOrganization} onChange={e => setInvitationOrganization(e.target.value)} /></label>
-            <label>Token do convite<input required type="password" value={invitationToken} onChange={e => setInvitationToken(e.target.value)} autoComplete="off" /></label>
-            <button className="auth-primary-button" disabled={loading}>Aceitar convite <span>→</span></button>
-          </form>
-        </>}
-        <button className="auth-text-button" onClick={() => { setPendingToken(null); setOrganizations([]); setIdentity(null); setError('') }}>Voltar ao login</button>
-      </div>
-    </AuthLayout>
+  async function submitInvitation(organizationId: string, token: string) {
+    if (!auth) throw new Error('Sessão não encontrada')
+    const session = appSession(auth, organizationId)
+    await acceptInvitationForOrg(session, organizationId, token)
+    const access = await organizationsForCurrentSession(appSession(auth, null))
+    setOrganizations(access.organizations)
+    const selected = access.organizations.find(item => item.id === organizationId) || access.organizations[0]
+    if (!selected) throw new Error('O convite foi processado, mas nenhuma Organização ativa foi encontrada')
+    setActiveSession(appSession(auth, selected.id))
   }
 
+  async function signOut() {
+    if (auth) {
+      try { await logout(appSession(auth, activeSession?.organization_id || null)) } catch { /* Server may already have expired the session. */ }
+    }
+    setAuth(null); setActiveSession(null); setOrganizations([])
+    window.location.assign('/login')
+  }
+
+  // Public authentication routes. Sensitive query tokens have already been removed
+  // from the address bar by main.tsx before React mounts.
+  if (pathname === '/register') return <RegisterPage />
+  if (pathname === '/verify-email') return <VerifyEmailPage token={initialSensitiveToken} />
+  if (pathname === '/forgot-password') return <ForgotPasswordPage />
+  if (pathname === '/reset-password') return <ResetPasswordPage token={initialSensitiveToken} />
+  if (pathname === '/account/security') {
+    if (loading) return <LoadingScreen message="Carregando sua conta…" error={error} onRetry={() => void initialize()} />
+    if (!auth) return <LoginPage statusMessage="Entre para acessar as configurações de segurança da conta." />
+    return <AccountSecurityPage auth={auth} onLogout={() => void signOut()} />
+  }
+
+  if (loading) return <LoadingScreen message="Preparando seu acesso…" error={error} onRetry={() => void initialize()} />
+
+  if (auth && activeSession) return <DashboardPage session={activeSession} onLogout={() => void signOut()} />
+  if (auth && organizations.length > 1) {
+    return <OrganizationChooser organizations={organizations} onChoose={id => void chooseOrganization(id)} onLogout={() => void signOut()} />
+  }
+  if (auth) return <NoOrganizationAccess auth={auth} onAccept={submitInvitation} onLogout={() => void signOut()} />
   if (bootstrapCompleted === null) {
-    return <AuthLayout>
-      <div className="auth-selection-content">
-        <p className="auth-kicker">VULPES WORK</p>
-        <h1>Verificando sua <span>instalação</span></h1>
-        <p className="auth-description">Estamos verificando se esta instalação já possui uma Organização configurada.</p>
-        {bootstrapStatusError && <div className="auth-inline-warning" role="alert">{bootstrapStatusError}</div>}
-        <button className="auth-primary-button" onClick={() => void refreshBootstrapStatus()}>Tentar novamente <span>↻</span></button>
-      </div>
-    </AuthLayout>
+    return <LoadingScreen message="Verificando a instalação…" error={error || 'Não foi possível consultar o estado do bootstrap.'} onRetry={() => void initialize()} />
   }
-
-  if (bootstrapCompleted) {
-    return <LoginPage />
-  }
-
-  return <BootstrapPage onReady={next => { setBootstrapCompleted(true); setReady(next) }} />
+  if (!bootstrapCompleted) return <BootstrapPage onCreated={(email, deliveryConfigured) => {
+    const delivery = deliveryConfigured ? 'configured' : 'disabled'
+    window.location.assign(`/verify-email?email=${encodeURIComponent(email)}&delivery=${delivery}`)
+  }} />
+  const sessionExpiredMessage = new URLSearchParams(window.location.search).get('reason') === 'session-expired'
+    ? 'Sua sessão expirou. Entre novamente para continuar.' : undefined
+  return <LoginPage statusMessage={oidcMessage || sessionExpiredMessage} />
 }

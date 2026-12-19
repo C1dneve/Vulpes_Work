@@ -6,7 +6,7 @@ Plataforma para centralizar a operação e colaboração de equipes de desenvolv
 **Baseline técnica implementada:** [fotografia anterior à Fase 1](docs/architecture/baseline-implementada-pre-fase-1.md).
 **Domínio-alvo:** [modelo conceitual V1.2](docs/architecture/modelo-dominio-alvo-v1.2.md).
 
-A Fase 0 e a Pré-Fase 1 estão concluídas. **O mantenedor autorizou a Fase 1 em 17/12/2026.** O próximo milestone é M1 — Identidade e autenticação. Esta atualização é documental: não implementa M1 nem antecipa os milestones seguintes.
+A Fase 0 e a Pré-Fase 1 estão concluídas. **O mantenedor autorizou a Fase 1 em 17/12/2026.** M1.0 e M1.1 foram validados pelo mantenedor; M1.2–M1.5 estão implementados nesta cópia. A validação integrada geral, incluindo frontend, Mailpit, navegador, PostgreSQL e CI, será o checkpoint M1.6.
 
 ## Arquitetura aprovada
 
@@ -28,7 +28,7 @@ A Fase 0 e a Pré-Fase 1 estão concluídas. **O mantenedor autorizou a Fase 1 e
 | `infrastructure/` | Dockerfiles, inicialização do banco e backup. |
 | `tests/api/` e `tests/analytics/` | Suítes e fixtures separadas por aplicação. |
 | `spikes/rls/` | Spike isolada; não comprova RLS integrada ao runtime. |
-| `compose.yaml` | Oito serviços Docker Compose preservados. |
+| `compose.yaml` | Oito serviços padrão no Docker Compose, mais Mailpit opcional no profile `dev-mail`. |
 | `docs/` | Documentação normativa, arquitetura, decisões, roadmap, desenvolvimento e operação. |
 
 O código legado ainda utiliza `Organization` como raiz de tenancy e autorização. O domínio-alvo aprovado usa `Project` como fronteira principal. Essa migração está especificada, mas **não foi implementada nesta Pré-Fase 1**.
@@ -44,6 +44,7 @@ O código legado ainda utiliza `Organization` como raiz de tenancy e autorizaç�
 - [Integrações e fronteiras](docs/architecture/integracoes-e-fronteiras-v1.2.md).
 - [Especificação técnica da Fase 1](docs/architecture/especificacao-tecnica-fase-1-v1.2.md).
 - [Threat model da Fase 1](docs/architecture/threat-model-fase-1-v1.2.md).
+- [Entregas M1.1–M1.5](docs/README.md#entregas-de-m1).
 - [Backlog Fase 1](docs/roadmap/backlog-fase-1-v1.2.md).
 - [Especificação dos oito milestones](docs/roadmap/milestones-fase-1-v1.2.md).
 - [Setup local](docs/development/local-setup.md) e [Docker Compose](docs/operations/docker-compose.md).
@@ -118,7 +119,7 @@ Para iniciar serviços, crie `.env` local com valores reais e fortes; não use p
 - **Fase 0:** concluída.
 - **Pré-Fase 1:** concluída e aprovada pelo mantenedor.
 - **Fase 1:** autorizada em 17/12/2026.
-- **Próximo milestone:** M1 — Identidade e autenticação.
-- **Implementação:** M1 ainda não foi iniciado por esta atualização documental.
+- **Estado atual:** M1.0/M1.1 validados pelo mantenedor; M1.2–M1.5 implementados na cópia de trabalho; validação integrada reservada para M1.6.
+- **Próximo passo:** M1.6 — estabilização e aceite da Fase 1. O CI completo é executado nesse checkpoint final, não entre milestones.
 
 A execução deve avançar um milestone por vez. A aceitação de M1 não aprova automaticamente M2–M8; cada milestone posterior depende da aceitação dos anteriores e dos seus próprios gates. Somente a Fase 1 está autorizada neste momento; as Fases 2–8 permanecem no roadmap, sem autorização de execução. Consulte a [especificação técnica](docs/architecture/especificacao-tecnica-fase-1-v1.2.md), o [backlog](docs/roadmap/backlog-fase-1-v1.2.md) e o [plano de milestones](docs/roadmap/milestones-fase-1-v1.2.md) para os gates aplicáveis.

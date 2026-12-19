@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Preparada em:** 08/12/2026
-- **Estado:** Fase 1 autorizada em 17/12/2026; especificação técnica de referência para execução incremental; M1 é o próximo milestone e ainda não foi implementado por esta atualização documental
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1.0 e M1.1 validados pelo mantenedor; M1.2 implementado na cópia de trabalho, aguardando validação PostgreSQL concorrente específica
 - **Fonte normativa de produto:** [`../DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md)
 - **Decisões:** [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md)
 - **Domínio conceitual:** [`modelo-dominio-alvo-v1.2.md`](modelo-dominio-alvo-v1.2.md)
@@ -10,7 +10,7 @@
 - **Fluxos:** [`fluxos-governanca-v1.2.md`](fluxos-governanca-v1.2.md)
 - **Threat model:** [`threat-model-fase-1-v1.2.md`](threat-model-fase-1-v1.2.md)
 
-> A Fase 1 foi autorizada pelo mantenedor em 17/12/2026; M1 é o próximo milestone. Esta especificação é referência técnica, não evidência de funcionalidade já implementada. A autorização permite avançar pela sequência de milestones, mas não transforma recomendações em requisitos de produto nem aprova automaticamente M2–M8. Regras aprovadas são identificadas como **regra de produto aprovada**; recomendações de implementação como **proposta técnica**; ADRs e parâmetros pendentes permanecem gates do milestone correspondente, sem defaults inventados.
+> A Fase 1 foi autorizada pelo mantenedor em 17/12/2026; M1 está em execução. Esta especificação é referência normativa de produto e técnica, mas não substitui evidências de implementação. M1.0 e M1.1 foram validados pelo mantenedor; M1.2 está implementado na cópia de trabalho, com suíte local verde e integração PostgreSQL concorrente aguardando execução pelo mantenedor. Recomendações técnicas não se tornam requisitos de produto sem ADR; cada milestone possui seus próprios critérios. O CI completo é checkpoint de encerramento da Fase 1, não bloqueio entre milestones.
 
 ---
 
@@ -611,7 +611,7 @@ Não criar endpoint genérico de administração global para ler qualquer dado d
 
 ## 18. Gates técnicos por milestone
 
-A Fase 1 está autorizada desde 17/12/2026. Os gates abaixo bloqueiam somente o milestone ou a fatia funcional correspondente; decisões de M2–M8 não devem ser antecipadas como pré-condição global de M1. AUTH-01 e AUTH-02 continuam pendentes e devem ser fechadas durante M1, antes da implementação dos fluxos que afetam.
+A Fase 1 está autorizada desde 17/12/2026. Os gates abaixo bloqueiam somente o milestone ou a fatia funcional correspondente; decisões de M2–M8 não devem ser antecipadas como pré-condição global de M1. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026 e devem ser implementadas conforme seus parâmetros. O CI completo é checkpoint de encerramento da Fase 1, não gate de avanço entre milestones, conforme orientação do mantenedor.
 
 ### Antes de M1 — Identidade e autenticação
 

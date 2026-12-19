@@ -10,6 +10,7 @@ class PlatformError(Exception):
     message: str
     status_code: int = 400
     details: Any = None
+    headers: dict[str, str] | None = None
 
     def __str__(self) -> str:
         return self.message

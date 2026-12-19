@@ -1,6 +1,6 @@
 # ADR-001 — Congelar a baseline histórica do Alembic
 
-- **Estado:** Freeze implementado localmente na branch `feat/m1-identity-auth`; teste de integração PostgreSQL incluído no CI, aguardando execução para liberar M1.1.
+- **Estado:** Freeze da baseline M1.0 validado em PostgreSQL real pelo mantenedor; revision M1.1 `0003_global_identity_models` e teste de upgrade populado implementados, aguardando execução específica pelo mantenedor. O CI completo é checkpoint final da Fase 1.
 - **Data:** 17/12/2026
 - **Escopo:** revisions `0001_phase1_initial` e `0002_evidence_retention`; não altera o modelo de domínio nem antecipa M2.
 
@@ -47,7 +47,7 @@ Congelar a saída de DDL da metadata histórica em `vulpes_work.migrations.basel
 | Geração offline PostgreSQL de `0001` | Aprovado | Alembic gerou DDL com 36 `CREATE TABLE` e 71 instruções `CREATE POLICY`/RLS |
 | Execução local em PostgreSQL real | **Não executada** | O ambiente desta execução não possui Docker, `psql` ou servidor PostgreSQL |
 | Teste de integração PostgreSQL/RLS no CI | Configurado; execução pendente | `tests/api/test_postgres_migration_baseline.py` executa fresh install até `0002`, compara schema, confere RLS/policies/roles e testa isolamento de leitura/escrita; o job API provisiona PostgreSQL 16 |
-| Upgrade de banco PostgreSQL existente em `0002` para uma nova revision M1 | **Pendente** | Ainda não foi criada a revision funcional M1 e nenhum banco real em `0002` foi disponibilizado |
+| Upgrade de banco PostgreSQL existente em `0002` para `0003_global_identity_models` | **Implementado; validação PostgreSQL M1.1 pendente** | A revision `0003` e o teste de integração populado `0002 → 0003` foram adicionados em M1.1; o mantenedor deve executar essa bateria em PostgreSQL real. |
 
 Testes automatizados adicionados em `tests/api/test_migration_baseline.py` validam a estabilidade dos fingerprints DDL, a ausência de imports ORM na revision histórica e a instalação/upgrade SQLite. `tests/api/test_postgres_migration_baseline.py` fornece a verificação de integração real, habilitada pelo serviço PostgreSQL do job API no CI; ela foi ignorada no ambiente local sem servidor.
 
@@ -65,7 +65,7 @@ Fingerprints SHA-256 das listas DDL congeladas:
 - A revisão `0002` permanece com seu ID e implementação. Suas operações de upgrade continuam verificando a existência dos recursos tratados.
 - Não houve backfill, renomeação ou remoção de Organization, memberships, papéis, convites, sessões ou dados legados.
 - O downgrade de `0002` **não foi executado**: a revisão foi escrita com operações condicionais de upgrade, mas seu downgrade remove objetos/colunas sem registrar quais já existiam antes dela. Sem uma base real que confirme a proveniência desses objetos, executar esse rollback não é considerado seguro.
-- A execução funcional M1.1 (models e nova migration) deve aguardar validação PostgreSQL real do freeze e teste de upgrade a partir de um banco em `0002`. A ausência dessa evidência é um gate, não uma autorização para substituir o teste por SQLite.
+- O mantenedor já validou o freeze M1.0 em PostgreSQL real. A nova migration M1.1 está implementada; seu teste de upgrade populado a partir de `0002` deve ser executado pelo mantenedor em PostgreSQL real. SQLite apoia os testes de migration, mas não substitui a comprovação de RLS e grants PostgreSQL.
 
 ## 6. Arquivos afetados
 
@@ -75,3 +75,8 @@ Fingerprints SHA-256 das listas DDL congeladas:
 - `tests/api/test_migration_baseline.py` — fingerprints e instalação/upgrade SQLite.
 - `tests/api/test_postgres_migration_baseline.py` — instalação PostgreSQL até `0002`, schema, roles, RLS e isolamento entre tenants.
 - `.github/workflows/ci.yml` — serviço PostgreSQL 16 no job API.
+
+
+## 7. Atualização de validação pelo mantenedor — 17/12/2026
+
+O mantenedor executou localmente a instalação PostgreSQL 16 da baseline M1.0: as migrations `0001` e `0002`, 36 tabelas, colunas/índices, 71 policies, roles e os cenários de RLS passaram; a suíte da API ficou em `41 passed`. Essa execução valida a baseline PostgreSQL congelada descrita neste ADR. A migration M1.1 `0003_global_identity_models` e seu caminho de upgrade populado `0002 → 0003` foram implementados posteriormente e possuem teste dedicado, mas ainda precisam da execução PostgreSQL real pelo mantenedor. O CI completo permanece checkpoint de encerramento da Fase 1, conforme orientação do mantenedor.

@@ -19,6 +19,9 @@ class BootstrapIn(APIModel):
     organization_slug: Slug
     email: str = Field(min_length=5, max_length=320)
     full_name: ShortText
+    # Optional only for the explicitly enabled legacy Bearer test adapter.
+    # Normal browser/production bootstrap requires a real local password.
+    password: str | None = Field(default=None, min_length=12, max_length=128)
 
 
 class DevLoginIn(APIModel):
@@ -31,3 +34,35 @@ class InvitationIn(APIModel):
     role: Literal["admin", "master", "master_delegated", "dev_team"]
     scope_type: Literal["organization", "community", "team"]
     scope_id: UUID | None = None
+
+
+class RegisterIn(APIModel):
+    email: str = Field(min_length=5, max_length=320)
+    full_name: str = Field(min_length=1, max_length=160)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class LoginIn(APIModel):
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class EmailTokenIn(APIModel):
+    token: str = Field(min_length=32, max_length=128)
+
+
+class ResendVerificationIn(APIModel):
+    email: str = Field(min_length=5, max_length=320)
+
+
+class ForgotPasswordIn(APIModel):
+    email: str = Field(min_length=5, max_length=320)
+
+
+class ResetPasswordIn(APIModel):
+    token: str = Field(min_length=32, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class GoogleLinkStartIn(APIModel):
+    password: str = Field(min_length=12, max_length=128)

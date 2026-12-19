@@ -1,7 +1,7 @@
 # Plano de execução por milestones — Fase 1 Vulpeswork V1.2
 
 - **Versão:** 1.2
-- **Estado:** Fase 1 autorizada em 17/12/2026; M1 em execução. O checkpoint M1.0 iniciou o freeze Alembic; M1.1 ainda não começou e o gate PostgreSQL real permanece pendente.
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1 em execução. M1.0 e M1.1 validados pelo mantenedor; M1.2–M1.5 implementados na cópia de trabalho. Validação integrada conjunta reservada para M1.6. O CI completo é checkpoint de encerramento da Fase 1, conforme orientação do mantenedor, e não gate de cada milestone.
 - **Especificação de arquitetura:** [`../architecture/especificacao-tecnica-fase-1-v1.2.md`](../architecture/especificacao-tecnica-fase-1-v1.2.md)
 - **Threat model:** [`../architecture/threat-model-fase-1-v1.2.md`](../architecture/threat-model-fase-1-v1.2.md)
 
@@ -45,7 +45,7 @@
 
 ### Registro de execução — 17/12/2026
 
-**M1.0 — baseline e contratos: parcialmente validado.**
+**M1.0 — baseline e contratos: validado localmente pelo mantenedor.**
 
 - Branch local: `feat/m1-identity-auth`, baseada no HEAD recebido `37eeea7`. O `git fetch origin` não pôde consultar o remoto ao vivo por falha de DNS; a referência `origin/main` incluída no pacote apontava para o mesmo SHA.
 - `0001_phase1_initial` foi isolada do registry ORM por snapshot DDL por dialeto; IDs e cadeia Alembic preservados. Snapshot: 36 tabelas, 31 tenant-scoped.
@@ -54,9 +54,66 @@
 - DDL PostgreSQL offline gerado. A execução local PostgreSQL/RLS não foi possível: não há Docker, `psql` ou servidor PostgreSQL neste ambiente. Foi adicionado `tests/api/test_postgres_migration_baseline.py` e o job API do CI agora provisiona PostgreSQL 16 para validar migrations, schema, roles, RLS e isolamento real; a execução do job ainda está pendente.
 - Não foram alterados models de identidade, dados, autenticação, frontend ou funcionalidades Organization. Nenhuma revision funcional M1 foi criada.
 
-**Gate antes de M1.1:** obter execução verde do teste PostgreSQL real no CI, que executa fresh install `0001 → 0002`, compara tabelas/colunas/índices, valida grants/RLS com roles não-owner e verifica isolamento de tenants. O upgrade de um banco PostgreSQL já existente em `0002` para uma nova revision funcional M1 ainda precisará de teste quando essa revision existir. O downgrade de `0002` não foi executado por não ser comprovadamente seguro.
+**Validação de M1.0 pelo mantenedor em 17/12/2026:** 41 testes da API passaram com PostgreSQL real configurado; os cenários de baseline/RLS passaram; build do frontend passou; 440 testes do Analytics passaram; Ruff, mypy, pip-audit e Gitleaks passaram. O CI completo foi definido pelo mantenedor como checkpoint de encerramento da Fase 1, não como bloqueio entre milestones. O teste PostgreSQL dedicado de M1.1 cobre também o upgrade populado `0002 → 0003`.
 
 ---
+
+
+### Registro de execução — M1.1 — 18/12/2026
+
+**Estado: validado pelo mantenedor.** A suíte PostgreSQL real passou com `52 passed`, sem skips ou falhas, incluindo a instalação histórica, upgrade populado `0002 → 0003`, RLS e rollback específico `0003 → 0002`.
+
+- Criada a revision `0003_global_identity_models`, imediatamente após `0002_evidence_retention`.
+- `vw_users` continua sendo a única tabela de usuários; IDs, FKs e campos `oidc_issuer`/`oidc_subject` legados foram preservados.
+- `email_normalized` é gerado no banco por `lower(trim(email))` e possui índice único. A migration falha antes de alterar o schema em caso de e-mail vazio, colisão de normalização, par OIDC parcial ou issuer legado não Google.
+- Adicionados `password_hash` nullable, `email_verified_at`, `ExternalIdentity`, `EmailVerification`, `PasswordReset`, `absolute_expires_at` e `last_activity_at`.
+- OIDC Google legado é copiado para `vw_external_identities`; `email_verified_at` só é preenchido quando a associação Google legada comprova o fluxo anterior com `email_verified=true`. As colunas legadas continuam presentes.
+- Sessões antigas recebem `absolute_expires_at = expires_at` e `last_activity_at = created_at`, sem estender sua validade.
+- No PostgreSQL, as novas tabelas recebem RLS `ENABLE/FORCE` e acesso somente para `vulpes_runtime`; o worker não recebe grants nem policies.
+- Downgrade `0003 → 0002` é condicionado: bloqueia quando há tokens, senha local, verificação nova ou identidade não representável nas colunas legadas.
+- O mantenedor executou a bateria no PostgreSQL real: `52 passed`, sem skips. A instalação limpa, o upgrade populado, roles, grants, RLS e rollback específico passaram.
+- A inconsistência histórica do downgrade completo `0002 → 0001 → base` permanece documentada como dívida preexistente; o teste de M1.1 valida rollback apenas até `0002` e limpa o banco descartável sem percorrer a cadeia histórica problemática.
+
+### Registro de execução — M1.2 — 18/12/2026
+
+**Estado: implementação da API concluída na cópia de trabalho; validação PostgreSQL concorrente pendente.**
+
+- Criada `0004_identity_rate_limits`, subsequente a `0003_global_identity_models`, com `vw_identity_rate_limits`, índices/constraints, RLS ENABLE/FORCE e grants/policy apenas para `vulpes_runtime`.
+- Implementado `POST /auth/register`, `POST /auth/login`, `POST /auth/email/verify`, `POST /auth/email/resend`, `POST /auth/password/forgot` e `POST /auth/password/reset`.
+- Senhas usam Argon2id PHC da dependência `cryptography` já existente, sem implementação criptográfica própria; mínimo 12, máximo 128, sem truncamento.
+- Tokens de verificação (24h) e reset (30min) são aleatórios, single-use e armazenados apenas por hash; reenvio revoga tokens anteriores.
+- Login é genérico para conta inexistente, senha incorreta, conta desativada ou não verificada; cadastro e recuperação usam resposta neutra. Reset revoga todas as sessões.
+- Rate limit persistente/HMAC implementa limites aprovados, upsert atômico, commit independente das operações de negócio, Retry-After e fail-closed quando o armazenamento falha.
+- Configuração documentada: `IDENTITY_RATE_LIMIT_SECRET` exclusivo e obrigatório em produção; `PUBLIC_WEB_URL` exige HTTPS em produção. SMTP permanece pluggable; sem configuração, `DisabledMailer` preserva dados e informa que entrega não está configurada.
+- ADR-006 registra os parâmetros Argon2id; ADR-004 foi atualizado para implementação.
+- Testes locais nesta cópia: `73 passed, 1 skipped`; o único skip é PostgreSQL real, indisponível nesta sessão. O teste PostgreSQL foi ampliado para 12 upserts concorrentes via sessões independentes usando `vulpes_runtime`, verificando sequencialidade e persistência. Essa integração precisa ser executada pelo mantenedor.
+- O login M1.2 emite `vw_session` como cookie HttpOnly e não serializa o token. A resolução desse cookie no `ContextDep`, renovação/revogação integrada e CSRF ficam em M1.3; as rotas legadas ainda mantêm o contrato Bearer até essa migração. Telas e Mailpit são M1.5. O CI completo permanece checkpoint final M1.6/Fase 1.
+
+
+### Registro de execução — M1.3 e M1.4 — 18/12/2026
+
+**M1.3 — Sessões e CSRF:** implementada a resolução central por cookie `vw_session`, token opaco hash-only, renovação controlada somente depois de CSRF válido, expiração idle de 12 horas e absoluta de 7 dias, revogação individual/global, consulta de sessão, token CSRF sincronizador, validação obrigatória de `Origin`/`Referer` e `X-CSRF-Token` para operações mutáveis autenticadas por cookie. A migration `0005_sessions_csrf_audit` adiciona hash CSRF e auditoria global (criação/revogação de sessão e eventos de identidade); o worker perde privilégios na tabela de sessões e auditoria. Bearer permanece apenas como adapter de teste/compatibilidade explícita, desabilitado por padrão e proibido em produção.
+
+**M1.4 — Google OIDC:** implementado Authorization Code com Authlib e PKCE S256; `state`, nonce e verifier no contexto OIDC temporário separado do cookie persistente; callback com redirect limpo sem código de autorização em URL pós-retorno; criação de conta Google nova sem Organization; recusa de auto-vinculação por igualdade de e-mail; associação explícita com sessão original ativa, reautenticação local por senha (janela de 10 minutos), limite de 5 falhas por usuário/IP em 15 minutos, auditoria e prevenção de replay. Claims/assinatura/issuer/audience/expiração são validados por Authlib; a camada de aplicação exige Google issuer, subject estável e e-mail verificado.
+
+**Hardening operacional:** API Compose passa `IDENTITY_RATE_LIMIT_SECRET` e `PUBLIC_WEB_URL`, enquanto worker não recebe o segredo HMAC. `VULPES_PROCESS_ROLE` distingue API/worker/migrate. A rede `api_edge` contém somente Nginx e API; Uvicorn confia headers encaminhados só do IP fixo do Nginx. Access logs Uvicorn são desligados e o Nginx não registra query string, evitando vazamento de `code`/`state` OIDC. ADR-007 documenta os limites de confiança.
+
+**Verificações locais nesta cópia:** suíte da API via Python disponível no ambiente `89 passed, 1 skipped`; o único skip é `test_postgres_migration_baseline.py`, pois esta sessão não tem Docker/PostgreSQL. Também passaram `uv lock --check`, `compileall` e parse YAML do Compose. Ruff/mypy e `docker compose config/build` não estavam disponíveis nesta sessão. Testes OIDC usam provedor fake; nenhuma credencial Google real foi utilizada.
+
+**Pendências da validação integrada pelo mantenedor:** executar PostgreSQL real para roles/RLS, sessão, auditoria e rate limit concorrente; validar a configuração Compose e, quando credenciais de homologação estiverem disponíveis, confirmar callback Google real. O mantenedor decidiu concentrar a validação integrada M1.2–M1.5 em M1.6, após concluir a implementação frontend/Mailpit. O CI completo permanece checkpoint final da Fase 1.
+
+### Registro de execução — M1.5 — 18/12/2026
+
+**Estado: implementação entregue na cópia de trabalho; build/navegador/Mailpit e bateria integrada reservados para M1.6.**
+
+- Frontend React atualizado para cadastro, login local, verificação/reenvio, recuperação/reset, login Google e gerenciamento/associação Google.
+- Cliente HTTP usa `credentials: include`, cookie HttpOnly e CSRF em mutations autenticadas. Não há access token no JavaScript nem em sessionStorage/localStorage; o cache legado conhecido é removido e hashes antigos `#access_token`/query `access_token` são limpos.
+- Tokens de verificação/reset são lidos uma vez e removidos da URL antes da montagem de React. Nginx serve o shell sem cache, envia `Referrer-Policy: no-referrer` e não registra query string.
+- O cliente atualiza CSRF uma vez quando a API retorna um erro `csrf_*`; não repete 403 de permissão. Sessão efetivamente expirada redireciona para login; 401 de senha de reautenticação incorreta não encerra sessão válida.
+- Bootstrap inicial coleta senha, usa o serviço central de identidade/Argon2id, cria Owner não verificado, mantém Organization + membership + Owner + bootstrap + auditoria na mesma transação e só permite login após verificação. Falha de SMTP não duplica o bootstrap; reenvio permanece disponível.
+- Mailer oferece mensagem multipart texto/HTML. Mailpit opcional em profile `dev-mail`, imagem fixa `axllent/mailpit:v1.35.1`, SMTP 1025 e UI 8025 publicados apenas em loopback, sem relay externo. SMTP sem TLS é rejeitado em produção quando habilitado.
+- Documentação da entrega em `docs/delivery/M1.5-frontend-bootstrap-mailpit.md`; ADR-008 registra as decisões de bootstrap/e-mail/Mailpit.
+- Validação técnica nesta cópia: `PYTHONPATH=apps/api python -m pytest tests/api -q -rs` — **96 passed, 1 skipped, 55 warnings**; execução feita com o Python/bibliotecas disponíveis no ambiente, não com o ambiente `uv` travado. O único skip é a integração PostgreSQL por ausência de `M1_POSTGRES_TEST_URL`. Também passaram `uv lock --check`, `compileall`, parse de 16 fontes TS/TSX sem diagnóstico de sintaxe, verificação de imports relativos e parse YAML/assertions do `compose.yaml`. `npm ci`/`npm run build` não foram concluídos: registry npm indisponível e cache sem `yallist@3.1.1`. Compose/Mailpit real, navegador e Google com credenciais reais não foram executados e permanecem para M1.6.
 
 ## M2 — Projetos, titularidade inicial e Comunidade 1:1
 
@@ -242,4 +299,4 @@
 
 ## Gate final da Fase 1
 
-A Fase 1 só pode ser concluída quando M1–M8 tiverem sido aceitos individualmente, todas as constraints e migrations forem reproduzíveis, o threat model não tiver riscos críticos abertos e a separação Organization→Project estiver efetiva no runtime. A aprovação do mantenedor é obrigatória. A Fase 1 foi autorizada em 17/12/2026; M1 é o próximo milestone. A aprovação de um milestone não representa aprovação automática dos posteriores.
+A Fase 1 só pode ser concluída quando M1–M8 tiverem sido aceitos individualmente, todas as constraints e migrations forem reproduzíveis, o threat model não tiver riscos críticos abertos, a separação Organization→Project estiver efetiva no runtime e a bateria completa de CI tiver passado como checkpoint final. A aprovação do mantenedor é obrigatória. M1 está em execução (M1.0 validado localmente; M1.1 implementado na cópia de trabalho). A aprovação de um milestone não representa aprovação automática dos posteriores.

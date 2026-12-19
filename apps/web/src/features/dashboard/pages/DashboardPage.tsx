@@ -152,7 +152,7 @@ export function DashboardPage({ session, onLogout }: Props) {
   }
 
   async function logout() {
-    try { await api('/auth/logout', session, { method: 'POST' }) } finally { onLogout() }
+    onLogout()
   }
 
   const connectedProviders = new Set(integrations.map(item => item.provider))
@@ -168,7 +168,7 @@ export function DashboardPage({ session, onLogout }: Props) {
       </a>
       <div className="workspace-switcher">
         <span className="workspace-avatar">{initials.slice(0, 1)}</span>
-        <span><b>Organização atual</b><small>ID · {session.organization_id.slice(0, 8)}</small></span>
+        <span><b>Organização atual</b><small>ID · {session.organization_id?.slice(0, 8) || '—'}</small></span>
         <span className="switcher-dots">•••</span>
       </div>
       <div className="sidebar-search"><Icon name="search"/><input aria-label="Buscar" placeholder="Buscar no workspace" value={search} onChange={event => setSearch(event.target.value)} /></div>

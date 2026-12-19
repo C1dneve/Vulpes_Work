@@ -244,3 +244,32 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* M1.5 local identity and recovery forms. */
+.auth-form { display: grid; gap: 13px; margin-top: 20px; }
+.auth-form label { display: grid; gap: 7px; color: var(--vw-muted); font-size: 11px; font-weight: 750; }
+.auth-form input, .auth-form select {
+  width: 100%; min-height: 45px; padding: 0 13px; border: 1px solid var(--vw-border);
+  border-radius: 11px; outline: 0; background: var(--vw-surface); color: var(--vw-text); font-size: 12px;
+}
+.auth-form input:focus, .auth-form select:focus { border-color: var(--vw-accent); box-shadow: 0 0 0 3px #cea17a22; }
+.auth-form input:disabled { opacity: .65; }
+.auth-form-inline { display: flex; justify-content: flex-end; margin-top: -4px; }
+.auth-form-inline a, .auth-provider-hint a { color: var(--vw-accent); font-weight: 750; text-decoration: none; }
+.auth-form-inline a:hover, .auth-provider-hint a:hover { text-decoration: underline; }
+.auth-form .auth-primary-button { width: 100%; margin-top: 6px; cursor: pointer; }
+.auth-button-link { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; }
+.auth-success-panel { margin-top: 20px; padding: 17px; border: 1px solid #346c59; border-radius: 14px; background: #142e28; color: #c8e9db; font-size: 12px; line-height: 1.65; }
+.auth-success-panel h2 { margin: 0 0 8px; color: #e3f7ee; font-size: 17px; }
+.auth-success-panel p { margin: 7px 0 14px; }
+.auth-success-text { color: var(--vw-success); font-size: 11px; line-height: 1.6; }
+.auth-method-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0; padding: 13px 14px; border: 1px solid var(--vw-border); border-radius: 12px; background: var(--vw-surface); color: var(--vw-text); font-size: 11px; }
+.auth-method-card span { color: var(--vw-success); font-weight: 750; }
+.auth-method-card small { grid-column: 1 / -1; color: var(--vw-muted); line-height: 1.5; }
+.auth-form h2 { margin: 6px 0 0; color: var(--vw-text); font-size: 16px; }
+.auth-selection-content .auth-form { text-align: left; }
+
+@media (max-width: 680px) {
+  .auth-form { gap: 11px; }
+  .auth-form input, .auth-form select { min-height: 44px; }
+}

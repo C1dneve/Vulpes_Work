@@ -77,7 +77,8 @@ def test_fresh_install_reproduces_frozen_baseline_and_0002_upgrade(tmp_path, mon
     finally:
         engine.dispose()
 
-    # Revision 0002 must remain reproducible after the frozen 0001 baseline.
+    # Reproduce 0002 as the historical upgrade target, then validate the
+    # sequential identity and persistent-rate-limit revisions.
     command.upgrade(config, "0002_evidence_retention")
     engine = create_engine(database_url)
     try:
@@ -86,6 +87,26 @@ def test_fresh_install_reproduces_frozen_baseline_and_0002_upgrade(tmp_path, mon
         assert version == "0002_evidence_retention"
         actual_tables = set(inspect(engine).get_table_names()) - {"alembic_version"}
         assert actual_tables == set(BASELINE_TABLE_NAMES)
+    finally:
+        engine.dispose()
+
+    command.upgrade(config, "head")
+    engine = create_engine(database_url)
+    try:
+        with engine.connect() as connection:
+            version = connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
+        assert version == "0005_sessions_csrf_audit"
+        inspector = inspect(engine)
+        actual_tables = set(inspector.get_table_names()) - {"alembic_version"}
+        assert actual_tables == set(BASELINE_TABLE_NAMES) | {
+            "vw_external_identities", "vw_email_verifications", "vw_password_resets",
+            "vw_identity_rate_limits", "vw_identity_security_events",
+        }
+        user_columns = {column["name"]: column for column in inspector.get_columns("vw_users")}
+        assert {"email_normalized", "password_hash", "email_verified_at"}.issubset(user_columns)
+        assert user_columns["email_normalized"]["computed"] is not None
+        session_columns = {column["name"] for column in inspector.get_columns("vw_user_sessions")}
+        assert {"absolute_expires_at", "last_activity_at", "csrf_token_hash"}.issubset(session_columns)
     finally:
         engine.dispose()
 

@@ -1,6 +1,6 @@
 # ADR-003 — Google OIDC e associação explícita de identidades
 
-- **Estado:** Decisão técnica adotada para M1; implementação funcional depende da liberação do gate Alembic/PostgreSQL.
+- **Estado:** Implementado em M1.4 com Authlib e testes de contrato usando provedor simulado. A estrutura física e o backfill de identidade externa foram adicionados em M1.1.
 - **Data:** 17/12/2026
 - **Escopo:** autenticação Google e associação de identidade externa a uma conta global existente.
 
@@ -22,7 +22,7 @@ O sistema atual já possui uma integração OIDC com Authlib e colunas legadas `
 
 **Mesmo e-mail de uma conta local sem vínculo:** não associar automaticamente e não autenticar na conta local. Orientar o usuário a entrar pelo método já cadastrado e iniciar associação explícita a partir da conta autenticada.
 
-**Associação explícita:** exigir sessão autenticada, reautenticação por senha para conta local, fluxo OIDC próprio e validação completa de state/nonce/PKCE/issuer/audience/subject. Rejeitar a operação se o subject já pertencer a outra conta; gravar evento de auditoria; consumir o contexto temporário para impedir replay.
+**Associação explícita:** exigir sessão autenticada, reautenticação por senha para conta local, até 5 tentativas por usuário/IP em 15 minutos com contador persistente HMAC, fluxo OIDC próprio e validação completa de state/nonce/PKCE/issuer/audience/subject. Rejeitar a operação se o subject já pertencer a outra conta; gravar evento de auditoria; consumir o contexto temporário para impedir replay.
 
 **Identity já vinculada:** autenticar somente a conta associada ao par validado de issuer/subject. Não procurar ou fundir conta por e-mail isoladamente.
 
@@ -30,7 +30,7 @@ O sistema atual já possui uma integração OIDC com Authlib e colunas legadas `
 
 - `state`, `nonce` e verifier PKCE são aleatórios, correlacionados à tentativa e invalidados após callback válido ou inválido.
 - A URL de retorno é escolhida por allowlist/configuração; nenhum `redirect_uri` arbitrário do frontend é aceito.
-- Falhas de callback não revelam existência de conta ou detalhes de identidade externa.
+- Falhas de callback não revelam existência de conta ou detalhes de identidade externa; o navegador é redirecionado para uma URL limpa sem manter código de autorização na barra de endereço. Logs de acesso não incluem query strings. A reautenticação para associação Google é limitada a 5 falhas por usuário/IP em 15 minutos.
 - Tokens do Google não são usados como sessão do Vulpeswork e não são persistidos sem necessidade de integração autorizada.
 - A associação/desassociação é auditada sem armazenar tokens, códigos de autorização ou claims sensíveis desnecessários.
 
