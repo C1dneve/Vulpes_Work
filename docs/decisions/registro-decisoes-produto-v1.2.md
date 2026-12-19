@@ -6,7 +6,7 @@
 
 **Aprovado** significa decisão explícita do mantenedor. **Proposto** é recomendação técnica não aprovada como requisito de produto. **Pendente** é decisão/parâmetro que ainda exige fechamento. **Substituído** identifica entendimento anterior que deixou de prevalecer.
 
-**Estado em 17/12/2026:** a Fase 1 está autorizada e M1 — Identidade e autenticação — é o próximo milestone. AUTH-01 e AUTH-02 permanecem decisões técnicas a fechar em M1. D-08 continua como gate de M4, e D-10 deve estar fechado antes da operação em produção. A autorização da Fase 1 não aprova automaticamente propostas técnicas como RLS.
+**Estado em 17/12/2026:** a Fase 1 está autorizada e M1 — Identidade e autenticação — é o próximo milestone. AUTH-01 e AUTH-02 foram fechadas pelo mantenedor em 17/12/2026; a implementação e a evidência de testes permanecem no escopo de M1. D-08 continua como gate de M4, e D-10 deve estar fechado antes da operação em produção. A autorização da Fase 1 não aprova automaticamente propostas técnicas como RLS.
 
 ## 1. Decisões aprovadas do domínio e produto
 
@@ -90,8 +90,8 @@
 | D-12 | GitHub App: escopos, eventos e autorização | Antes da Fase 5 | Segurança de repositórios |
 | D-13 | Mensagens privadas 1:1: edição, exclusão, retenção e exportação | Antes da Fase 4 correspondente | Privacidade e governança |
 | D-14 | Biblioteca de componentes/widgets e contratos de templates de dashboard | Antes da Fase 7 | Compatibilidade e segurança de widgets |
-| AUTH-01 | Valores de expiração de sessão, reset de senha, rate limit e critérios de bloqueio | M1 | Parâmetros técnicos/operacionais de autenticação; não alteram validade de convite já aprovada |
-| AUTH-02 | UX e critérios de vinculação de conta local/Google, além dos requisitos mínimos de prova de controle | M1 | Evitar takeover por associação indevida |
+| AUTH-01 | Parâmetros de senha, sessão, tokens temporários, rate limit, enumeração e bloqueio | **Aprovado em 17/12/2026** | Argon2id, 12–128 caracteres; sessão idle 12 h/absoluta 7 dias; verificação 24 h/reset 30 min; login 5 falhas por conta/IP e 20 tentativas/IP em 15 min; recuperação 3/e-mail/h; reenvio 60 s e máximo 3/e-mail/h; cadastro 5/IP/h; sem bloqueio permanente; token opaco hash-only, cookie HttpOnly e CSRF |
+| AUTH-02 | Contrato Google OIDC e associação explícita de conta local/Google | **Aprovado em 17/12/2026** | Authorization Code + PKCE S256, state/nonce, issuer/audience/assinatura/claims verificados por Authlib; validar email_verified; nunca vincular só por igualdade de e-mail; conta local exige sessão autenticada e reautenticação por senha |
 | LIFE-01 | Prazo/janela de restauração, retenção, exportação e eventual exclusão definitiva | Antes de qualquer purga/produção | A exclusão lógica da Fase 1 não autoriza apagar dados |
 | GUEST-01 | Catálogo final de sub-recursos/ações configuráveis, mantendo os limites aprovados de D-06 | M3 | Granularidade dos grants sem ampliar privilégios |
 | INTEG-01 | Política para permitir ou proibir o mesmo repositório GitHub em múltiplos projetos Vulpeswork | Antes do binding GitHub | Unicidade/compartilhamento de bindings |
@@ -116,3 +116,7 @@
 - Especificação técnica: [`../architecture/especificacao-tecnica-fase-1-v1.2.md`](../architecture/especificacao-tecnica-fase-1-v1.2.md).
 - Threat model: [`../architecture/threat-model-fase-1-v1.2.md`](../architecture/threat-model-fase-1-v1.2.md).
 - Milestones: [`../roadmap/milestones-fase-1-v1.2.md`](../roadmap/milestones-fase-1-v1.2.md).
+- ADR-001 — Freeze Alembic: [`adr-001-freeze-alembic-baseline.md`](adr-001-freeze-alembic-baseline.md).
+- ADR-002 — Sessão, cookie e CSRF: [`adr-002-sessao-cookie-csrf.md`](adr-002-sessao-cookie-csrf.md).
+- ADR-003 — Google OIDC e linking: [`adr-003-google-oidc-linking.md`](adr-003-google-oidc-linking.md).
+- ADR-004 — Rate limiting de identidade: [`adr-004-rate-limiting-identidade.md`](adr-004-rate-limiting-identidade.md).

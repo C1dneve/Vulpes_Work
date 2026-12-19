@@ -1,7 +1,7 @@
 # Plano de execução por milestones — Fase 1 Vulpeswork V1.2
 
 - **Versão:** 1.2
-- **Estado:** Fase 1 autorizada em 17/12/2026; M1 é o próximo milestone. Plano de execução incremental; M1 ainda não foi implementado por esta atualização documental.
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1 em execução. O checkpoint M1.0 iniciou o freeze Alembic; M1.1 ainda não começou e o gate PostgreSQL real permanece pendente.
 - **Especificação de arquitetura:** [`../architecture/especificacao-tecnica-fase-1-v1.2.md`](../architecture/especificacao-tecnica-fase-1-v1.2.md)
 - **Threat model:** [`../architecture/threat-model-fase-1-v1.2.md`](../architecture/threat-model-fase-1-v1.2.md)
 
@@ -23,7 +23,7 @@
 
 **Objetivo:** entregar conta global segura, com autenticação local e Google, verificação de e-mail, recuperação e sessão revogável.
 
-**Dependências/gates antes da implementação:** ADR de sessão; parâmetros de expiração de sessão e reset; rate limiting e critérios de bloqueio (AUTH-01); contrato Google OIDC e linking seguro, incluindo prova de controle (AUTH-02); estratégia de e-mail de desenvolvimento/teste; URLs de callback de teste; congelamento da baseline Alembic (`0001`/`0002`) antes de alterar models ou migrations funcionais. AUTH-01 e AUTH-02 devem ser formalizadas durante M1 e fechadas antes dos fluxos afetados. D-10 de SMTP/quotas de produção não é gate para a preparação documental de M1.
+**Dependências/gates antes da implementação funcional:** ADR de sessão; estratégia de e-mail de desenvolvimento/teste; URLs de callback de teste; congelamento e validação PostgreSQL da baseline Alembic (`0001`/`0002`) antes de alterar models ou migrations funcionais. AUTH-01 e AUTH-02 foram aprovadas pelo mantenedor em 17/12/2026 e devem ser implementadas conforme os parâmetros aprovados. D-10 de SMTP/quotas de produção não é gate para desenvolvimento/teste local, mas permanece gate operacional antes da produção.
 
 **Escopo funcional:** cadastro por e-mail e senha; login/logout; verificação de e-mail; login Google; associação explícita de identidades; recuperação de conta; consulta/revogação de sessão; desativação de conta.
 
@@ -42,6 +42,19 @@
 **Bloqueios de M1:** ausência de estratégia funcional de e-mail para desenvolvimento/teste ou callback de teste; parâmetros de sessão/reset/rate limit/bloqueio ainda indefinidos; baseline Alembic não congelada; contrato OIDC/linking sem aprovação. Provedor SMTP e quotas de produção (D-10) são gate operacional antes da produção, não pré-requisito geral de M1.
 
 **Evidências:** migrations fresh/upgrade; testes de API; logs sem segredo; fluxo OIDC em ambiente de teste; CI verde.
+
+### Registro de execução — 17/12/2026
+
+**M1.0 — baseline e contratos: parcialmente validado.**
+
+- Branch local: `feat/m1-identity-auth`, baseada no HEAD recebido `37eeea7`. O `git fetch origin` não pôde consultar o remoto ao vivo por falha de DNS; a referência `origin/main` incluída no pacote apontava para o mesmo SHA.
+- `0001_phase1_initial` foi isolada do registry ORM por snapshot DDL por dialeto; IDs e cadeia Alembic preservados. Snapshot: 36 tabelas, 31 tenant-scoped.
+- ADR-002 (sessão/cookie/CSRF), ADR-003 (Google OIDC/linking) e ADR-004 (rate limiting PostgreSQL atômico) registram as decisões técnicas para M1 sem alterar o escopo de produto aprovado.
+- Equivalência do DDL com a metadata original verificada em PostgreSQL e SQLite por compilação; instalação SQLite do zero em `0001` e upgrade até `0002` passaram, com tabelas, colunas e índices conferidos.
+- DDL PostgreSQL offline gerado. A execução local PostgreSQL/RLS não foi possível: não há Docker, `psql` ou servidor PostgreSQL neste ambiente. Foi adicionado `tests/api/test_postgres_migration_baseline.py` e o job API do CI agora provisiona PostgreSQL 16 para validar migrations, schema, roles, RLS e isolamento real; a execução do job ainda está pendente.
+- Não foram alterados models de identidade, dados, autenticação, frontend ou funcionalidades Organization. Nenhuma revision funcional M1 foi criada.
+
+**Gate antes de M1.1:** obter execução verde do teste PostgreSQL real no CI, que executa fresh install `0001 → 0002`, compara tabelas/colunas/índices, valida grants/RLS com roles não-owner e verifica isolamento de tenants. O upgrade de um banco PostgreSQL já existente em `0002` para uma nova revision funcional M1 ainda precisará de teste quando essa revision existir. O downgrade de `0002` não foi executado por não ser comprovadamente seguro.
 
 ---
 

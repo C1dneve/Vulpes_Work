@@ -4,6 +4,10 @@
 
 - [Documento Geral V1.2](DOCUMENTO_GERAL.md) — fonte normativa do produto.
 - [Registro de decisões V1.2](decisions/registro-decisoes-produto-v1.2.md) — aprovadas, propostas, pendentes e substituídas.
+- [ADR-001 — Freeze Alembic](decisions/adr-001-freeze-alembic-baseline.md) — snapshot histórico 0001, evidências e limites da validação PostgreSQL.
+- [ADR-002 — Sessão, cookie e CSRF](decisions/adr-002-sessao-cookie-csrf.md) — sessão server-side, expiração, cookies e proteção CSRF.
+- [ADR-003 — Google OIDC e linking](decisions/adr-003-google-oidc-linking.md) — fluxo OIDC e associação explícita de identidades.
+- [ADR-004 — Rate limiting de identidade](decisions/adr-004-rate-limiting-identidade.md) — limites persistentes e atômicos no PostgreSQL.
 
 ## Arquitetura
 
@@ -33,4 +37,4 @@
 
 ## Estado e histórico local
 
-A Fase 0 e a Pré-Fase 1 estão concluídas; a Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — é o próximo milestone. Relatórios temporários e inventários de execução permanecem em `archive/` apenas na cópia local e são ignorados pelo Git. Eles não substituem a documentação normativa ativa.
+A Fase 0 e a Pré-Fase 1 estão concluídas; a Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — está em execução, com M1.0 parcialmente validado e execução PostgreSQL real pendente. Relatórios temporários e inventários de execução permanecem em `archive/` apenas na cópia local e são ignorados pelo Git. Eles não substituem a documentação normativa ativa.

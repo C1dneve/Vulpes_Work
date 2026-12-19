@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Data:** 08/12/2026
-- **Estado:** Fase 1 autorizada em 17/12/2026; M1 é o próximo milestone. Este backlog organiza a execução incremental e não é autorização para implementar M1–M8 em bloco; a aceitação de cada milestone é individual. M1 ainda não foi implementado por esta atualização documental.
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1 está em execução e M1.0 está parcialmente validado. Este backlog organiza a execução incremental e não é autorização para implementar M1–M8 em bloco; a aceitação de cada milestone é individual. Os fluxos funcionais M1 ainda não começaram, pois dependem da liberação do gate PostgreSQL/Alembic.
 
 ## 1. Objetivo e limites
 
@@ -405,6 +405,6 @@ A baseline atual usa `Organization` como tenant e modelos de `Project`/`Communit
 
 ## 6. Gate de execução incremental
 
-A Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — é o próximo milestone. Antes de iniciar/implementar M1, fechar os gates de sessão, expiração de sessão/reset, rate limiting/bloqueio, contrato Google OIDC/linking, estratégia de e-mail de desenvolvimento/teste e congelamento da baseline Alembic. AUTH-01 e AUTH-02 devem ser formalizadas durante M1, antes dos fluxos correspondentes.
+A Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — está em execução. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; os detalhes foram registrados no registro de decisões e nas ADRs 002–004. Antes dos fluxos funcionais M1, o freeze Alembic deve receber execução verde do teste PostgreSQL/RLS configurado no job API do CI; a estratégia de e-mail de desenvolvimento/teste deve ser fechada antes dos fluxos de envio. O upgrade de banco PostgreSQL preexistente em `0002` para a primeira revision funcional M1 também deve ser comprovado quando a revision existir. Os parâmetros aprovados devem ser implementados sem alteração unilateral.
 
 Os gates de M2 a M8 são específicos e não devem bloquear M1: consulte a seção 18 da [especificação técnica](../architecture/especificacao-tecnica-fase-1-v1.2.md). D-08 pertence a M4; D-10 é necessário antes da operação correspondente em produção. A estratégia de isolamento híbrido/RLS permanece proposta técnica até ADR. A aceitação de M1 não aprova automaticamente os milestones posteriores.

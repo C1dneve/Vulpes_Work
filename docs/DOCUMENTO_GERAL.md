@@ -1371,14 +1371,12 @@ As decisões D-01/D-02, D-03, D-05, D-06, D-07, D-15, D-16 e D-17 já foram apro
 | D-12 | GitHub App: autorização detalhada, eventos e escopos mínimos | Segurança de repositórios | Antes da Fase 5 | Pedir somente permissões mínimas por instalação e separar leitura/escrita |
 | D-13 | Mensagens privadas globais 1:1: política de edição, remoção, retenção e exportação | Privacidade e ciclo de vida de dados | Antes da Fase 4 | Participantes como únicos leitores por padrão; acesso excepcional separado, justificado e auditado |
 | D-14 | Biblioteca de componentes/widgets e contratos para dashboards compartilháveis | Portabilidade de modelos e evolução de UI | Antes da Fase 7 | Definir contratos versionados e validar permissões/fonte dos dados ao importar template |
-| AUTH-01 | Expiração de sessão/reset, rate limit e critérios de bloqueio | Segurança da autenticação | M1, antes de implementar os fluxos afetados | Fechar parâmetros técnicos sem alterar as regras de produto já aprovadas |
-| AUTH-02 | UX e prova de controle para associação de conta local/Google | Prevenção de takeover por linking indevido | M1, antes de implementar a associação | Formalizar contrato OIDC/linking e evidências exigidas |
 | G-M2-01 | Criador com `require_master=false` e `require_po=false` | Membership inicial e capacidade administrativa mínima | Antes de M2 | Avaliar alternativas sem atribuir papel ou privilégio por suposição |
 | G-M2-02 | Descoberta de projetos pelo titular sem membership | Ações de ciclo de vida sem leitura privada | Antes dos fluxos correspondentes em M2/M6 | Avaliar visão/endpoints restritos a metadados mínimos |
 
 Outras escolhas de implementação — por exemplo, nomes físicos de tabelas, tipos SQL, parâmetros de sessão, quotas técnicas, índices, constraints e política RLS — devem ser fechadas no documento técnico/ADR correspondente. Elas não alteram as regras de produto aprovadas e não devem ser inventadas silenciosamente durante a implementação.
 
-A Fase 1 foi autorizada pelo mantenedor em 17/12/2026, tendo M1 como próximo milestone. A especificação técnica permanece referência de implementação, com propostas sujeitas a ADR e gates próprios. A autorização não significa que M1 esteja implementado nem aprova automaticamente M2–M8. AUTH-01 e AUTH-02 devem ser fechadas em M1; D-08 permanece gate de M4; D-10 é necessário antes da operação de e-mail/arquivos em produção.
+A Fase 1 foi autorizada pelo mantenedor em 17/12/2026, tendo M1 como milestone em execução. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026; seus parâmetros e decisões técnicas estão registrados no [registro de decisões](decisions/registro-decisoes-produto-v1.2.md) e nas ADRs de sessão, OIDC/linking e rate limiting. A especificação técnica permanece referência de implementação, com propostas sujeitas a ADR e gates próprios. A autorização não significa que M1 esteja implementado nem aprova automaticamente M2–M8. D-08 permanece gate de M4; D-10 é necessário antes da operação de e-mail/arquivos em produção.
 ---
 
 ## 23. Critérios gerais de qualidade

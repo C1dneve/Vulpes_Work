@@ -109,8 +109,8 @@ Fronteiras de confiança:
 | Assunto | Risco residual | Gate para implementação |
 |---|---|---|
 | RLS híbrido | Contexto incorreto ou role com bypass pode comprometer todas as políticas | ADR de isolamento, modelo de roles e testes reais com PostgreSQL |
-| Expiração de sessão e reset | Não há valores de produto/ops fechados | Configuração e limites definidos em M1 |
-| Rate limit | Parâmetros podem bloquear uso legítimo ou permitir abuso | Homologar limites e respostas em M1 |
+| Expiração de sessão e reset | Valores aprovados precisam ser aplicados sem erro em todas as rotas | Testar idle 12 h, absoluto 7 dias, verificação 24 h, reset 30 min, revogação e replay no M1 |
+| Rate limit | Limites aprovados podem ser contornados por concorrência ou múltiplos processos | Persistência PostgreSQL atômica, teste multi-conexão e validação dos limites AUTH-01 no M1 |
 | Recuperação de Master | Parâmetros de inatividade/espera ainda precisam de proposta e aprovação | Gate M4, antes de habilitar o fluxo |
 | Auditoria e retenção | Prazo de retenção/exportação definitiva ainda não definido | Definir antes de produção e lifecycle definitivo |
 | RLS para worker/outbox | Jobs sistêmicos podem precisar atuar sobre vários projetos | Desenhar autorização por job, principal e projeto; sem policy global ampla |
