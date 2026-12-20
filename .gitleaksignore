@@ -13,3 +13,11 @@
 0bd09a9336dc3c609b550edfc9b0f380c32703c6:Vulpes_Hub-revisao.patch:sourcegraph-access-token:31205
 .env.example:generic-api-key:24
 tests/api/test_api_flow.py:generic-api-key:45
+
+# Falsos positivos verificados no commit f0980d0370f014ba0f2bb392091fae6c60f7f746.
+# Placeholder de configuração em .env.example; o valor foi substituído por variável vazia.
+f0980d0370f014ba0f2bb392091fae6c60f7f746:.env.example:generic-api-key:29
+# Valor sintético de teste de sessão; substituído por string determinística em runtime.
+f0980d0370f014ba0f2bb392091fae6c60f7f746:tests/api/test_sessions_oidc.py:generic-api-key:34
+# Valor sintético de teste de autenticação local; substituído por string determinística em runtime.
+f0980d0370f014ba0f2bb392091fae6c60f7f746:tests/api/test_local_auth.py:generic-api-key:38

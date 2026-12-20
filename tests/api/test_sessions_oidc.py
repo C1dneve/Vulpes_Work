@@ -31,7 +31,7 @@ from vulpes_work.modules.identity.service import IdentityService
 def platform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("VULPES_ENV", "test")
     monkeypatch.setenv("VULPES_FAKE_INTEGRATIONS", "true")
-    monkeypatch.setenv("VULPES_SECRET_KEY", "test-secret-key-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "x" * 48)
     monkeypatch.setenv("VULPES_UPLOAD_ROOT", str(tmp_path / "quarantine"))
     monkeypatch.setenv("PUBLIC_WEB_URL", "http://localhost:5173")
     monkeypatch.setenv("VULPES_CORS_ORIGINS", "http://localhost:5173")

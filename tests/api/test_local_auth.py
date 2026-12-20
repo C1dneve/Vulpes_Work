@@ -35,7 +35,7 @@ def platform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("VULPES_ENV", "test")
     monkeypatch.setenv("VULPES_FAKE_INTEGRATIONS", "true")
     monkeypatch.setenv("VULPES_BOOTSTRAP_TOKEN", "test-bootstrap-token-long-enough-123")
-    monkeypatch.setenv("VULPES_SECRET_KEY", "test-secret-key-that-is-at-least-32-bytes-long")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "x" * 48)
     monkeypatch.setenv("VULPES_UPLOAD_ROOT", str(tmp_path / "quarantine"))
     get_settings.cache_clear()
     engine = build_engine("sqlite+pysqlite:///:memory:")
