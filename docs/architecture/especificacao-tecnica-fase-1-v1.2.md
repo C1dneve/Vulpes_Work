@@ -2,7 +2,7 @@
 
 - **Versão:** 1.2
 - **Preparada em:** 08/12/2026
-- **Estado:** Fase 1 autorizada em 17/12/2026; especificação técnica de referência para execução incremental; M1 é o próximo milestone e ainda não foi implementado por esta atualização documental
+- **Estado:** Fase 1 autorizada em 17/12/2026; M1.0 e M1.1 validados pelo mantenedor; M1.2 implementado na cópia de trabalho, aguardando validação PostgreSQL concorrente específica
 - **Fonte normativa de produto:** [`../DOCUMENTO_GERAL.md`](../DOCUMENTO_GERAL.md)
 - **Decisões:** [`../decisions/registro-decisoes-produto-v1.2.md`](../decisions/registro-decisoes-produto-v1.2.md)
 - **Domínio conceitual:** [`modelo-dominio-alvo-v1.2.md`](modelo-dominio-alvo-v1.2.md)
@@ -10,7 +10,7 @@
 - **Fluxos:** [`fluxos-governanca-v1.2.md`](fluxos-governanca-v1.2.md)
 - **Threat model:** [`threat-model-fase-1-v1.2.md`](threat-model-fase-1-v1.2.md)
 
-> A Fase 1 foi autorizada pelo mantenedor em 17/12/2026; M1 é o próximo milestone. Esta especificação é referência técnica, não evidência de funcionalidade já implementada. A autorização permite avançar pela sequência de milestones, mas não transforma recomendações em requisitos de produto nem aprova automaticamente M2–M8. Regras aprovadas são identificadas como **regra de produto aprovada**; recomendações de implementação como **proposta técnica**; ADRs e parâmetros pendentes permanecem gates do milestone correspondente, sem defaults inventados.
+> A Fase 1 foi autorizada pelo mantenedor em 17/12/2026; M1 está em execução. Esta especificação é referência normativa de produto e técnica, mas não substitui evidências de implementação. M1.0 e M1.1 foram validados pelo mantenedor; M1.2 está implementado na cópia de trabalho, com suíte local verde e integração PostgreSQL concorrente aguardando execução pelo mantenedor. Recomendações técnicas não se tornam requisitos de produto sem ADR; cada milestone possui seus próprios critérios. O CI completo é checkpoint de encerramento da Fase 1, não bloqueio entre milestones.
 
 ---
 
@@ -158,42 +158,48 @@ A cardinalidade condicional de PO/Master não pode ser garantida por um `CHECK` 
 
 ### 4.1 Cadastro e login local
 
-Fluxo proposto:
+Contrato aprovado para M1 (AUTH-01):
 
 1. Receber e-mail, senha e nome; normalizar e validar e-mail.
-2. Aplicar rate limiting e resposta anti-enumeração.
-3. Persistir senha com algoritmo de hash adaptativo moderno (preferência técnica: Argon2id, parâmetros calibrados no ambiente de produção; nunca criptografia reversível).
-4. Criar token de verificação aleatório de uso único e persistir somente seu hash.
-5. Enviar verificação por e-mail; não permitir membership/convite ativo enquanto a conta não cumprir a verificação exigida.
-6. Login compara hash de senha em tempo constante na biblioteca escolhida e cria sessão server-side.
+2. Exigir senha de 12 a 128 caracteres; não truncar nem registrar senha.
+3. Aplicar rate limiting persistente e resposta anti-enumeração.
+4. Persistir senha com Argon2id por biblioteca madura; nunca usar criptografia reversível ou texto puro.
+5. Criar token de verificação aleatório de uso único, válido por 24 horas, e persistir somente seu hash.
+6. Enviar verificação por e-mail; não criar sessão autenticada antes da verificação.
+7. Login compara hash com a biblioteca apropriada, valida estado da conta e e-mail verificado e cria sessão server-side.
+
+Limites aprovados: 5 falhas por combinação conta/IP e 20 tentativas por IP em 15 minutos; 3 solicitações de recuperação por e-mail por hora; reenvio de verificação com intervalo mínimo de 60 segundos e máximo de 3 por hora; 5 cadastros por IP por hora. A recuperação gera token de uso único válido por 30 minutos. O sistema aplica atrasos progressivos quando apropriado e não bloqueia contas permanentemente. Recuperação e cadastro respondem de forma neutra para evitar enumeração. Os limites devem ser atômicos e compartilhados entre processos por persistência PostgreSQL.
 
 ### 4.2 Google OIDC e associação de contas
 
-- Usar Authorization Code Flow com PKCE, `state` imprevisível e `nonce` validado.
-- Validar assinatura, `iss`, `aud`, `exp`, `iat`, `nonce` e `email_verified` quando a associação depender do e-mail.
-- Identidade externa identificada por `(issuer, subject)`, não apenas pelo endereço exibido.
-- Não fundir contas automaticamente por coincidência de e-mail não verificado. Para ligar uma identidade Google a conta existente, exigir sessão autenticada ou fluxo de confirmação com prova de controle das duas identidades; registrar evento de auditoria.
-- Prevenir open redirect na URL de retorno e não guardar tokens OIDC no browser como sessão de aplicação.
+- Google é o único provedor externo do M1; usar Authlib com Authorization Code Flow e PKCE S256, `state` imprevisível e `nonce` validado.
+- Validar assinatura, `iss`, `aud`, `exp`, `iat`, `nonce`, subject estável e `email_verified`; não implementar validação manual de JWT quando Authlib fornecer validação apropriada.
+- Identidade externa identificada por `(provider, issuer, subject)`, com unicidade no banco, não apenas pelo endereço exibido.
+- Não associar automaticamente por igualdade de e-mail. Conta local exige sessão autenticada e reautenticação por senha para associação explícita; verificar que a identidade externa não pertence a outra conta e registrar auditoria.
+- Para nova identidade Google, exigir e-mail verificado, criar conta global e ExternalIdentity, sem Organization automática.
+- Prevenir open redirect na URL de retorno e não devolver access token OIDC como sessão de aplicação.
 
-A forma exata de UX de associação de contas deve ser aprovada no M1; o requisito de segurança é não permitir takeover por e-mail não verificado.
+O contrato de linking e seus testes estão registrados em [ADR-003](../decisions/adr-003-google-oidc-linking.md).
 
 ### 4.3 Sessão e browser
 
-A base atual já armazena hash de token de sessão e expiração/revogação. **Proposta técnica:** manter sessão opaca de alta entropia no servidor, hash no banco, e transportar em cookie `HttpOnly`, `Secure`, `SameSite=Lax` ou política mais restrita compatível com o deployment. Não colocar bearer token de longa duração em `localStorage`.
+A base atual já armazena hash de token de sessão e expiração/revogação. **Contrato aprovado para M1:** sessão opaca de alta entropia, persistência somente do hash, cookie `HttpOnly`, `Secure` em produção e `SameSite=Lax`, com `Path=/` e sem `Domain` por padrão. Não colocar token de sessão em `localStorage`, `sessionStorage`, URL ou JavaScript.
 
-- Renovação/rotação no login e após eventos sensíveis; invalidação de sessões em logout, reset de senha, bloqueio ou remoção de conta.
-- CSRF: usar proteção anti-CSRF compatível com cookies (token anti-CSRF e validação de `Origin`/`Referer` para métodos mutáveis).
-- Expiração absoluta e idle timeout devem ser definidos na configuração operacional M1; não usar sessão infinita.
-- Cookies e headers nunca entram em logs.
-- A API deve suportar logout/revogação por sessão e logout global da conta.
+- Expiração por inatividade de 12 horas e absoluta de 7 dias; renovação controlada não pode ultrapassar a absoluta.
+- Logout revoga sessão atual; logout-all revoga todas as sessões ativas. Reset de senha e desativação/bloqueio invalidam sessões conforme política.
+- CSRF: token sincronizador vinculado à sessão, header `X-CSRF-Token` em métodos mutáveis e validação de `Origin`/`Referer` contra allowlist explícita. `SameSite=Lax` é defesa complementar.
+- Cookies e headers nunca entram em logs; páginas/fluxos com tokens temporários usam `Cache-Control: no-store` e `Referrer-Policy: no-referrer` quando aplicável.
+- A API suporta consulta, revogação por sessão e logout global da conta.
+
+O contrato está registrado em [ADR-002](../decisions/adr-002-sessao-cookie-csrf.md).
 
 ### 4.4 Recuperação e verificação
 
-- Tokens de reset/verify são de uso único, armazenados como hash e invalidáveis após uso/reenvio.
-- Mensagens públicas são neutras: não confirmar se um e-mail está cadastrado.
-- Respostas de sucesso não revelam estado da conta.
-- Revogar sessões após troca de senha e evento de segurança relevante.
-- Parâmetros de expiração, tentativas e rate limit devem ser fechados como configuração técnica M1 com teste de abuso; não inferir validade de convite para reset de senha.
+- Tokens de verificação e recuperação são de uso único, armazenados como hash e invalidados após consumo ou reenvio correspondente.
+- Verificação expira em 24 horas; recuperação expira em 30 minutos. Tokens antigos são revogados quando um novo token correspondente é emitido.
+- Mensagens públicas são neutras: não confirmar se um e-mail está cadastrado; respostas não revelam estado da conta.
+- Revogar todas as sessões após redefinição de senha e eventos de segurança que exijam reautenticação.
+- Limites persistentes e valores exatos constam em AUTH-01; o mecanismo PostgreSQL atômico está registrado em [ADR-004](../decisions/adr-004-rate-limiting-identidade.md). Não inferir validade de convite para reset de senha.
 
 ## 5. Projetos, comunidade e memberships
 
@@ -605,7 +611,7 @@ Não criar endpoint genérico de administração global para ler qualquer dado d
 
 ## 18. Gates técnicos por milestone
 
-A Fase 1 está autorizada desde 17/12/2026. Os gates abaixo bloqueiam somente o milestone ou a fatia funcional correspondente; decisões de M2–M8 não devem ser antecipadas como pré-condição global de M1. AUTH-01 e AUTH-02 continuam pendentes e devem ser fechadas durante M1, antes da implementação dos fluxos que afetam.
+A Fase 1 está autorizada desde 17/12/2026. Os gates abaixo bloqueiam somente o milestone ou a fatia funcional correspondente; decisões de M2–M8 não devem ser antecipadas como pré-condição global de M1. AUTH-01 e AUTH-02 foram aprovadas em 17/12/2026 e devem ser implementadas conforme seus parâmetros. O CI completo é checkpoint de encerramento da Fase 1, não gate de avanço entre milestones, conforme orientação do mantenedor.
 
 ### Antes de M1 — Identidade e autenticação
 

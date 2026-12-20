@@ -45,6 +45,22 @@ jobs:
   api:
     name: Plataforma API/worker (Python 3.12)
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: vulpes_m1_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vulpes_m1_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      M1_POSTGRES_TEST_URL: postgresql+psycopg://postgres:postgres@localhost:5432/vulpes_m1_test
     defaults:
       run:
         working-directory: apps/api

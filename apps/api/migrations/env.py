@@ -6,9 +6,6 @@ import os
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from vulpes_work.core.db import Base
-from vulpes_work.core import model_registry  # noqa: F401 - register all feature models
-
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -17,7 +14,15 @@ url = os.getenv("MIGRATION_DATABASE_URL") or os.getenv("DATABASE_URL")
 if not url:
     raise RuntimeError("Defina MIGRATION_DATABASE_URL para executar migrations")
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-target_metadata = Base.metadata
+# Historical migrations must not import the current ORM registry. Load model
+# metadata only for an explicit Alembic autogenerate operation.
+if getattr(getattr(config, "cmd_opts", None), "autogenerate", False):
+    from vulpes_work.core.db import Base
+    from vulpes_work.core import model_registry  # noqa: F401 - register current feature models
+
+    target_metadata = Base.metadata
+else:
+    target_metadata = None
 
 
 def run_migrations_offline() -> None:

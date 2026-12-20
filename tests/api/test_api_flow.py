@@ -43,6 +43,9 @@ def platform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("VULPES_FAKE_INTEGRATIONS", "true")
     monkeypatch.setenv("VULPES_BOOTSTRAP_TOKEN", "test-bootstrap-token-long-enough-123")
     monkeypatch.setenv("VULPES_SECRET_KEY", "test-secret-key-that-is-at-least-32-bytes-long")
+    # This legacy suite explicitly covers the compatibility adapter. Runtime
+    # settings default to cookie-only authentication; production forbids this flag.
+    monkeypatch.setenv("VULPES_ALLOW_LEGACY_BEARER", "true")
     monkeypatch.setenv("VULPES_UPLOAD_ROOT", str(tmp_path / "quarantine"))
     get_settings.cache_clear()
     engine = build_engine("sqlite+pysqlite:///:memory:")
@@ -412,6 +415,21 @@ def test_app_factory_openapi_and_production_docs_policy(platform):
         assert client.get("/api/v1/redoc").status_code == 404
 
 
+def test_production_requires_https_public_web_url(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:password@localhost/vulpes")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("IDENTITY_RATE_LIMIT_SECRET", "production-rate-limit-secret-distinct-32-bytes")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "http://app.example.test")
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="HTTPS"):
+        get_settings()
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.example.test")
+    get_settings.cache_clear()
+    assert get_settings().public_web_url == "https://app.example.test"
+    get_settings.cache_clear()
+
+
 def test_fake_integrations_are_opt_in_in_development(monkeypatch):
     monkeypatch.setenv("VULPES_ENV", "development")
     monkeypatch.setenv("VULPES_SECRET_KEY", "development-secret-that-is-32-bytes-minimum")
@@ -433,6 +451,8 @@ def test_production_requires_explicit_secret_and_bootstrap_token(monkeypatch):
     with pytest.raises(ValueError, match="VULPES_SECRET_KEY explícita"):
         get_settings()
     monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("IDENTITY_RATE_LIMIT_SECRET", "production-rate-limit-secret-distinct-32-bytes")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
     monkeypatch.delenv("VULPES_FAKE_INTEGRATIONS", raising=False)
     # Production loads without dev/demo adapters unless they are explicitly requested.
     settings = get_settings()
@@ -631,3 +651,69 @@ def test_fake_integrations_are_never_composed_when_disabled():
     settings = replace(get_settings(), fake_integrations=False)
     assert build_jira_gateway(settings) is None
     assert build_github_gateway(settings) is None
+
+
+def test_production_worker_does_not_require_rate_limit_hmac_secret(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("VULPES_PROCESS_ROLE", "worker")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://worker:password@localhost/vulpes")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
+    monkeypatch.delenv("IDENTITY_RATE_LIMIT_SECRET", raising=False)
+    get_settings.cache_clear()
+    settings = get_settings()
+    assert settings.identity_rate_limit_secret is None
+    get_settings.cache_clear()
+
+
+def test_production_api_requires_independent_rate_limit_hmac_secret(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("VULPES_PROCESS_ROLE", "api")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://runtime:password@localhost/vulpes")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
+    monkeypatch.delenv("IDENTITY_RATE_LIMIT_SECRET", raising=False)
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="IDENTITY_RATE_LIMIT_SECRET explícita"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+def test_production_worker_does_not_require_rate_limit_hmac_secret(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("VULPES_PROCESS_ROLE", "worker")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://worker:password@localhost/vulpes")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
+    monkeypatch.delenv("IDENTITY_RATE_LIMIT_SECRET", raising=False)
+    get_settings.cache_clear()
+    settings = get_settings()
+    assert settings.identity_rate_limit_secret is None
+    get_settings.cache_clear()
+
+
+def test_production_api_requires_independent_rate_limit_hmac_secret(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("VULPES_PROCESS_ROLE", "api")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://runtime:password@localhost/vulpes")
+    monkeypatch.setenv("VULPES_SECRET_KEY", "production-secret-that-is-32-bytes-minimum")
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
+    monkeypatch.delenv("IDENTITY_RATE_LIMIT_SECRET", raising=False)
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="IDENTITY_RATE_LIMIT_SECRET explícita"):
+        get_settings()
+    get_settings.cache_clear()
+
+
+def test_production_rate_limit_secret_must_not_equal_app_secret(monkeypatch):
+    monkeypatch.setenv("VULPES_ENV", "production")
+    monkeypatch.setenv("VULPES_PROCESS_ROLE", "api")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://runtime:password@localhost/vulpes")
+    shared_secret = "production-secret-that-is-32-bytes-minimum"
+    monkeypatch.setenv("VULPES_SECRET_KEY", shared_secret)
+    monkeypatch.setenv("IDENTITY_RATE_LIMIT_SECRET", shared_secret)
+    monkeypatch.setenv("PUBLIC_WEB_URL", "https://app.vulpeswork.example")
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="deve ser diferente"):
+        get_settings()
+    get_settings.cache_clear()

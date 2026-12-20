@@ -43,7 +43,8 @@ services:
       dockerfile: infrastructure/docker/api.Dockerfile
     command: ["alembic", "upgrade", "head"]
     environment:
-      VULPES_ENV: production
+      VULPES_ENV: ${VULPES_ENV:-production}
+      VULPES_PROCESS_ROLE: migrate
       MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
     depends_on:
       db:
@@ -73,7 +74,11 @@ services:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
     environment:
-      VULPES_ENV: production
+      VULPES_ENV: ${VULPES_ENV:-production}
+      VULPES_PROCESS_ROLE: api
+      IDENTITY_RATE_LIMIT_SECRET: ${IDENTITY_RATE_LIMIT_SECRET:?Set IDENTITY_RATE_LIMIT_SECRET in .env}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?Set PUBLIC_WEB_URL in .env}
+      VULPES_ALLOW_LEGACY_BEARER: "false"
       DATABASE_URL: postgresql+psycopg://vulpes_runtime:${VULPES_RUNTIME_PASSWORD:?Set VULPES_RUNTIME_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
       VULPES_SECRET_KEY: ${VULPES_SECRET_KEY:?Set VULPES_SECRET_KEY in .env (32+ bytes)}
       VULPES_BOOTSTRAP_TOKEN: ${VULPES_BOOTSTRAP_TOKEN:?Set VULPES_BOOTSTRAP_TOKEN in .env}
@@ -89,18 +94,20 @@ services:
       CLAMAV_PORT: "3310"
       CLAMAV_TIMEOUT_SECONDS: "45"
       SMTP_ENABLED: ${SMTP_ENABLED:-false}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
       SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-15}
     volumes:
       - vulpes_work_uploads:/app/data/quarantine
     networks:
-      - default
-      - clamav_private
+      default: {}
+      clamav_private: {}
+      api_edge:
+        ipv4_address: 172.31.0.3
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -119,7 +126,9 @@ services:
       dockerfile: infrastructure/docker/api.Dockerfile
     command: ["python", "-m", "vulpes_work.worker"]
     environment:
-      VULPES_ENV: production
+      VULPES_ENV: ${VULPES_ENV:-production}
+      VULPES_PROCESS_ROLE: worker
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?Set PUBLIC_WEB_URL in .env}
       DATABASE_URL: postgresql+psycopg://vulpes_worker:${VULPES_WORKER_PASSWORD:?Set VULPES_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
       WORKER_DATABASE_URL: postgresql+psycopg://vulpes_worker:${VULPES_WORKER_PASSWORD:?Set VULPES_WORKER_PASSWORD in .env}@db:5432/${POSTGRES_DB:-vulpes_work}
       VULPES_SECRET_KEY: ${VULPES_SECRET_KEY:?Set VULPES_SECRET_KEY in .env}
@@ -130,12 +139,12 @@ services:
       CLAMAV_PORT: "3310"
       CLAMAV_TIMEOUT_SECONDS: "45"
       SMTP_ENABLED: ${SMTP_ENABLED:-false}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
       SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-15}
     volumes:
       - vulpes_work_uploads:/app/data/quarantine
@@ -147,6 +156,22 @@ services:
         condition: service_completed_successfully
       clamav:
         condition: service_started
+    restart: unless-stopped
+
+  # Mailpit is an opt-in development capture server. It is not part of the
+  # default/production stack and has no relay configured for external delivery.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: ["dev-mail"]
+    environment:
+      MP_MAX_MESSAGES: "5000"
+      MP_DATABASE: /data/mailpit.db
+      TZ: UTC
+    volumes:
+      - mailpit_data:/data
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   # Database backups are written to a dedicated persistent Docker volume.
@@ -176,6 +201,10 @@ services:
       dockerfile: infrastructure/docker/web.Dockerfile
     ports:
       - "8080:80"
+    networks:
+      default: {}
+      api_edge:
+        ipv4_address: 172.31.0.2
     depends_on:
       api:
         condition: service_healthy
@@ -188,9 +217,16 @@ networks:
     internal: true
   # ClamAV alone uses this network for FreshClam signature updates.
   clamav_egress: {}
+  # Dedicated edge between Nginx and API; only these two services join it.
+  api_edge:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.0.0/29
 
 volumes:
   vulpes_work_db:
   vulpes_work_uploads:
   clamav_db:
   vulpes_work_backups:
+  mailpit_data:

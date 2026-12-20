@@ -4,6 +4,13 @@
 
 - [Documento Geral V1.2](DOCUMENTO_GERAL.md) — fonte normativa do produto.
 - [Registro de decisões V1.2](decisions/registro-decisoes-produto-v1.2.md) — aprovadas, propostas, pendentes e substituídas.
+- [ADR-001 — Freeze Alembic](decisions/adr-001-freeze-alembic-baseline.md) — snapshot histórico 0001, evidências e limites da validação PostgreSQL.
+- [ADR-002 — Sessão, cookie e CSRF](decisions/adr-002-sessao-cookie-csrf.md) — sessão server-side, expiração, cookies e proteção CSRF.
+- [ADR-003 — Google OIDC e linking](decisions/adr-003-google-oidc-linking.md) — fluxo OIDC e associação explícita de identidades.
+- [ADR-004 — Rate limiting de identidade](decisions/adr-004-rate-limiting-identidade.md) — limites persistentes e atômicos no PostgreSQL.
+- [ADR-005 — Modelo físico e backfill de identidade](decisions/adr-005-identidade-global-modelo-fisico-e-backfill.md) — evolução de `vw_users`, normalização, identidades externas e preservação do legado.
+- [ADR-006 — Hashing de senhas Argon2id](decisions/adr-006-hashing-senhas-argon2id.md) — política de senha e derivação segura de credenciais.
+- [ADR-007 — Logs sem query string e proxy confiável](decisions/adr-007-logs-e-proxy-confiavel.md) — reduz exposição de códigos OIDC e preserva IP de cliente para rate limiting.
 
 ## Arquitetura
 
@@ -21,6 +28,15 @@
 - [Backlog Fase 1 V1.2](roadmap/backlog-fase-1-v1.2.md) — itens, dependências, critérios de aceite e gates.
 - [Especificação dos oito milestones](roadmap/milestones-fase-1-v1.2.md) — escopo, endpoints, interfaces, testes, aceite, bloqueios e evidências por milestone.
 
+## Entregas de M1
+
+- [M1.1 — Modelo de identidade global](delivery/M1.1-modelo-identidade-global.md)
+- [M1.2 — Autenticação local](delivery/M1.2-autenticacao-local.md)
+- [M1.3 — Sessões e CSRF](delivery/M1.3-sessoes-csrf.md)
+- [M1.4 — Google OIDC e associação](delivery/M1.4-google-oidc.md)
+- [M1.5 — Frontend, Bootstrap e Mailpit](delivery/M1.5-frontend-bootstrap-mailpit.md)
+- [ADR-008 — Bootstrap, e-mail e Mailpit](decisions/adr-008-bootstrap-local-identity-mailpit.md)
+
 ## Desenvolvimento e operação
 
 - [Setup local](development/local-setup.md)
@@ -33,4 +49,4 @@
 
 ## Estado e histórico local
 
-A Fase 0 e a Pré-Fase 1 estão concluídas; a Fase 1 foi autorizada em 17/12/2026 e M1 — Identidade e autenticação — é o próximo milestone. Relatórios temporários e inventários de execução permanecem em `archive/` apenas na cópia local e são ignorados pelo Git. Eles não substituem a documentação normativa ativa.
+A Fase 0 e a Pré-Fase 1 estão concluídas. M1.0 e M1.1 foram validados pelo mantenedor; M1.2–M1.5 estão implementados nesta cópia. A validação integrada conjunta, o build do frontend, Mailpit, navegador, Google de homologação e CI ficam concentrados no checkpoint M1.6, conforme orientação do mantenedor. Relatórios temporários e inventários de execução permanecem em `archive/` apenas na cópia local e são ignorados pelo Git. Eles não substituem a documentação normativa ativa.

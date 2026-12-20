@@ -14,12 +14,12 @@
 
 ## 2. Fases
 
-**Estado em 17/12/2026:** Fase 0 concluída; Pré-Fase 1 concluída e aprovada; Fase 1 autorizada pelo mantenedor. M1 é o próximo milestone. A autorização da Fase 1 não autoriza as Fases 2–8 nem aprova automaticamente os milestones M2–M8; executar e aceitar um milestone por vez.
+**Estado em 17/12/2026:** Fase 0 concluída; Pré-Fase 1 concluída e aprovada; Fase 1 autorizada pelo mantenedor. M1 está em execução: M1.0 validado localmente e M1.1 implementado na cópia de trabalho, aguardando validação PostgreSQL específica do mantenedor. O CI completo é checkpoint de encerramento da Fase 1, não gate entre milestones. A autorização da Fase 1 não autoriza as Fases 2–8 nem aprova automaticamente M2–M8; executar e aceitar um milestone por vez.
 
 | Fase | Escopo principal | Resultado esperado | Dependências centrais |
 |---|---|---|---|
 | 0 — Preparação | Reorganização estrutural, arquitetura, tokens, documentação | Baseline técnica pós-Fase 0 | concluída conforme confirmação do mantenedor; evidência histórica preservada |
-| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | **Autorizada em 17/12/2026; M1 é o próximo milestone.** Gates próprios por milestone; D-08 somente antes do fluxo excepcional em M4 |
+| 1 — Fundação multi-projeto | Conta global, auth, projetos privados, titularidade, papéis, membership, teams, Guest, Comunidade 1:1, auditoria, isolamento, lifecycle | Projetos privados operáveis com autorização e governança | **Autorizada em 17/12/2026; M1 em execução (M1.0 validado; M1.1 implementado e em validação).** Gates próprios por milestone; CI completo no encerramento da Fase 1; D-08 somente antes do fluxo excepcional em M4 |
 | 2 — Jira e tarefas | Jira Cloud, tickets, atribuição, execução, revisão e aprovação | Fluxo de trabalho integrado e rastreável | Fase 1, D-09, contrato Jira, sincronização |
 | 3 — Homepage e planejamento | Homepage customizável, Meu Trabalho, calendário, documentação | Navegação e contexto de projeto | Fase 1; dados Jira da Fase 2 onde necessários |
 | 4 — Comunicação | Comunidade, canais, mensagens, notificações, e-mail | Comunicação escrita centralizada | Fase 1, D-10 e D-13 |
@@ -55,7 +55,7 @@ As dependências indicam ordem lógica; não exigem que toda fase anterior estej
 
 ## 4. Milestones da Fase 1
 
-A Fase 1 está autorizada e permanece dividida em oito milestones, que devem ser executados e aprovados gradualmente. M1 é o próximo; a autorização não significa que M1 já foi iniciado nem que M2–M8 estejam aprovados em bloco:
+A Fase 1 está autorizada e permanece dividida em oito milestones, executados e aprovados gradualmente. M1 está em execução; a autorização não aprova M2–M8 em bloco:
 
 1. **M1 — Identidade e autenticação.** Conta global, cadastro, login e-mail/senha, Google OIDC, verificação, recuperação, sessões e revogação.
 2. **M2 — Projetos, titularidade e comunidade.** Project privado, criador, titular, flags, estados draft/active e Community 1:1; Jira é opcional para criação/ativação.
